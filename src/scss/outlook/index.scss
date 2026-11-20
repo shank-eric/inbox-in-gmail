@@ -10,12 +10,12 @@
   .gU1Tf {
     width: 100%;
 
-    .q58ff {
+    .RcCNh {
       width: 100%;
     }
 
     //wrapper around the TopBar with file menu and the ribbon
-    .p8iVF {
+    > [role='region']:has(#RibbonRoot) {
       height: 43px;
 
       #TopBar {
@@ -45,13 +45,13 @@
         padding: 0;
 
         // another container in Inbox bar
-        .brFj8 {
+        ._EhYJ {
           height: 40px;
           margin-bottom: 0;
         }
 
         // Inbox span
-        .vlQVl {
+        .b92vW {
           display: none;
         }
 
@@ -60,7 +60,7 @@
           display: none;
         }
         // select all container
-        .ZYym6 {
+        .M4U3v {
           margin: 0;
           height: 40px;
           visibility: visible;

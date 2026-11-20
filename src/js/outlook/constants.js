@@ -15,8 +15,8 @@ export const OUTLOOK_CLASSES = {
   EMAIL_LABEL_CONTAINERS: 'F6Q1l',
   EMAIL_LABEL_TEXTS: 'cFOen',
   EMAIL_PARTICIPANT_CONTAINERS: 'DOWm0',
-  // container of the subject text in the email row
-  EMAIL_SUBJECT: 'yg0l0',
+  // subject text in the email row
+  EMAIL_SUBJECT: 'TtcXM',
   HIDDEN_EMAIL_ROW: 'l9cM7',
   // list + preview wrapper; our scroll container
   LIST_SCROLL_CONTAINER: 'G8_Dc',
@@ -52,7 +52,8 @@ export const OUTLOOK_SELECTORS = {
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
-  EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .ESO13 span, .uSUBc span, .DOWm0 span`,
+  // sender container is .ESO13 when read and .LCQlV when unread; .wdqIM is on both
+  EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .wdqIM span`,
   EMAIL_LABELS: `${CLASS_SELECTORS.EMAIL_LABEL_CONTAINERS} ${CLASS_SELECTORS.EMAIL_LABEL_TEXTS}`,
   EMAIL_ROW_OUTER_CONTAINER: `${CLASS_SELECTORS.EMAIL_ROW_OUTER_CONTAINER_PRIMARY}, ${CLASS_SELECTORS.EMAIL_ROW_OUTER_CONTAINER_SECONDARY}`,
 };
