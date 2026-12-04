@@ -41,6 +41,9 @@ export default {
         const snoozed = this.menuItems.find(item => item.label === 'snoozed').node;
         const archive = this.menuItems.find(item => item.label === 'archive').node;
 
+        // gmail's own click handler no longer fires once snoozed is moved into our menu
+        snoozed.addEventListener('click', () => window.location.assign('#snoozed'));
+
         archive.firstChild.removeAttribute('id'); // removing the ID disconnects gmail event
         archive.addEventListener('click', () => window.location.assign('#archive')); // Manually add on-click event to done elment
         archive.querySelector('a').innerText = 'Archive'; // default text is All Mail
