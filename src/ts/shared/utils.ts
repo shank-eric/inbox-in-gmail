@@ -40,17 +40,17 @@ export const observeForRemoval = (el: ParentNode | null | undefined, selector: s
 export const runObserver = (
   element: Node | null | undefined,
   options: MutationObserverInit,
-  callback: () => unknown,
+  callback: (records: MutationRecord[]) => unknown,
   runContinously: boolean,
   existingObserver?: MutationObserver | null
 ) => {
   if (existingObserver) {
     existingObserver.disconnect();
   }
-  const observer = new MutationObserver(async () => {
+  const observer = new MutationObserver(async records => {
     observer.disconnect();
     try {
-      await callback();
+      await callback(records);
     } catch (error) {
       console.error(error);
     } finally {
