@@ -2,6 +2,7 @@ import { addClass, isInMailList, observeForCondition, observeForElement, removeC
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
+import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 import {
   bundleWrapperFor,
   cancelPendingSelect,
@@ -24,6 +25,16 @@ const {
   PREVIEW_PANE,
   EMAIL_ROW_OUTER_CONTAINER,
 } = OUTLOOK_SELECTORS;
+
+const SHORTCUTS: shortcutOverlay.Shortcut[] = [
+  { keys: ['j', 'k', '↓', '↑'], action: 'Next / previous row (a bundle counts as one row)' },
+  { keys: ['Enter'], action: 'Open the selected email, or expand / collapse the bundle' },
+  { keys: ['Esc'], action: 'Close the preview, or collapse the bundle' },
+  { keys: ['t'], action: 'New reminder' },
+  { keys: [';', ':'], action: 'Scroll the list down (: scrolls further)' },
+  { keys: ['\'', '"'], action: 'Scroll the list up (" scrolls further)' },
+  { keys: ['\\'], action: 'Show this list' },
+];
 
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown'];
 const NAV_KEYS = [...ARROW_KEYS, 'KeyJ', 'KeyK'];
@@ -70,6 +81,10 @@ export default {
   handleKeyboardEvents(event: KeyboardEvent) {
     // stopped after an extension reload: let outlook's own shortcuts through, ours act on removed rows
     if (isStopped()) {
+      return;
+    }
+    // this listener is registered before the overlay's, so the open overlay's keys (Esc) must not reach the handlers
+    if (shortcutOverlay.isOpen()) {
       return;
     }
     if (!shouldHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
@@ -174,6 +189,13 @@ export default {
     },
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
+    [shortcutOverlay.OVERLAY_KEY]: ({ event }) => {
+      if (event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      shortcutOverlay.open('Inbox shortcuts', SHORTCUTS);
+    },
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   async navigate({ currentRow, keyCode }: KeyParameters) {
