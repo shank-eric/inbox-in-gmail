@@ -51,6 +51,7 @@ export const CLASSES = {
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  MOVE_TO_INBOX_CLASS: 'move-to-inbox',
   HEADER_LOGO_CLASS: 'header-logo',
   LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
   RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
@@ -128,6 +129,11 @@ export const GMAIL_SELECTORS = {
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
   MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
+  TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
+  MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"]',
+  TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
+  MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
 };
@@ -151,7 +157,7 @@ export const GMAIL_CLEANUP = {
   // gmail's own RSVP action, which our calendar node holds
   CALENDAR_RSVP_ACTION: '.aKS',
   // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
-  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}`,
+  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, .${CLASSES.MOVE_TO_INBOX_CLASS}, #${SWEEP_NOTICE_ID}`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
