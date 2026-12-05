@@ -78,8 +78,11 @@ let loading: Promise<void> | null = null;
 // read storage once per page, then follow chrome.storage.onChanged; repeat calls share the first load
 export const loadOptions = () => {
   loading ||= (async () => {
-    // a dead context (extension reloaded under this tab) stops the script
-    if (checkContext() || !chrome.storage?.sync) {
+    // a dead context (extension reloaded under this tab) stops the script; its cleanup has run, so write nothing
+    if (checkContext()) {
+      return;
+    }
+    if (!chrome.storage?.sync) {
       applyOptions(null);
       return;
     }

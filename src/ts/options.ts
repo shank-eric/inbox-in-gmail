@@ -9,6 +9,7 @@ const EMPTY_IMAGE_INPUT = '#empty-inbox-image';
 const EMPTY_IMAGE_DATA = '#empty-inbox-image-data';
 const EMPTY_IMAGE_PREVIEW = '#empty-inbox-preview';
 const EMPTY_IMAGE_REMOVE = '#empty-inbox-remove';
+const EMAIL_ALIASES_ERROR = '#email-aliases-error';
 
 // the options page's inputs are static markup in options.html, so these lookups always find them
 const $input = (selector: string) => document.querySelector<HTMLInputElement>(selector)!;
@@ -27,6 +28,8 @@ function setCheckbox(selector: string, value: boolean | undefined) {
 
 // until restore has filled the form, a save could store whatever the blank form shows
 let restored = false;
+// after a failed read the aliases box is blank, and saving it would replace the real aliases with only what was typed
+let aliasesUnknown = false;
 
 // Each control saves only its own setting. If the read failed and the form shows defaults, a click stores just the
 // value the user picked; every setting they didn't touch keeps what sync holds.
@@ -46,6 +49,10 @@ function flushAliases() {
   if (aliasesTimer !== undefined) {
     clearTimeout(aliasesTimer);
     aliasesTimer = undefined;
+    if (aliasesUnknown) {
+      document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;
+      return;
+    }
     saveSetting('emailAliases', $input(EMAIL_ALIASES_SELECTOR).value);
   }
 }
@@ -58,8 +65,11 @@ async function restoreOptions() {
       options = await readOptions();
     }
   } catch (error) {
-    // show the defaults; saves write only the setting changed, so they can't put defaults over the stored settings
+    // show the defaults; saves write only the setting changed, so they can't put defaults over the stored settings,
+    // and the aliases box doesn't save at all
     console.error('Inbox: could not read options, showing defaults', error);
+    aliasesUnknown = true;
+    document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;
   }
   selectRadioWithValue(REMINDER_TREATMENT_SELECTOR, options.reminderTreatment);
   selectRadioWithValue(BUNDLED_EMAIL_SELECTOR, options.emailBundling);

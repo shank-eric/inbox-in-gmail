@@ -24,10 +24,11 @@ export interface StoredOptions {
   image?: string;
 }
 
-// Options saved by older versions are never copied into sync. They are a per-key fallback under it: a setting sync holds
-// always wins, and a setting sync lacks comes from the old local options, then the defaults. Only a user's save writes
-// sync, so no tab or machine can upload old values over newer synced settings, whatever the timing (a copy has to read
-// sync and write it later, and sync can look empty on a second machine before Chrome has delivered its data).
+// per-machine chrome.storage.local marker: this machine's old local options have been copied to sync
+export const COPIED_KEY = 'optionsCopiedToSync';
+
+// Old local options are also a per-key fallback under sync: a setting sync holds always wins, then the old local
+// options, then the defaults. That covers the time before the copy below has run, or if it failed.
 export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required<InboxOptions> => {
   const { emptyInboxImage: legacyImage, ...legacySettings } = legacy ?? {};
   return {
@@ -38,10 +39,34 @@ export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required
   };
 };
 
-export const readStoredOptions = async (): Promise<StoredOptions> => {
+// One-time copy, once per machine: each old local setting goes to sync only if sync has no value for that key, and only
+// those keys are written, so a setting sync already holds is never overwritten. Sync wins. The marker is set only after
+// the copy succeeds, so a failed copy is retried on the next read.
+// Accepted race: if two machines run their first copy before Chrome has delivered either one's sync data (or a popup
+// save lands between this sync read and write on a first run), a key neither had synced may end up with either
+// machine's old value. Any later save in the popup settles it.
+const copyLegacyToSync = async (legacy: InboxOptions | undefined) => {
   const synced = await chrome.storage.sync.get([...SETTING_KEYS]);
-  const { [LEGACY_KEY]: legacy, [IMAGE_KEY]: image } = await chrome.storage.local.get([LEGACY_KEY, IMAGE_KEY]);
-  return { legacy: legacy as InboxOptions | undefined, synced, image: image as string | undefined };
+  const missing = Object.fromEntries(SETTING_KEYS.filter(key => legacy?.[key] !== undefined && synced[key] === undefined).map(key => [key, legacy?.[key]]));
+  if (Object.keys(missing).length) {
+    await chrome.storage.sync.set(missing);
+  }
+  await chrome.storage.local.set({ [COPIED_KEY]: true });
+};
+
+export const readStoredOptions = async (): Promise<StoredOptions> => {
+  const local = await chrome.storage.local.get([LEGACY_KEY, IMAGE_KEY, COPIED_KEY]);
+  const legacy = local[LEGACY_KEY] as InboxOptions | undefined;
+  if (!local[COPIED_KEY]) {
+    try {
+      await copyLegacyToSync(legacy);
+    } catch (error) {
+      // the per-key fallback still shows the old settings; the copy runs again next time
+      console.error('Inbox: could not copy old options to sync', error);
+    }
+  }
+  const synced = await chrome.storage.sync.get([...SETTING_KEYS]);
+  return { legacy, synced, image: local[IMAGE_KEY] as string | undefined };
 };
 
 export const readOptions = async () => mergeOptions(await readStoredOptions());

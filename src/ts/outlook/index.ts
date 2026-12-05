@@ -21,6 +21,10 @@ async function startMail() {
   // set before waiting, so a route change meanwhile doesn't start a second pass
   mailStarted = true;
   await Promise.all([observeForElement(document, EMAIL_CONTAINER), loadOptions()]);
+  // the context can die while waiting; the cleanup has run, so nothing may write after it
+  if (isStopped()) {
+    return;
+  }
   inbox.observeEmails();
   setupOutlookNavigation();
 }

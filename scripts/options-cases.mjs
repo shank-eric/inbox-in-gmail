@@ -39,6 +39,8 @@ const area = (name, hooks = {}) => {
     },
   };
 };
+// shared/lifecycle.js (checkContext) pulls in shared/panes.js, which makes a MutationObserver when it loads
+globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
 const fresh = ({ sync = {}, local = {} } = {}) => {
   listeners = [];
   globalThis.chrome = {
@@ -70,9 +72,13 @@ const fakeOptionsPage = () => {
     'bundle-one': [input('bundle-one', '')],
     'email-aliases': [input('email-aliases', '')],
   };
-  const ids = { '#empty-inbox-image-data': input('data', ''), '#empty-inbox-preview': input('preview', '') };
+  const ids = {
+    '#empty-inbox-image-data': input('data', ''),
+    '#empty-inbox-preview': input('preview', ''),
+    '#email-aliases-error': { hidden: true },
+  };
   const parse = selector => selector.match(/input\[name=([\w-]+)\](:checked)?/);
-  let ready;
+  const ready = [];
   globalThis.document = {
     documentElement: { style: { setProperty() {}, removeProperty() {} } },
     querySelectorAll: selector => inputs[parse(selector)?.[1]] ?? [],
@@ -82,14 +88,20 @@ const fakeOptionsPage = () => {
       if (!match) return null;
       return match[2] ? inputs[match[1]].find(i => i.checked) ?? null : inputs[match[1]][0];
     },
-    addEventListener: (ev, fn) => ev === 'DOMContentLoaded' && (ready = fn),
+    addEventListener: (ev, fn) => ev === 'DOMContentLoaded' && ready.push(fn),
   };
   globalThis.window = { addEventListener() {} };
   const click = (name, value) => {
     inputs[name].forEach(i => (i.checked = i.value === value));
     handlers[`${name}:${value}:click`]();
   };
-  return { inputs, click, restore: () => ready() };
+  // types into the aliases box, then leaves it (the change event flushes the debounced save)
+  const typeAliases = text => {
+    inputs['email-aliases'][0].value = text;
+    handlers['email-aliases::input']();
+    handlers['email-aliases::change']();
+  };
+  return { inputs, ids, click, typeAliases, restore: () => Promise.all(ready.map(fn => fn())) };
 };
 
 const SAVED = { bundleOne: true, emailAliases: 'me@work.com', emailBundling: 'disabled', reminderTreatment: 'none', showAvatar: 'disabled' };
@@ -119,16 +131,65 @@ await test('a removed image stays removed, the old local image does not come bac
   assert.equal((await m.readOptions()).emptyInboxImage, '');
 });
 
-await test('review 2 finding 2 (per key): a setting in sync wins over the old local one, and reading writes nothing', async () => {
+const { emptyInboxImage: _image, ...OLD_SETTINGS } = OLD_LOCAL;
+
+await test('copy (fresh sync): every old local setting goes to sync once, the image stays local, marker set', async () => {
+  const s = fresh();
+  s.local.data.options = OLD_LOCAL;
+  const m = await load('shared/storage.js');
+  const o = await m.readOptions();
+  assert.deepEqual(s.sync.writes, [OLD_SETTINGS], 'one write of the five settings, no image');
+  assert.deepEqual(s.sync.data, OLD_SETTINGS);
+  assert.equal(s.local.data.optionsCopiedToSync, true, 'marker set');
+  assert.equal(o.emptyInboxImage, 'data:old');
+  await m.readOptions();
+  assert.equal(s.sync.writes.length, 1, 'a second read copies nothing');
+});
+
+await test('copy (partial sync): only the settings sync lacks are written, synced ones keep their values', async () => {
   const s = fresh();
   s.local.data.options = OLD_LOCAL;
   s.sync.data.emailBundling = 'disabled';
+  s.sync.data.emailAliases = 'me@work.com';
   const m = await load('shared/storage.js');
   const o = await m.readOptions();
+  assert.deepEqual(s.sync.writes, [{ bundleOne: false, reminderTreatment: 'all', showAvatar: 'enabled' }]);
   assert.equal(o.emailBundling, 'disabled', 'sync wins');
-  assert.equal(o.reminderTreatment, 'all', 'old local fills the rest');
-  assert.deepEqual(s.sync.writes, [], 'no sync writes');
-  assert.deepEqual(s.local.writes, [], 'no local writes');
+  assert.equal(o.emailAliases, 'me@work.com', 'sync wins');
+  assert.equal(o.reminderTreatment, 'all', 'old local copied');
+});
+
+await test('copy (full sync): nothing is written to sync, marker set', async () => {
+  const s = fresh();
+  s.local.data.options = OLD_LOCAL;
+  Object.assign(s.sync.data, SAVED);
+  const m = await load('shared/storage.js');
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old' });
+  assert.deepEqual(s.sync.writes, []);
+  assert.equal(s.local.data.optionsCopiedToSync, true);
+});
+
+await test('copy: a machine already marked never copies again, even with sync empty', async () => {
+  const s = fresh();
+  s.local.data.options = OLD_LOCAL;
+  s.local.data.optionsCopiedToSync = true;
+  const m = await load('shared/storage.js');
+  await m.readOptions();
+  assert.deepEqual(s.sync.writes, []);
+});
+
+await test('copy: a failed copy leaves the marker unset and still reads the old settings', async () => {
+  const s = fresh({ sync: { setThrows: true } });
+  s.local.data.options = OLD_LOCAL;
+  const m = await load('shared/storage.js');
+  const errors = [];
+  const consoleError = console.error;
+  console.error = (...args) => errors.push(args);
+  const o = await m.readOptions();
+  console.error = consoleError;
+  assert.ok(errors.length, 'error logged');
+  assert.equal(s.local.data.optionsCopiedToSync, undefined, 'retried next time');
+  assert.equal(o.reminderTreatment, 'all');
 });
 
 await test('review 2 finding 2 (two tabs): a popup save landing during another tab\'s first read is kept', async () => {
@@ -158,7 +219,7 @@ await test('review 2 finding 2 (second machine): sync empty before Chrome delive
   const m = await load('shared/options.js');
   await m.loadOptions();
   assert.equal(m.getOptions().emailAliases, 'old@home.com', 'old local settings until sync arrives');
-  assert.deepEqual(s.sync.writes, [], 'nothing uploaded from this machine');
+  assert.deepEqual(s.sync.writes, [OLD_SETTINGS], 'the copy uploads this machine\'s settings (sync looked empty)');
   // Chrome delivers the other machine's settings
   for (const [key, value] of Object.entries(SAVED)) await s.sync.set({ [key]: value });
   assert.deepEqual(s.sync.data, SAVED, 'synced settings intact');
@@ -211,6 +272,34 @@ await test('review 2 finding 1: a failed read shows defaults, and a click writes
   assert.deepEqual(s.sync.data, { ...SAVED, showAvatar: 'enabled' }, 'aliases, bundling and the rest keep their real values');
 });
 
+await test('popup: the aliases box saves after a good read', async () => {
+  const s = fresh();
+  Object.assign(s.sync.data, SAVED);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.typeAliases('new@work.com');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ emailAliases: 'new@work.com' }]);
+  assert.equal(page.ids['#email-aliases-error'].hidden, true, 'no error shown');
+});
+
+await test('popup: after a failed read the aliases box does not save over the real aliases, and shows an error', async () => {
+  const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  Object.assign(s.sync.data, SAVED);
+  const page = fakeOptionsPage();
+  const consoleError = console.error;
+  console.error = () => {};
+  await load('options.js');
+  await page.restore();
+  console.error = consoleError;
+  page.typeAliases('typed@after.fail');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [], 'nothing written');
+  assert.equal(s.sync.data.emailAliases, 'me@work.com', 'real aliases kept');
+  assert.equal(page.ids['#email-aliases-error'].hidden, false, 'error visible');
+});
+
 await test('round 1 finding 1: applyBodyClasses restores a clobbered bundling class, no-op when present', async () => {
   fresh();
   const classes = new Set();
@@ -231,6 +320,27 @@ await test('round 1 finding 1: applyBodyClasses restores a clobbered bundling cl
   const before = writes;
   m.applyBodyClasses();
   assert.equal(writes, before, 'repeat call writes nothing');
+});
+
+await test('review 3 finding 1: loadOptions on a dead context writes no body classes after the cleanup', async () => {
+  fresh();
+  delete chrome.runtime.id;
+  const classes = new Set();
+  const el = () => ({ style: {}, append() {}, addEventListener() {} });
+  globalThis.document = {
+    body: { classList: { contains: c => classes.has(c), add: c => classes.add(c), remove: c => classes.delete(c) }, appendChild() {} },
+    addEventListener() {},
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    createElement: el,
+  };
+  // options.js imports lifecycle.js without the cache-busting query, so import it the same way to see its state
+  const life = await import(pathToFileURL(`${root}/src/js/shared/lifecycle.js`).href);
+  const m = await load('shared/options.js');
+  await m.loadOptions();
+  assert.equal(life.isStopped(), true, 'the dead context stopped the script');
+  assert.equal(classes.size, 0, 'no body classes written');
+  assert.deepEqual(listeners, [], 'no storage listener added');
 });
 
 console.log(failed ? `${failed} failed` : 'all passed');
