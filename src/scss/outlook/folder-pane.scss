@@ -1,0 +1,42 @@
+//folder pane, restyled like the gmail left menu (content/left-nav.scss on feat/left-menu-clone).
+//anchors: stable ids, roles and aria-selected only. outlook's classes here are hashed and
+//data-folder-name is the localised display name, so neither is used. restyle only: outlook's
+//order and its favorites are kept. dark colours live in dark-mode.scss.
+
+//scroll container
+#folderPaneDroppableContainer {
+  background-color: rgb(255, 255, 255);
+
+  //favorites and the mailbox are two sections of the one tree
+  [role='tree'] {
+    > div:has(#favoritesRoot),
+    > #folderPanePinFavoritesFolderContainer {
+      padding: 8px 0;
+    }
+
+    > div:has(#favoritesRoot) {
+      border-bottom: 1px solid rgb(221, 221, 221);
+    }
+  }
+
+  [role='treeitem'] {
+    height: 40px;
+    border-radius: 2px;
+    font-weight: normal;
+
+    //label: the first span (the icon is a div)
+    > span:first-of-type {
+      font-weight: normal;
+    }
+
+    //unread count: its own span, last child, never the label
+    > span:last-child:not(:first-of-type):not(.screenReaderOnly) {
+      display: none;
+    }
+
+    //selected folder; outlook keeps its selected fill
+    &[aria-selected='true'] > span:first-of-type {
+      font-weight: bold;
+    }
+  }
+}

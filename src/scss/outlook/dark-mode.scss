@@ -53,4 +53,13 @@ html[dir='ltr'][data-darkreader-scheme='dark'] {
       }
     }
   }
+
+  //folder pane (folder-pane.scss); outside the fallback guard, it doesn't depend on the list
+  #folderPaneDroppableContainer {
+    background-color: #111;
+
+    [role='tree'] > div:has(#favoritesRoot) {
+      border-bottom-color: rgba(255, 255, 255, 0.3);
+    }
+  }
 }
