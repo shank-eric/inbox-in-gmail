@@ -72,7 +72,7 @@ export const GMAIL_SELECTORS = {
   EMAIL_DATE: `${CLASS_SELECTORS.EMAIL_DATE_CONTAINER} span`,
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span[email]`,
   // the main menu button is the header's first button with aria-expanded; .gb_Lc is the older hashed class
-  LEFT_MENU_BUTTON: 'header[role="banner"] button[aria-expanded], .gb_Lc[aria-expanded]',
+  LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };
