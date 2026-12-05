@@ -34,6 +34,7 @@
     },
     {
       "matches": [
+        "https://outlook.cloud.microsoft/*",
         "https://outlook.office.com/mail/*",
         "https://outlook.office365.com/mail/*",
         "https://outlook.cloud.microsoft/mail/*",
@@ -56,6 +57,7 @@
       ],
       "matches": [
         "https://mail.google.com/*",
+        "https://outlook.cloud.microsoft/*",
         "https://outlook.office.com/*",
         "https://outlook.office365.com/*",
         "https://outlook.cloud.microsoft/*",

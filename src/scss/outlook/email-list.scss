@@ -94,7 +94,9 @@ html[dir='ltr'] {
                 min-height: calc(100vh - 170px);
                 height: unset !important;
                 position: initial !important;
-                > div {
+                display: flex;
+                flex-direction: column;
+                > div:not(.preview-placeholder) {
                   display: flex;
                   flex-direction: column;
 
@@ -104,6 +106,7 @@ html[dir='ltr'] {
                     margin-top: -1px;
                   }
                   position: unset !important;
+                  height: unset !important;
                 }
               }
 
