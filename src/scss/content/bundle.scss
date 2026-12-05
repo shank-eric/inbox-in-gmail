@@ -41,7 +41,7 @@
 
   //action-buttons-column: > .xY.bq4 so it outranks gmail's own `.zA > .xY.bq4 { display: none }`
   // height: auto lets top/bottom stretch it over gmail's 20px .xY height so the icons center like normal rows';
-  // right: 22px matches the extra right margin of a normal row's last hover action.
+  // right: 22px keeps the icons clear of the row's right edge.
   > .xY.bq4 {
     display: flex;
     align-items: center;

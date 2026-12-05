@@ -182,22 +182,30 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     left: -10px;
   }
 
-  // Hover actions (Pin, then gmail's own Done, Delete, Mark as read, Snooze in its order) sit just after the sender
-  // name, over the right end of the sender column, like Inbox. They are absolutely positioned against the sender cell
-  // with anchor positioning and only trade visibility on hover, so nothing in the row reflows under the pointer.
+  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order) sit just after the sender name, over
+  // the right end of the sender column, like Inbox. They are absolutely positioned against the sender cell with anchor
+  // positioning and only trade visibility on hover, so nothing in the row reflows under the pointer.
   // aqw: hovered, buL: snooze picker open, cP: gmail's other held hover state.
   &:not(.bundle-wrapper) {
     --ig-hover-icon: 28px; // a 20px icon with 4px each side
-    --ig-hover-actions-w: calc(4 * var(--ig-hover-icon));
-    --ig-hover-pin-w: 32px;
+    --ig-hover-actions: 4; // gmail's button count, set from the row's own list below
     anchor-scope: --ig-sender;
+
+    // views with a different button set (Trash, Spam, Drafts...) clip the name to their own count; the last match
+    // wins, and 7 icons (196px) fill the sender cell, so more counts as 7
+    @for $n from 1 through 7 {
+      &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
+        --ig-hover-actions: #{$n};
+      }
+    }
 
     // sender-column
     .yX {
       anchor-name: --ig-sender;
     }
 
-    //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap
+    //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap.
+    // It grows left from the sender's right edge, capped at the sender cell so it never runs over the checkbox or star.
     > .xY.bq4 {
       display: flex;
       align-items: center;
@@ -206,36 +214,38 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
       bottom: 0;
       height: auto;
       right: anchor(--ig-sender right);
+      max-width: anchor-size(--ig-sender width);
+      overflow: hidden;
       visibility: hidden;
 
       .bqY .bqX {
         margin: 0 4px;
       }
     }
+  }
 
-    &:is(.aqw, .buL, .cP) {
-      > .xY.bq4 {
-        visibility: visible;
-      }
+  &:not(.bundle-wrapper):is(.aqw, .buL, .cP) {
+    > .xY.bq4 {
+      visibility: visible;
+    }
 
-      // pin in front of the actions
-      > .apU {
-        right: calc(anchor(--ig-sender right) + var(--ig-hover-actions-w));
-      }
+    // the name clips with an ellipsis (.bA4) before the icons; only the clip moves, never a cell's width
+    .yX .yW {
+      max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px);
+    }
 
-      // the name clips with an ellipsis (.bA4) before the icons; only the clip moves, never a cell's width
-      .yX .yW {
-        max-width: calc(100% + 15px - var(--ig-hover-actions-w) - var(--ig-hover-pin-w) - 4px);
-      }
+    // snoozed rows: gmail's `.zA.aqw .cL` hides the snooze time on hover, which shrinks .byZ and widens the subject
+    > .byZ .cL {
+      display: block;
+    }
+  }
 
-      // keep the date and attachment cells laid out (gmail hides them on hover), except on snoozed rows,
-      // where gmail's `.byZ:not(:empty) ~ .xW` already hides them at rest
-      &:not(:has(> .byZ:not(:empty))) {
-        > .xW,
-        > .yf {
-          display: flex;
-        }
-      }
+  // keep the date and attachment cells laid out on hover (gmail hides them). Snoozed rows are left out: gmail's
+  // `.byZ:not(:empty) ~ .xW` and `~ .yf` already hide both at rest, and the snooze time (.byZ) stays on hover.
+  &:not(.bundle-wrapper):is(.aqw, .buL, .cP):not(:has(> .byZ:not(:empty))) {
+    > .xW,
+    > .yf {
+      display: flex;
     }
   }
 
@@ -248,25 +258,14 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
 
     //pin-icon
     .aXw {
-      visibility: hidden;
+      display: none;
       &:hover {
-        visibility: visible;
+        display: flex;
       }
     }
 
     > .T-KT::after {
       transform: scale(1);
-    }
-  }
-
-  // row-hovered
-  &.aqw {
-    //pin-star-column
-    .apU {
-      //pin-icon
-      .aXw {
-        visibility: visible;
-      }
     }
   }
 
