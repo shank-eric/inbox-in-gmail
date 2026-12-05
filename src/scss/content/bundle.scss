@@ -1,7 +1,16 @@
 .zA.bundle-wrapper {
   .label-link {
     padding: 0 20px;
+
+    // the title ellipsizes before the hover actions; the count stays whole
+    > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .bundle-count {
+      flex-shrink: 0;
       font-weight: 400;
       margin-left: 5px;
     }
@@ -35,35 +44,9 @@
     transition: 0.5s all;
   }
 
-  // The action buttons sit over the date column and trade visibility with the date, not display, so nothing
-  // reflows under the pointer on hover (a display swap moved the row's cells and clicks could miss).
+  // the hover actions (show-emails) sit after the bundle name like normal rows' (_email-row.scss); the row is
+  // their containing block so they stretch to its height and center
   position: relative;
-
-  //action-buttons-column: > .xY.bq4 so it outranks gmail's own `.zA > .xY.bq4 { display: none }`
-  // height: auto lets top/bottom stretch it over gmail's 20px .xY height so the icons center like normal rows';
-  // right: 22px keeps the icons clear of the row's right edge.
-  > .xY.bq4 {
-    display: flex;
-    align-items: center;
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    height: auto;
-    right: 22px;
-    visibility: hidden;
-  }
-
-  &:hover {
-    //date-column
-    .xW > span {
-      visibility: hidden;
-    }
-
-    //action-buttons-column
-    .bq4 {
-      visibility: visible;
-    }
-  }
 
   &.btb {
     position: sticky;

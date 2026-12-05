@@ -42,7 +42,7 @@
     }
 
     // content-sized sender cells still leave the hover actions (_email-row.scss) room for some of the name
-    &:not(.bundle-wrapper) .yX {
+    .yX {
       min-width: 176px;
     }
 

@@ -176,55 +176,50 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     }
   }
 
-  // the bundle row's sweep and expand icons sit over the date (bundle.scss)
-  &.bundle-wrapper .bq4 .bqY {
-    position: relative;
-    left: -10px;
-  }
+  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order; a bundle's sweep and show-emails) sit
+  // just after the sender or bundle name, over the right end of the sender column, like Inbox. They are absolutely
+  // positioned against the sender cell with anchor positioning and only trade visibility on hover, so nothing in the
+  // row reflows under the pointer.
+  // aqw: hovered, buL: snooze picker open, cP: gmail's other held hover state. Bundle rows are ours, so gmail never
+  // gives them those classes: they use :hover.
+  --ig-hover-icon: 28px; // a 20px icon with 4px each side
+  --ig-hover-actions: 4; // gmail's button count, set from the row's own list below
+  anchor-scope: --ig-sender;
 
-  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order) sit just after the sender name, over
-  // the right end of the sender column, like Inbox. They are absolutely positioned against the sender cell with anchor
-  // positioning and only trade visibility on hover, so nothing in the row reflows under the pointer.
-  // aqw: hovered, buL: snooze picker open, cP: gmail's other held hover state.
-  &:not(.bundle-wrapper) {
-    --ig-hover-icon: 28px; // a 20px icon with 4px each side
-    --ig-hover-actions: 4; // gmail's button count, set from the row's own list below
-    anchor-scope: --ig-sender;
-
-    // views with a different button set (Trash, Spam, Drafts...) clip the name to their own count; the last match
-    // wins, and 7 icons (196px) fill the sender cell, so more counts as 7
-    @for $n from 1 through 7 {
-      &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
-        --ig-hover-actions: #{$n};
-      }
-    }
-
-    // sender-column
-    .yX {
-      anchor-name: --ig-sender;
-    }
-
-    //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap.
-    // It grows left from the sender's right edge, capped at the sender cell so it never runs over the checkbox or star.
-    > .xY.bq4 {
-      display: flex;
-      align-items: center;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      height: auto;
-      right: anchor(--ig-sender right);
-      max-width: anchor-size(--ig-sender width);
-      overflow: hidden;
-      visibility: hidden;
-
-      .bqY .bqX {
-        margin: 0 4px;
-      }
+  // views with a different button set (Trash, Spam, Drafts...) clip the name to their own count; the last match
+  // wins, and 7 icons (196px) fill the sender cell, so more counts as 7
+  @for $n from 1 through 7 {
+    &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
+      --ig-hover-actions: #{$n};
     }
   }
 
-  &:not(.bundle-wrapper):is(.aqw, .buL, .cP) {
+  // sender-column
+  .yX {
+    anchor-name: --ig-sender;
+  }
+
+  //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap.
+  // It grows left from the sender's right edge, capped at the sender cell so it never runs over the checkbox or star.
+  > .xY.bq4 {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    right: anchor(--ig-sender right);
+    max-width: anchor-size(--ig-sender width);
+    overflow: hidden;
+    visibility: hidden;
+
+    .bqY .bqX {
+      margin: 0 4px;
+    }
+  }
+
+  &:is(.aqw, .buL, .cP),
+  &.bundle-wrapper:hover {
     > .xY.bq4 {
       visibility: visible;
     }
@@ -238,6 +233,11 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     > .byZ .cL {
       display: block;
     }
+  }
+
+  // the bundle name (.label-link, bundle.scss) is padded 20px each side inside its max-width
+  &.bundle-wrapper:hover .yX .yW {
+    max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px - 40px);
   }
 
   // keep the date and attachment cells laid out on hover (gmail hides them). Snoozed rows are left out: gmail's
