@@ -102,8 +102,10 @@ export default {
       target: event.target,
     };
 
-    if (this.handlers[event.code]) {
-      this.handlers[event.code]!(parameters);
+    // the overlay key is looked up by its character; every other handler by its physical key
+    const handlerKey = event.key === shortcutOverlay.OVERLAY_KEY ? event.key : event.code;
+    if (this.handlers[handlerKey]) {
+      this.handlers[handlerKey]!(parameters);
     } else if (NAV_KEYS.includes(event.code) && !event.shiftKey) {
       // Shift+arrow is outlook's range select, so any shifted nav key stays outlook's
       // no list on screen, or focus elsewhere: outlook keeps the key
@@ -190,9 +192,6 @@ export default {
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     [shortcutOverlay.OVERLAY_KEY]: ({ event }) => {
-      if (event.shiftKey) {
-        return;
-      }
       event.preventDefault();
       shortcutOverlay.open('Inbox shortcuts', SHORTCUTS);
     },

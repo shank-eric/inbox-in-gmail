@@ -1,6 +1,7 @@
 // the extension's own shortcuts, listed in a dialog. Gmail and Outlook both open their own help on ?,
-// so ours opens on \ (Backslash, unshifted) and leaves ? to them
-export const OVERLAY_KEY = 'Backslash';
+// so ours opens on \ and leaves ? to them. matched on the typed character, not the physical key: on UK, German
+// and French layouts the key in the US \ spot types # (gmail's delete) or * (gmail's select chord)
+export const OVERLAY_KEY = '\\';
 
 export interface Shortcut {
   keys: string[];
@@ -9,7 +10,7 @@ export interface Shortcut {
 
 const OVERLAY_CLASS = 'ifg-shortcut-overlay';
 // keys that close the open overlay; ? closes it too, so reaching for the usual help key never stacks both
-const CLOSE_KEYS = ['Escape', OVERLAY_KEY];
+const CLOSE_KEYS = ['Escape', OVERLAY_KEY, '?'];
 
 let backdrop: HTMLElement | null = null;
 
@@ -46,8 +47,7 @@ const build = (title: string, shortcuts: Shortcut[]) => {
 };
 
 const onKeydown = (event: KeyboardEvent) => {
-  const closes = (CLOSE_KEYS.includes(event.code) && !event.shiftKey) || event.key === '?';
-  if (!closes) {
+  if (!CLOSE_KEYS.includes(event.key)) {
     return;
   }
   // window capture runs before the sites' own listeners, so their Escape (close preview, leave bundle) never fires

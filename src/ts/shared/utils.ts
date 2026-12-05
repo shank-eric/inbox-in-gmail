@@ -1,4 +1,5 @@
 import { isStopped } from './lifecycle.js';
+import { OVERLAY_KEY } from './shortcutOverlay.js';
 
 type Falsy = false | null | undefined | 0 | '';
 
@@ -143,7 +144,9 @@ interface KeyGuardOptions {
 // on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
 export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
   const target = event.target as Element;
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+  // AltGr reports as ctrl+alt on Windows; let it through for the overlay's \ (German AltGr+ß), never ctrl or meta alone
+  const altGraph = event.key === OVERLAY_KEY && !event.metaKey && (event.getModifierState('AltGraph') || (event.ctrlKey && event.altKey));
+  if ((event.ctrlKey || event.metaKey || event.altKey || event.isComposing) && !altGraph) {
     return false;
   }
   if (isTypable(target)) {

@@ -62,8 +62,10 @@ export default {
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (this.handlers[event.code]) {
-      this.handlers[event.code]!(parameters);
+    // the overlay key is looked up by its character; every other handler by its physical key
+    const handlerKey = event.key === shortcutOverlay.OVERLAY_KEY ? event.key : event.code;
+    if (this.handlers[handlerKey]) {
+      this.handlers[handlerKey]!(parameters);
     } else if (navKeys.includes(event.code)) {
       this.navigate(parameters);
     }
@@ -93,7 +95,7 @@ export default {
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     KeyT: openReminder,
-    [shortcutOverlay.OVERLAY_KEY]: ({ shiftKey }) => !shiftKey && shortcutOverlay.open('Inbox shortcuts', SHORTCUTS),
+    [shortcutOverlay.OVERLAY_KEY]: () => shortcutOverlay.open('Inbox shortcuts', SHORTCUTS),
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   navigate({ currentRow, keyCode }: KeyParameters) {
