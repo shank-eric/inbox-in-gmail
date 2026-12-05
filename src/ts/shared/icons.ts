@@ -22,7 +22,7 @@ export const createSweepIcon = () => {
 
 export const SWEEP_TITLE = 'Mark all as done (pinned stay)';
 
-// our own button: it must not open the bundle row or mail row it sits on, so it eats mousedown, mouseup and click
+// our own button: it must not open the bundle row or mail row it sits on, so it eats mousedown, mouseup, click and its keys
 export const createSweepButton = (tag: string, className: string, onSweep: () => void) => {
   const button = document.createElement(tag);
   button.className = className;
@@ -35,6 +35,14 @@ export const createSweepButton = (tag: string, className: string, onSweep: () =>
     e.stopPropagation();
     e.preventDefault();
     onSweep();
+  });
+  // it is focusable, so Enter and Space press it too (and stop there, not in the site's own key handlers)
+  button.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.stopPropagation();
+      e.preventDefault();
+      onSweep();
+    }
   });
   return button;
 };

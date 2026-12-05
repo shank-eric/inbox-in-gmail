@@ -6,7 +6,7 @@ import { hasClass } from '../shared/utils.js';
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
 const { EMAIL_ROW } = GMAIL_SELECTORS;
 
-// gmail's toolbar archive (act is gmail's action id); there is one per list, so take the one on screen
+// gmail's toolbar archive (act is gmail's action id)
 const ARCHIVE_BUTTON = '.G-atb [act="7"]';
 const CHECKBOX = '[role=checkbox]';
 // gmail marks a ticked row with x7
@@ -40,30 +40,46 @@ export const getDateGroupEmails = (timeRow: Element) => {
   return [...emails];
 };
 
-const findArchiveButton = () => Array.from(document.querySelectorAll(ARCHIVE_BUTTON)).find(button => button.getClientRects().length > 0);
+// the archive of the swept rows' own pane: the nearest ancestor with a visible one. In bundle view both panes show,
+// so the search stops before it takes in the other shown pane's list (gmail keeps hidden views) (and then finds none, so the sweep stops).
+const findArchiveButton = (row: Element) => {
+  const pane = row.closest('[role=main]');
+  for (let node = row.parentElement; node; node = node.parentElement) {
+    if (Array.from(node.querySelectorAll('[role=main]')).some(main => main !== pane && main.getClientRects().length > 0)) {
+      return null;
+    }
+    const button = Array.from(node.querySelectorAll<HTMLElement>(ARCHIVE_BUTTON)).find(b => b.getClientRects().length > 0);
+    if (button) {
+      return button;
+    }
+  }
+  return null;
+};
 
-// ticks exactly the given rows (unticking any other ticked row on the page, or gmail would archive it too)
-// and presses gmail's own archive, so its undo toast still works; starred rows stay
+// ticks the given rows and presses gmail's own archive, so its undo toast still works; starred rows stay.
+// It never touches the user's own ticks: with another row ticked in the pane it does nothing, as archive would take
+// that row too. It presses archive only once exactly the given rows are ticked (in a reading-pane layout the toolbar
+// archive already shows for the open mail, so the button alone doesn't mean the ticks landed); else it unticks its own.
 export const sweep = async (candidates: HTMLElement[]) => {
   const rows = candidates.filter(row => row.querySelector(CHECKBOX) && !isStarredRow(row));
+  // nothing to archive: an empty group, or only starred mail
   if (!rows.length) {
     return;
   }
   const scope = rows[0].closest('[role=main]') || document;
-  scope.querySelectorAll<HTMLElement>(SELECTED_ROW).forEach(row => {
-    if (!rows.includes(row)) {
-      simulateClick(row.querySelector(CHECKBOX)!);
-    }
-  });
+  const othersTicked = () => Array.from(scope.querySelectorAll<HTMLElement>(SELECTED_ROW)).some(row => !rows.includes(row));
+  if (othersTicked()) {
+    return;
+  }
   const ticked = rows.filter(row => !row.matches(SELECTED_ROW));
   ticked.forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
 
   // gmail draws the selection toolbar a beat after the ticks
-  const archiveButton = await waitFor(findArchiveButton);
+  const archiveButton = await waitFor(() => (rows.every(row => row.matches(SELECTED_ROW)) && !othersTicked() ? findArchiveButton(rows[0]) : null));
   if (archiveButton) {
     simulateClick(archiveButton);
   } else {
-    ticked.forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
+    ticked.filter(row => row.matches(SELECTED_ROW)).forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
   }
 };
 
