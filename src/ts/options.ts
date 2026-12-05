@@ -1,3 +1,5 @@
+import { DEFAULT_OPTIONS, readOptions, writeImage, writeOptions } from './shared/storage.js';
+
 const REMINDER_TREATMENT_SELECTOR = 'input[name=reminder-treatment]';
 const EMAIL_ALIASES_SELECTOR = 'input[name=email-aliases]';
 const BUNDLED_EMAIL_SELECTOR = 'input[name=email-bundling]';
@@ -23,36 +25,63 @@ function setCheckbox(selector: string, value: boolean | undefined) {
   $input(selector).checked = !!value;
 }
 
-const getSelectedRadioValue = (selector: string) => $input(`${selector}:checked`).value;
+const getSelectedRadioValue = (selector: string, fallback: string) => document.querySelector<HTMLInputElement>(`${selector}:checked`)?.value ?? fallback;
 const getCheckboxState = (selector: string) => $input(selector).checked;
 
+// until restore has filled the form, a save would overwrite the stored options with whatever the blank form shows
+let restored = false;
+
 function saveOptions() {
+  if (!restored) {
+    return;
+  }
   const bundleOne = getCheckboxState(BUNDLE_ONE_SELECTOR);
   const emailAliases = $input(EMAIL_ALIASES_SELECTOR).value;
-  const emailBundling = getSelectedRadioValue(BUNDLED_EMAIL_SELECTOR);
-  const reminderTreatment = getSelectedRadioValue(REMINDER_TREATMENT_SELECTOR);
-  const showAvatar = getSelectedRadioValue(AVATAR_SELECTOR);
+  const emailBundling = getSelectedRadioValue(BUNDLED_EMAIL_SELECTOR, DEFAULT_OPTIONS.emailBundling);
+  const reminderTreatment = getSelectedRadioValue(REMINDER_TREATMENT_SELECTOR, DEFAULT_OPTIONS.reminderTreatment);
+  const showAvatar = getSelectedRadioValue(AVATAR_SELECTOR, DEFAULT_OPTIONS.showAvatar);
 
-  const options: InboxOptions = {
+  writeOptions({
     bundleOne,
     emailAliases,
     emailBundling,
     reminderTreatment,
     showAvatar,
-    emptyInboxImage: $input(EMPTY_IMAGE_DATA).value || '',
-  };
+  });
+}
 
-  chrome.storage.local.set({ options });
+// sync storage limits writes per minute, so the aliases box saves once typing pauses
+let aliasesTimer: ReturnType<typeof setTimeout> | undefined;
+function saveAliasesSoon() {
+  clearTimeout(aliasesTimer);
+  aliasesTimer = setTimeout(flushAliases, 400);
+}
+function flushAliases() {
+  if (aliasesTimer !== undefined) {
+    clearTimeout(aliasesTimer);
+    aliasesTimer = undefined;
+    saveOptions();
+  }
 }
 
 async function restoreOptions() {
-  const { options }: { options?: InboxOptions } = !!chrome.storage?.local ? await chrome.storage?.local.get('options') : {};
-  selectRadioWithValue(REMINDER_TREATMENT_SELECTOR, options?.reminderTreatment);
-  selectRadioWithValue(BUNDLED_EMAIL_SELECTOR, options?.emailBundling);
-  selectRadioWithValue(AVATAR_SELECTOR, options?.showAvatar);
-  setCheckbox(BUNDLE_ONE_SELECTOR, options?.bundleOne);
-  $input(EMAIL_ALIASES_SELECTOR).value = options?.emailAliases || '';
-  const imgData = options?.emptyInboxImage || '';
+  // a fresh profile has nothing stored, so the defaults check one radio in every group
+  let options = DEFAULT_OPTIONS;
+  try {
+    if (chrome.storage?.sync) {
+      options = await readOptions();
+    }
+  } catch (error) {
+    // show the defaults and keep saving rather than leave the page unable to save
+    console.error('Inbox: could not read options, showing defaults', error);
+  }
+  selectRadioWithValue(REMINDER_TREATMENT_SELECTOR, options.reminderTreatment);
+  selectRadioWithValue(BUNDLED_EMAIL_SELECTOR, options.emailBundling);
+  selectRadioWithValue(AVATAR_SELECTOR, options.showAvatar);
+  setCheckbox(BUNDLE_ONE_SELECTOR, options.bundleOne);
+  $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
+  restored = true;
+  const imgData = options.emptyInboxImage;
   $input(EMPTY_IMAGE_DATA).value = imgData;
   const preview = document.querySelector<HTMLElement>(EMPTY_IMAGE_PREVIEW)!;
   if (imgData) {
@@ -93,7 +122,9 @@ document.querySelectorAll(REMINDER_TREATMENT_SELECTOR).forEach(monitorChange);
 document.querySelectorAll(BUNDLED_EMAIL_SELECTOR).forEach(monitorChange);
 document.querySelectorAll(AVATAR_SELECTOR).forEach(monitorChange);
 monitorChange($input(BUNDLE_ONE_SELECTOR));
-$input(EMAIL_ALIASES_SELECTOR).addEventListener('input', saveOptions);
+$input(EMAIL_ALIASES_SELECTOR).addEventListener('input', saveAliasesSoon);
+$input(EMAIL_ALIASES_SELECTOR).addEventListener('change', flushAliases);
+window.addEventListener('pagehide', flushAliases);
 
 // Handle image selection and preview
 const fileInput = document.querySelector<HTMLInputElement>(EMPTY_IMAGE_INPUT);
@@ -110,7 +141,7 @@ if (fileInput) {
       preview.style.display = 'block';
       // also set CSS variable so preview matches content rendering
       document.documentElement.style.setProperty('--empty-inbox-image', `url("${data}")`);
-      saveOptions();
+      writeImage(data);
     };
     reader.readAsDataURL(file);
   });
@@ -127,6 +158,6 @@ if (removeBtn) {
     if (fileInput) fileInput.value = '';
     // clear CSS variable used by content
     document.documentElement.style.removeProperty('--empty-inbox-image');
-    saveOptions();
+    writeImage('');
   });
 }

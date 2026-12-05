@@ -6,6 +6,7 @@ import keyboard from './keyboard.js';
 import { claimInstance } from './instance.js';
 import { startContextWatch } from '../shared/lifecycle.js';
 import { cleanupGmail } from './lifecycle.js';
+import { loadOptions } from '../shared/options.js';
 
 claimInstance();
 
@@ -25,12 +26,13 @@ function isPopupEmail() {
   return params.get('ui') === '2' || ['cm', 'pt', 'om'].includes(params.get('view') ?? '') || params.get('tf') === 'cm';
 }
 
-function initInboxReborn() {
+async function initInboxReborn() {
   if (isPopupEmail()) {
     return;
   }
   startContextWatch(cleanupGmail);
   checkForDarkMode();
+  await loadOptions();
   inbox.observeEmails();
   navigation.init();
   keyboard.init();

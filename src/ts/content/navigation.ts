@@ -2,7 +2,7 @@ import { addClass, hasClass, labelSearchSlug, observeForCondition, observeForEle
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
-import { getOptions, reloadOptions, watchOptions } from '../shared/options.js';
+import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
@@ -30,9 +30,7 @@ const hasLoneBundleMail = (slug: string) =>
   );
 
 export default {
-  async init() {
-    await reloadOptions();
-    watchOptions();
+  init() {
     this.updateFloatingButtons();
     this.updateHeader();
     // other deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox

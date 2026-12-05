@@ -1,71 +1,82 @@
 import { CLASSES } from './constants.js';
 import { addClass, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
+import { DEFAULT_OPTIONS, IMAGE_KEY, OPTIONS_KEY, readOptions, withDefaults } from './storage.js';
 
-let options: InboxOptions = {};
+let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 export const getOptions = () => options;
 
-const readStoredOptions = async (): Promise<InboxOptions | null> => {
-  // a dead context (extension reloaded under this tab) stops the script
-  if (checkContext()) {
-    return null;
-  }
-  if (!chrome.storage?.local) {
-    return {};
-  }
-  try {
-    const storage = await chrome.storage.local.get('options');
-    return (storage.options as InboxOptions | undefined) || {};
-  } catch (error) {
-    return null;
-  }
-};
-
-export const reloadOptions = async () => {
-  const storedOptions = await readStoredOptions();
-  if (!storedOptions) {
-    // keep the last known options
+// Option classes on body drive the css. Gmail can rewrite body's class while it boots, so the list passes call this again;
+// addClass/removeClass skip classes already in place, so a repeat call changes nothing and queues no mutation.
+export const applyBodyClasses = () => {
+  if (!document.body) {
     return;
   }
-  options = storedOptions;
-  options.reminderTreatment = options.reminderTreatment || 'containing-word';
-  options.emailBundling = options.emailBundling || 'enabled';
-  options.showAvatar = options.showAvatar || 'enabled';
-  options.bundleOne = options.bundleOne || false;
-  options.emptyInboxImage = options.emptyInboxImage || '';
-
-  // Add option classes to body for css styling, removes avatars when disabled
   if (options.showAvatar === 'enabled') {
     addClass(document.body, CLASSES.AVATAR_OPTION_CLASS);
   } else if (options.showAvatar === 'disabled') {
     removeClass(document.body, CLASSES.AVATAR_OPTION_CLASS);
-    // Remove avatar elements
-    document.querySelectorAll(`.${CLASSES.AVATAR_EMAIL_CLASS}`).forEach(emailEl => removeClass(emailEl, CLASSES.AVATAR_EMAIL_CLASS));
-    document.querySelectorAll(`.${CLASSES.AVATAR_CLASS}`).forEach(avatarEl => avatarEl.remove());
   }
-
-  // Add option classes to body for css styling, and unbundle emails when disabled
   if (options.emailBundling === 'enabled') {
     addClass(document.body, CLASSES.BUNDLING_OPTION_CLASS);
   } else if (options.emailBundling === 'disabled') {
     removeClass(document.body, CLASSES.BUNDLING_OPTION_CLASS);
-    // Unbundle emails
+  }
+};
+
+// apply the body classes; tear down avatars and bundles only when that option just turned off
+const applyOptions = (previous: Required<InboxOptions> | null) => {
+  if (!document.body) {
+    // content scripts start at document_start, before <body> exists
+    document.addEventListener('DOMContentLoaded', () => applyOptions(null), { once: true });
+    return;
+  }
+  applyBodyClasses();
+  if (!previous) {
+    return;
+  }
+  if (options.showAvatar === 'disabled' && previous.showAvatar !== options.showAvatar) {
+    document.querySelectorAll(`.${CLASSES.AVATAR_EMAIL_CLASS}`).forEach(emailEl => removeClass(emailEl, CLASSES.AVATAR_EMAIL_CLASS));
+    document.querySelectorAll(`.${CLASSES.AVATAR_CLASS}`).forEach(avatarEl => avatarEl.remove());
+  }
+  if (options.emailBundling === 'disabled' && previous.emailBundling !== options.emailBundling) {
     document.querySelectorAll('[data-inbox="bundled"]').forEach(emailEl => emailEl.setAttribute('data-inbox', 'email'));
-    // Remove bundle wrapper rows
     document.querySelectorAll(`.${CLASSES.BUNDLE_WRAPPER_CLASS}`).forEach(bundleEl => bundleEl.remove());
   }
 };
 
-let watchingOptions = false;
-// keeps the options current when the popup saves them, so callers need no storage read per DOM mutation
-export const watchOptions = () => {
-  if (watchingOptions || checkContext() || !chrome.storage?.onChanged) {
+const handleStorageChange = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
+  const settingsChanged = areaName === 'sync' && OPTIONS_KEY in changes;
+  const imageChanged = areaName === 'local' && IMAGE_KEY in changes;
+  if (!settingsChanged && !imageChanged) {
     return;
   }
-  watchingOptions = true;
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local' && changes.options) {
-      reloadOptions();
+  const previous = options;
+  options = withDefaults(
+    settingsChanged ? (changes[OPTIONS_KEY].newValue as InboxOptions | undefined) : previous,
+    imageChanged ? (changes[IMAGE_KEY].newValue as string | undefined) : previous.emptyInboxImage
+  );
+  applyOptions(previous);
+};
+
+let loading: Promise<void> | null = null;
+
+// read storage once per page, then follow chrome.storage.onChanged; repeat calls share the first load
+export const loadOptions = () => {
+  loading ||= (async () => {
+    // a dead context (extension reloaded under this tab) stops the script
+    if (checkContext() || !chrome.storage?.sync) {
+      applyOptions(null);
+      return;
     }
-  });
+    try {
+      options = await readOptions();
+    } catch (error) {
+      // keep the defaults
+      console.error('Inbox: could not read options, using defaults', error);
+    }
+    applyOptions(null);
+    chrome.storage.onChanged.addListener(handleStorageChange);
+  })();
+  return loading;
 };

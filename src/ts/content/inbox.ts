@@ -3,7 +3,7 @@ import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
-import { getOptions } from '../shared/options.js';
+import { applyBodyClasses, getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
@@ -36,6 +36,7 @@ export default {
         return;
       }
       try {
+        applyBodyClasses();
         this.processPage();
       } catch (error) {
         console.error('Inbox for Gmail: list pass failed', error);
