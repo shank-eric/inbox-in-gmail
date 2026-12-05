@@ -3,8 +3,6 @@
 
 Web extension which modifies Gmail™ and Outlook on the web to bring back the features and uncluttered design you knew and loved from Google's discontinued Inbox
 
-![inbox screenshot](screenshots/inbox%20v0.4.8-3.png)
-
 ## Installing
 
 ### This fork (load unpacked)
@@ -15,13 +13,6 @@ This fork is not published to any extension store. To install it:
 3. Firefox: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on..." and pick `src/manifest.json` (temporary add-ons are removed when Firefox restarts)
 
 After pulling changes, run `yarn build` again and click reload on the extension.
-
-### The original extension
-
-These store listings are for the original Inbox Reborn extension by its original authors. They do not ship this fork's changes (including Outlook support):
-- Chrome Web Store: [Inbox Reborn theme for Gmail™](https://chrome.google.com/webstore/detail/inbox-reborn-theme-for-gm/bkphmihkdbdgedlaflnkhnmnmibffomf)
-- Firefox Add-ons: [Inbox in Gmail](https://addons.mozilla.org/firefox/addon/inbox-in-gmail)
-
 
 ## Features
 
@@ -34,8 +25,6 @@ These store listings are for the original Inbox Reborn extension by its original
 
 
 ## Extension Options
-
-![options popup screenshot](screenshots/options%20v0.4.8-2.png)
 
 Click the extension's icon at the top right of your browser to adjust the behavior of some features:
 
@@ -97,7 +86,7 @@ In other words, you are not being tracked, and your data is not sent to any thir
 
 ## Development
 
-Requires Node 20+ and Yarn 4 (run `corepack enable` once; the `packageManager` field in `package.json` pins the version).
+Requires Node 24+ and Yarn 4 (run `corepack enable` once; the `packageManager` field in `package.json` pins the version).
 
 - `yarn install` installs the dev tools (Sass, ESLint).
 - `yarn build` compiles `src/scss` into `src/css`, which the extension loads. `src/css` is not committed, so build before loading the extension.
