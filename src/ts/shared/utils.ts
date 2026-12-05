@@ -105,7 +105,21 @@ export const isInViewport = (element: Element) => {
   );
 };
 
-export const encodeBundleId = (bundleId: string) => encodeURIComponent(bundleId.replace(/[/\\& ]/g, '-'));
+// Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
+export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));
+
+const fnv1a32 = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+};
+
+// DOM-safe bundle key for a label: 'bk' + base36 hash of the exact title, so it is a valid attribute value,
+// ~= token and element id with no escaping, and the 'bk' prefix can never spell a data-inbox state value.
+export const bundleKey = (labelTitle: string) => `bk${fnv1a32(labelTitle).toString(36)}`;
 
 export const queryParentSelector = (el: Element | null | undefined, selector: string) => {
   if (!el) {

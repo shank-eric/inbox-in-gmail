@@ -76,7 +76,7 @@ export default {
         const nextBundle = nextRow!.getAttribute('data-inbox');
         nextRow!.setAttribute('data-selected', 'true');
         // select the first email in the bundle
-        emailToSelect = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-inbox="bundled"][data-${nextBundle}]`);
+        emailToSelect = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-inbox="bundled"][data-bundle-keys~="${nextBundle}"]`);
       } else if (nextRow) {
         emailToSelect = nextRow;
       }

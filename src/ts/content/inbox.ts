@@ -1,7 +1,7 @@
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, encodeBundleId, observeForElement } from '../shared/utils.js';
+import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
@@ -108,11 +108,12 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         const firstParticipant = email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null);
         emailLabels.forEach(label => {
-          const encodedId = encodeBundleId(label);
-          if (!labelStats[encodedId]) {
-            labelStats[encodedId] = {
+          const key = bundleKey(label);
+          if (!labelStats[key]) {
+            labelStats[key] = {
               title: label,
-              encodedId,
+              key,
+              slug: labelSearchSlug(label),
               count: 1,
               senders: [
                 {
@@ -122,16 +123,16 @@ export default {
               ],
             };
           } else {
-            labelStats[encodedId].count++;
-            labelStats[encodedId].senders.push({
+            labelStats[key].count++;
+            labelStats[key].senders.push({
               name: firstParticipant,
               isUnread: email.isUnread(),
             });
           }
-          labelStats[encodedId].email = email;
-          labelStats[encodedId].emailEl = email.emailEl;
+          labelStats[key].email = email;
+          labelStats[key].emailEl = email.emailEl;
           if (email.isUnread()) {
-            labelStats[encodedId].containsUnread = true;
+            labelStats[key].containsUnread = true;
           }
         });
       }
@@ -193,7 +194,7 @@ export default {
         bundlePane.setAttribute('data-pane', 'bundle');
         const bundleId = getCurrentBundle();
         inboxPane.style.display = '';
-        const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
+        const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(bundleId ?? '')}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {

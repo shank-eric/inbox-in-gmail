@@ -363,8 +363,8 @@ export default {
       return false;
     }
     const newRow = selectedEmail.closest(EMAIL_ROW)!;
-    if (this.currentEmailRow.hasAttribute('data-bundles')) {
-      const sameBundle = newRow.getAttribute('data-bundles') === this.currentEmailRow.getAttribute('data-bundles');
+    if (this.currentEmailRow.hasAttribute('data-bundle-keys')) {
+      const sameBundle = newRow.getAttribute('data-bundle-keys') === this.currentEmailRow.getAttribute('data-bundle-keys');
       return !sameBundle || newRow.getAttribute('data-inbox') === 'bundled';
     }
     // the current conversation re-rendered (a new selected container for the same email) is not a move
@@ -398,11 +398,11 @@ export default {
     // nothing left on screen: the preview was already closed above and nothing is selected
     const replacement = findReplacementRow(removedRow);
     if (replacement) {
-      const bundles = removedRow.getAttribute('data-bundles');
-      const inBundle = !!bundles && replacement.getAttribute('data-bundles') === bundles;
+      const bundles = removedRow.getAttribute('data-bundle-keys');
+      const inBundle = !!bundles && replacement.getAttribute('data-bundle-keys') === bundles;
       const stayedInBundle = () => {
         const picked = getOutlookSelectedRow();
-        return !!picked && picked.getAttribute('data-bundles') === bundles && picked.getAttribute('data-inbox') !== 'bundled';
+        return !!picked && picked.getAttribute('data-bundle-keys') === bundles && picked.getAttribute('data-inbox') !== 'bundled';
       };
       // a bundle row is only highlighted: close the preview as j does, so outlook's pick behind it never opens
       if (isBundleWrapper(replacement)) {

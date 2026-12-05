@@ -1,4 +1,4 @@
-import { addClass, encodeBundleId, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, bundleKey, removeClass, runObserver } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
 import { isInInbox, isSearchResults } from './outlookUtils.js';
@@ -67,11 +67,11 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         const firstParticipant = email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name;
         emailLabels.forEach(label => {
-          const encodedId = encodeBundleId(label);
-          if (!labelStats[encodedId]) {
-            labelStats[encodedId] = {
+          const key = bundleKey(label);
+          if (!labelStats[key]) {
+            labelStats[key] = {
               title: label,
-              encodedId,
+              key,
               count: 1,
               senders: [
                 {
@@ -81,23 +81,23 @@ export default {
               ],
             };
             // new mail lands last in the dom and moves later; clear the class from every other row
-            document.querySelectorAll(`[data-${encodedId}].bundle-last-email`).forEach(el => {
+            document.querySelectorAll(`[data-bundle-keys~="${key}"].bundle-last-email`).forEach(el => {
               if (el !== email.emailEl) {
                 removeClass(el, 'bundle-last-email');
               }
             });
             addClass(email.emailEl, 'bundle-last-email');
           } else {
-            labelStats[encodedId].count++;
-            labelStats[encodedId].senders.push({
+            labelStats[key].count++;
+            labelStats[key].senders.push({
               name: firstParticipant,
               isUnread: email.isUnread(),
             });
           }
-          labelStats[encodedId].email = email;
-          labelStats[encodedId].emailEl = email.emailEl;
+          labelStats[key].email = email;
+          labelStats[key].emailEl = email.emailEl;
           if (email.isUnread()) {
-            labelStats[encodedId].containsUnread = true;
+            labelStats[key].containsUnread = true;
           }
         });
       }

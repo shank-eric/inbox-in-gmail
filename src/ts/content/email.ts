@@ -5,7 +5,16 @@ import calendar from './calendar.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 
-import { addClass, encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, observeForRemoval } from '../shared/utils.js';
+import {
+  addClass,
+  bundleKey,
+  labelSearchSlug,
+  querySelectorText,
+  querySelectorWithText,
+  hasClass,
+  queryParentSelector,
+  observeForRemoval,
+} from '../shared/utils.js';
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
 const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
@@ -48,7 +57,8 @@ export default class Email {
 
       return {
         title: labelTitle,
-        encodedId: encodeBundleId(labelTitle),
+        key: bundleKey(labelTitle),
+        slug: labelSearchSlug(labelTitle),
         textColor: labelText.style.color,
         darkerBg,
         rawBGColors,
@@ -171,24 +181,15 @@ export default class Email {
         hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
       const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
-      const currentIds = shouldBundle ? labels.map(label => encodeBundleId(label.title)) : [];
-
-      // drop data-<id> for labels gmail removed, so bundle selectors don't match this row
-      (this.emailEl.getAttribute('data-bundles') || '').split('||').forEach(id => {
-        if (id && !currentIds.includes(id)) this.emailEl.removeAttribute(`data-${id}`);
-      });
-
       if (shouldBundle) {
         if (this.emailEl.getAttribute('data-inbox') !== 'show-bundled') {
           this.emailEl.setAttribute('data-inbox', 'bundled');
         }
-        labels.forEach(label => {
-          this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, 'true');
-        });
-        this.emailEl.setAttribute('data-bundles', currentIds.join('||'));
+        // one list attribute rewritten from the current labels, so a label gmail dropped can't keep matching
+        this.emailEl.setAttribute('data-bundle-keys', labels.map(label => label.key).join(' '));
       } else {
         this.emailEl.setAttribute('data-inbox', 'email');
-        this.emailEl.removeAttribute('data-bundles');
+        this.emailEl.removeAttribute('data-bundle-keys');
         if (isUnbundled) {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
