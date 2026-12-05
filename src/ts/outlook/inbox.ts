@@ -41,6 +41,7 @@ export default {
     );
   },
   processEmails() {
+    // stopped after an extension reload: our rows and date labels were removed, do not add them back
     if (isStopped()) {
       return;
     }

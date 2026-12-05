@@ -45,6 +45,7 @@ export default {
     }
   },
   handleHashChange() {
+    // stopped after an extension reload: gmail handles the hash, no title or bundle-page class from us
     if (isStopped()) {
       return;
     }

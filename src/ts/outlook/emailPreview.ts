@@ -108,6 +108,7 @@ export default {
     return document.querySelector<HTMLElement>(PREVIEW_PANE);
   },
   async emailClicked(clickedEmail: Element) {
+    // stopped after an extension reload: let outlook open the email itself, no preview pane
     if (isStopped()) {
       return;
     }
@@ -416,6 +417,7 @@ export default {
     }
   },
   async checkPreview() {
+    // stopped after an extension reload: cleanup reset the reading pane, do not reposition it
     if (isStopped()) {
       return;
     }

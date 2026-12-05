@@ -11,7 +11,8 @@ export const isStopped = () => stopped;
 
 const isGmail = () => location.host === 'mail.google.com';
 // the same hashes as emailUtils' isInInbox and isInBundle
-const isInboxOrBundle = () => /#inbox|#search\/in%3Ainbox\+label%3A/.test(location.hash);
+const isInbox = () => /#inbox/.test(location.hash);
+const isBundle = () => /#search\/in%3Ainbox\+label%3A/.test(location.hash);
 
 const removeAll = (selector: string) => document.querySelectorAll(selector).forEach(el => el.remove());
 const clearStyles = (selector: string, props: string[]) =>
@@ -27,11 +28,15 @@ const cleanupGmail = () => {
     }
     calendarNode.remove();
   });
-  // .main-menu (leftNav.ts:56) holds gmail's own inbox/snoozed/archive items, so it stays
-  removeAll('.bundle-wrapper, .time-row, .avatar, .bundle-placeholder, .preview-placeholder, .google-menu-placeholder, .add-reminder');
-  if (isInboxOrBundle()) {
-    // hidden while away from the inbox (inbox.ts:37,216); gmail shows the other pages itself
+  // .main-menu (leftNav.ts:56) holds gmail's own inbox/snoozed/archive items, so it stays. So does
+  // .google-menu-placeholder (leftNav.ts:36-43): gmail writes into the first .TK, which would otherwise be .main-menu
+  removeAll('.bundle-wrapper, .time-row, .avatar, .bundle-placeholder, .preview-placeholder, .add-reminder');
+  if (isInbox()) {
+    // hidden while away from the inbox (inbox.ts:42,238); gmail shows the other pages itself
     clearStyles('[data-pane="inbox"]', ['display']);
+  } else if (isBundle()) {
+    // gmail hides the inbox pane on a search page; moveBundleElement showed it under the bundle (inbox.ts:188)
+    document.querySelectorAll<HTMLElement>('[data-pane="inbox"]').forEach(pane => (pane.style.display = 'none'));
   }
   clearStyles('[data-pane="bundle"]', ['position', 'top', 'margin-top']);
   clearStyles('.Nu.S3.aZ6', ['position', 'top', 'padding-top']);
@@ -46,9 +51,24 @@ const cleanupOutlook = () => {
   // the bundle row sits in an outer div of ours (bundle.ts:94)
   document.querySelectorAll('.bundle-wrapper').forEach(row => (row.parentElement ?? row).remove());
   removeAll('.preview-placeholder, .thread-snippet, .thread-collapse-toggle');
-  // outlook's own date headers: we only hid them (inbox.ts:126-127)
+  // outlook's own date headers: we only hid them (inbox.ts:134-137)
   clearStyles('[id^="groupHeader"]', ['display', 'pointer-events']);
-  // row containers: flex order (email.ts:21,137, bundle.ts) and the pinned row's top (emailPreview.ts:194-199)
+  // category pills on Unbundled rows (email.ts:139-151): we hid the others and rewrote the Unbundled one's text
+  document.querySelectorAll<HTMLElement>('[data-label-hidden]').forEach(label => {
+    label.hidden = false;
+    label.removeAttribute('data-label-hidden');
+  });
+  document.querySelectorAll<HTMLElement>('[data-label-title]').forEach(label => {
+    const labelText = label.querySelector<HTMLElement>('span');
+    const title = label.getAttribute('data-label-title');
+    // only while the span still shows our rewrite (outlook may have reused the chip for another label)
+    if (labelText && title !== null && labelText.innerText === label.getAttribute('data-label-display')) {
+      labelText.innerText = title;
+    }
+    label.removeAttribute('data-label-title');
+    label.removeAttribute('data-label-display');
+  });
+  // row containers: flex order (email.ts:22,138, bundle.ts) and the pinned row's top (emailPreview.ts:195-200)
   document.querySelectorAll<HTMLElement>('[data-inbox]').forEach(row => row.parentElement?.style.removeProperty('order'));
   clearStyles('.sticky-email, .sticky-bundle-email', ['top']);
   removeClasses('.sticky-email, .sticky-bundle-email', ['sticky-email', 'sticky-bundle-email']);

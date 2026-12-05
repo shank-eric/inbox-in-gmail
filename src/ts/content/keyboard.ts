@@ -21,6 +21,7 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    // stopped after an extension reload: our shortcuts act on rows that cleanup removed
     if (isStopped()) {
       return;
     }

@@ -39,6 +39,7 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    // stopped after an extension reload: let outlook's own shortcuts through, ours act on removed rows
     if (isStopped()) {
       return;
     }

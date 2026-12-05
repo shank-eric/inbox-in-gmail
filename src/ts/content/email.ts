@@ -240,6 +240,7 @@ export default class Email {
   }
 
   async emailClicked(event: MouseEvent) {
+    // stopped after an extension reload: let gmail open the email itself
     if (isStopped()) {
       return;
     }

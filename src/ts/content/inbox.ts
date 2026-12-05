@@ -20,6 +20,10 @@ export default {
     const mainContainer = await observeForElement(document, '.AO');
     const observer = new MutationObserver(async () => {
       observer.disconnect();
+      // stopped after an extension reload: write nothing and stay disconnected
+      if (isStopped()) {
+        return;
+      }
       if (isInInbox()) {
         let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
         if (!inbox) {
@@ -51,6 +55,7 @@ export default {
     observer.observe(mainContainer, { subtree: true, childList: true });
   },
   processEmails() {
+    // stopped after an extension reload: our rows and labels were removed, do not add them back
     if (isStopped()) {
       return;
     }
@@ -161,6 +166,7 @@ export default {
     }, {});
   },
   moveBundleElement() {
+    // stopped after an extension reload: cleanup reset the panes, do not move them again
     if (isStopped()) {
       return;
     }
@@ -224,6 +230,7 @@ export default {
     }
   },
   restoreBundle() {
+    // stopped after an extension reload: gmail's search runs on its own panes, leave them alone
     if (isStopped()) {
       return;
     }

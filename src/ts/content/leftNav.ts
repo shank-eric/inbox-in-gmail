@@ -150,6 +150,7 @@ export default {
     }
   },
   activateMenuItem(event: Event) {
+    // stopped after an extension reload: gmail highlights its own nav item
     if (isStopped()) {
       return;
     }

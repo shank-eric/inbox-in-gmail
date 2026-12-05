@@ -24,6 +24,7 @@ export default {
     return document.querySelector<HTMLElement>(previewSelector);
   },
   async emailClicked(clickedEmail: HTMLElement | null) {
+    // stopped after an extension reload: let gmail open the email itself, no preview pane
     if (isStopped()) {
       return;
     }
@@ -153,6 +154,7 @@ export default {
     return previewThreadId === selectedThreadId;
   },
   checkPreview() {
+    // stopped after an extension reload: cleanup reset the preview pane, do not reposition it
     if (isStopped()) {
       return;
     }
