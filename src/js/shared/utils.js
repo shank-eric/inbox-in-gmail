@@ -44,7 +44,7 @@ export const runObserver = (element, options, callback, runContinously, existing
     }
   });
   if (!element) {
-    console.log('element not found');
+    console.warn(`inbox: observer ${callback.name || 'for the email list'} not started, its target element was not found`);
     return null;
   }
   observer.observe(element, options);

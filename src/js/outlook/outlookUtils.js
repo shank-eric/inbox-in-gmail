@@ -58,42 +58,6 @@ export const matchesMyEmail = email => {
 export const isSearchResults = () => !!document.querySelector('#searchBoxId-Mail [data-icon-name="ArrowLeftRegular"]');
 export const isInInbox = () => document.location.pathname === '/mail/' || document.location.pathname.match(/mail\/inbox/g);
 
-// export const openReminder = async () => {
-//   const myEmail = getMyEmailAddress();
-
-//   const composeButton = document.querySelector('.m2Lea');
-//   composeButton.click();
-
-//   const composeContainer = await observeForElement(document, PREVIEW_COMPOSE);
-//   addClass(composeContainer, 'compose-reminder');
-
-//   const focusListener = () => {
-//     composeContainer.removeEventListener('focus', focusListener, true);
-
-//     // wait for focus to move before setting value
-//     setTimeout(() => {
-//       // const options = getOptions();
-//       // const title = composeContainer.querySelector('.FN9jN input');
-//       // // const body = composeContainer.querySelector('div[aria-label="Message Body"]');
-//       // if (options.reminderTreatment === 'all') {
-//       //   title.focus();
-//       // // } else {
-//       // //   title.value = 'Reminder';
-//       // //   body.focus();
-//       // }
-
-//       if (myEmail) {
-//         const to = composeContainer.querySelector('.UvnRr input');
-//         to.value = myEmail;
-//         to.focus();
-//       } else {
-//         addClass(composeContainer, 'show-to-address');
-//       }
-//     });
-//   };
-//   composeContainer.addEventListener('focus', focusListener, true);
-// };
-
 export const getOutlookSelectedRow = () => document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`)?.closest(`.${EMAIL_ROW_CLASS}`);
 
 export const setSelectedRow = row => {
@@ -101,16 +65,7 @@ export const setSelectedRow = row => {
     selectedEl.setAttribute('data-selected', false);
     removeClass(selectedEl.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
   });
-  // document.querySelectorAll('[aria-selected]').forEach(selectedEl => {
-  //   selectedEl.setAttribute('aria-selected', false);
-  //   addRemoveClass(selectedEl.querySelector(EMAIL_ROW_INNER_CONTAINER), UNSELECTED_ROW, SELECTED_ROW);
-  // });
-  // row.setAttribute('aria-selected', true);
   row.setAttribute('data-selected', true);
-  // setTimeout(() => {
-  //   document.body.setAttribute('tabindex', '-1');
-  //   document.body.focus();
-  // });
   const outerContainer = row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
   outerContainer.focus();
   addClass(outerContainer, SELECTED_ROW);
