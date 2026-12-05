@@ -132,6 +132,8 @@ export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => 
 export const checkImportantMarkers = () => document.querySelector(`${GMAIL_SELECTORS.EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS}) td.WA.xY`);
 export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('.aKz')).map(el => el.innerText);
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
+// mail views are #inbox, #label/..., #search/..., bundles; settings and the chat/meet panes are not ours
+export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(document.location.hash);
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const getCurrentBundle = () => {
   const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);

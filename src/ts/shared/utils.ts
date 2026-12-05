@@ -86,6 +86,65 @@ export const isTypable = (element: Element) => {
   return ['INPUT', 'TEXTAREA'].includes(element.tagName) || role === 'textbox' || contentEditable === 'true';
 };
 
+// gmail chords (g i, g t, * a): the key after a leader belongs to gmail, not to us
+const CHORD_WINDOW_MS = 1500;
+const CHORD_LEADERS = ['g', '*'];
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+let chordStartedAt = 0;
+// widgets that move focus with arrows themselves; the one holding mail rows is the list, which is ours
+const WIDGET_ROLES = [
+  'menu',
+  'menubar',
+  'menuitem',
+  'dialog',
+  'alertdialog',
+  'listbox',
+  'tree',
+  'grid',
+  'combobox',
+  'tablist',
+  'radiogroup',
+  'slider',
+  'spinbutton',
+]
+  .map(role => `[role="${role}"]`)
+  .concat('[aria-modal="true"]')
+  .join(',');
+
+interface KeyGuardOptions {
+  isMailRoute: () => boolean;
+  mailRowSelector: string;
+}
+
+// whether a keydown is one of ours: no ctrl/meta/alt, not typed into a field, not the second key of a chord,
+// on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
+export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
+  const target = event.target as Element;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+    return false;
+  }
+  if (isTypable(target)) {
+    return false;
+  }
+  // a lone Shift (needed for *) must not reset the chord window
+  if (MODIFIER_KEYS.includes(event.key)) {
+    return false;
+  }
+  const inChord = Date.now() - chordStartedAt < CHORD_WINDOW_MS;
+  chordStartedAt = CHORD_LEADERS.includes(event.key) && !inChord ? Date.now() : 0;
+  if (inChord) {
+    return false;
+  }
+  if (!isMailRoute()) {
+    return false;
+  }
+  const widget = target.closest?.(WIDGET_ROLES);
+  if (widget && !widget.querySelector(mailRowSelector) && !widget.closest(mailRowSelector)) {
+    return false;
+  }
+  return true;
+};
+
 export const pixelsToInt = (pixels: number | string) => (typeof pixels === 'number' ? pixels : parseInt(pixels.replace('px', '')));
 export const addPixels = (...pixels: (number | string)[]) => {
   const pixelInt = pixels.reduce<number>((pixelSum, pixel) => {
