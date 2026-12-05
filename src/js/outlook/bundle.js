@@ -4,7 +4,7 @@ import emailPreview from './emailPreview.js';
 import { addClass, htmlToElements, removeClass } from '../shared/utils.js';
 
 import { getOptions } from '../shared/options.js';
-import { setSelectedRow } from './outlookUtils.js';
+import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -166,6 +166,8 @@ export default class Bundle {
 
   async handleBundleClick(e) {
     const bundleRow = e.currentTarget.querySelector('[data-show-emails]');
+    // a bundle click or enter wins over a pending post-archive re-select
+    cancelPendingSelect();
     // outlook's checkbox input has pointer-events: none, so real clicks land on the checkbox span or its container
     const isCheckClick = !!e.target.closest('[role="checkbox"]');
     if (isCheckClick) {
