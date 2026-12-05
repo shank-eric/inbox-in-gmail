@@ -1,12 +1,13 @@
 .brd.calendar-attachment {
   height: 80px;
-  width: 400px;
+  width: 100%;
+  max-width: 400px;
   margin-left: 0px;
 
   //calendar-container
   .brc {
     height: 80px;
-    width: 400px;
+    width: 100%;
     max-width: 400px;
     padding-left: 0;
     border-radius: 2px;

@@ -252,8 +252,9 @@ export default {
       previewPlaceholder.style.transition = 'none';
       previewPlaceholder.style.height = previewHeight;
       setPaneStyle(previewPane, 'height', previewHeight);
-      setPaneStyle(previewPane, 'width', placeholderWidth);
     }
+    // the window can narrow while the preview's height stays put; follow the width on every pass (a no-op when unchanged)
+    setPaneStyle(previewPane, 'width', placeholderWidth);
     // our own writes above need no size pass of their own
     this.previewObserver?.takeRecords();
     if (firstPass || sizeChanged) {

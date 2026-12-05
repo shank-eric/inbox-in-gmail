@@ -23,6 +23,9 @@
   //email-body
   .ii.gt {
     padding-right: 56px;
+    @media (max-width: 700px) {
+      padding-right: 16px;
+    }
   }
 
   //email-container
@@ -74,6 +77,9 @@
     //email-body
     .ii.gt {
       padding-right: 56px;
+      @media (max-width: 700px) {
+        padding-right: 16px;
+      }
     }
   }
 
