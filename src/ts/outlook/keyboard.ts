@@ -1,4 +1,4 @@
-import { addClass, observeForCondition, observeForElement, removeClass, shouldHandleKey } from '../shared/utils.js';
+import { addClass, isInMailList, observeForCondition, observeForElement, removeClass, shouldHandleKey } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import {
@@ -27,23 +27,26 @@ const {
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown'];
 const NAV_KEYS = [...ARROW_KEYS, 'KeyJ', 'KeyK'];
 
-// nav keys are ours only on the page or the list; j/k also from the open message, where arrows scroll it.
-// anywhere else (ribbon, command bar, buttons) outlook keeps the key untouched
+// a draft (new mail or inline reply) keeps every key, its toolbar, To/Cc and dropdown buttons included
+const DRAFT_AREA = `${PREVIEW_COMPOSE}, [contenteditable="true"]`;
+
+// arrows are ours only on the page or the list: the open message scrolls with them, and the ribbon, command bar
+// and other buttons move focus with them. j/k mean nothing to those, so they move rows from anywhere but a draft
 const isNavTarget = (target: EventTarget | null, keyCode: string) => {
   if (target === document.body || target === document.documentElement) {
     return true;
   }
-  if (!(target instanceof Element)) {
+  if (!(target instanceof Element) || target.closest(DRAFT_AREA)) {
     return false;
   }
-  if (target.closest(LIST_SCROLL_CONTAINER) || target.closest(EMAIL_ROW)) {
+  if (!ARROW_KEYS.includes(keyCode)) {
     return true;
   }
-  const widget = target.closest('[role]');
-  if (widget?.querySelector(EMAIL_ROW)) {
-    return true;
+  // the reading pane sits inside LIST_SCROLL_CONTAINER, so it has to be ruled out first
+  if (target.closest(PREVIEW_PANE)) {
+    return false;
   }
-  return !ARROW_KEYS.includes(keyCode) && !!target.closest(PREVIEW_PANE);
+  return !!target.closest(LIST_SCROLL_CONTAINER) || !!target.closest(EMAIL_ROW) || isInMailList(target, EMAIL_ROW);
 };
 
 // the reminder class only ever sits on an existing reading pane (KeyT), so a new draft just clears it
@@ -81,7 +84,8 @@ export default {
 
     if (this.handlers[event.code]) {
       this.handlers[event.code]!(parameters);
-    } else if (NAV_KEYS.includes(event.code)) {
+    } else if (NAV_KEYS.includes(event.code) && !event.shiftKey) {
+      // Shift+arrow is outlook's range select, so any shifted nav key stays outlook's
       // no list on screen, or focus elsewhere: outlook keeps the key
       if (!visibleRows().length || !isNavTarget(event.target, event.code)) {
         return;
@@ -117,6 +121,7 @@ export default {
       // while a draft is open outlook swaps the home ribbon (and its new mail button) for the message ribbon
       const composeButton = document.querySelector<HTMLElement>(COMPOSE_NEW_MAIL_BUTTON);
       const myEmail = getMyEmailAddress();
+      // no new-mail button on this view (ribbon collapsed or not loaded), or no known address: nothing to open
       if (!composeButton || !myEmail) {
         return;
       }

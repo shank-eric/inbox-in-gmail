@@ -76,6 +76,7 @@ export default {
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   navigate({ currentRow, keyCode }: KeyParameters) {
+    // no selected row (an open thread, or the list not drawn yet): nothing to move from
     if (!currentRow) {
       return;
     }
@@ -119,6 +120,7 @@ export default {
     // - if there's nothing visible after the previous email, stay focused on that one
     const previousEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]:not(.${BUNDLE_WRAPPER_CLASS})`);
     const previousBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-selected="true"]`);
+    // nothing selected outside a bundle wrapper, so there is no row to step from
     if (!previousEmail) {
       return null;
     }

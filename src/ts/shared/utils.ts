@@ -111,6 +111,14 @@ const WIDGET_ROLES = [
   .concat('[aria-modal="true"]')
   .join(',');
 
+// whether the target sits in a focus-moving widget, and whether that widget is the mail list (it holds the rows)
+const widgetAround = (target: Element, mailRowSelector: string) => {
+  const widget = target.closest?.(WIDGET_ROLES);
+  return { widget, isMailList: !!widget && (!!widget.querySelector(mailRowSelector) || !!widget.closest(mailRowSelector)) };
+};
+
+export const isInMailList = (target: Element, mailRowSelector: string) => widgetAround(target, mailRowSelector).isMailList;
+
 interface KeyGuardOptions {
   isMailRoute: () => boolean;
   mailRowSelector: string;
@@ -138,8 +146,8 @@ export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSele
   if (!isMailRoute()) {
     return false;
   }
-  const widget = target.closest?.(WIDGET_ROLES);
-  if (widget && !widget.querySelector(mailRowSelector) && !widget.closest(mailRowSelector)) {
+  const { widget, isMailList } = widgetAround(target, mailRowSelector);
+  if (widget && !isMailList) {
     return false;
   }
   return true;
