@@ -62,16 +62,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   z-index: inherit;
 }
 
-.zH:hover {
-  .bq4 {
-    display: flex;
-  }
-}
-
-.bq4:hover {
-  display: flex;
-}
-
 //email-rows, bundle-rows
 .zA {
   padding: 12px 10px;
@@ -179,24 +169,71 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   .bq4 {
     //action-buttons-list
     .bqY {
-      //make room for the pin
-      position: relative;
-      left: -10px;
-
       //action-button-item
       .bqX {
         margin: 0 10px;
+      }
+    }
+  }
 
-        //delete-button
-        &.bru {
-          order: 2;
-        }
+  // the bundle row's sweep and expand icons sit over the date (bundle.scss)
+  &.bundle-wrapper .bq4 .bqY {
+    position: relative;
+    left: -10px;
+  }
 
-        //archive-button
-        &.brq {
-          order: 3;
-          // make space for the pin button
-          margin-right: 22px;
+  // Hover actions (Pin, then gmail's own Done, Delete, Mark as read, Snooze in its order) sit just after the sender
+  // name, over the right end of the sender column, like Inbox. They are absolutely positioned against the sender cell
+  // with anchor positioning and only trade visibility on hover, so nothing in the row reflows under the pointer.
+  // aqw: hovered, buL: snooze picker open, cP: gmail's other held hover state.
+  &:not(.bundle-wrapper) {
+    --ig-hover-icon: 28px; // a 20px icon with 4px each side
+    --ig-hover-actions-w: calc(4 * var(--ig-hover-icon));
+    --ig-hover-pin-w: 32px;
+    anchor-scope: --ig-sender;
+
+    // sender-column
+    .yX {
+      anchor-name: --ig-sender;
+    }
+
+    //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap
+    > .xY.bq4 {
+      display: flex;
+      align-items: center;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      height: auto;
+      right: anchor(--ig-sender right);
+      visibility: hidden;
+
+      .bqY .bqX {
+        margin: 0 4px;
+      }
+    }
+
+    &:is(.aqw, .buL, .cP) {
+      > .xY.bq4 {
+        visibility: visible;
+      }
+
+      // pin in front of the actions
+      > .apU {
+        right: calc(anchor(--ig-sender right) + var(--ig-hover-actions-w));
+      }
+
+      // the name clips with an ellipsis (.bA4) before the icons; only the clip moves, never a cell's width
+      .yX .yW {
+        max-width: calc(100% + 15px - var(--ig-hover-actions-w) - var(--ig-hover-pin-w) - 4px);
+      }
+
+      // keep the date and attachment cells laid out (gmail hides them on hover), except on snoozed rows,
+      // where gmail's `.byZ:not(:empty) ~ .xW` already hides them at rest
+      &:not(:has(> .byZ:not(:empty))) {
+        > .xW,
+        > .yf {
+          display: flex;
         }
       }
     }
@@ -211,9 +248,9 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
 
     //pin-icon
     .aXw {
-      display: none;
+      visibility: hidden;
       &:hover {
-        display: flex;
+        visibility: visible;
       }
     }
 
@@ -228,7 +265,7 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     .apU {
       //pin-icon
       .aXw {
-        display: flex;
+        visibility: visible;
       }
     }
   }
