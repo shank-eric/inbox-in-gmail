@@ -1,7 +1,15 @@
 import { addClass, isTypable, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { bundleWrapperFor, cancelPendingSelect, findNextVisibleRow, isBundleWrapper, setSelectedRow, visibleRows } from './outlookUtils.js';
+import {
+  bundleWrapperFor,
+  cancelPendingSelect,
+  findNextVisibleRow,
+  getMyEmailAddress,
+  isBundleWrapper,
+  setSelectedRow,
+  visibleRows,
+} from './outlookUtils.js';
 
 const {
   COMPOSE_NEW_MAIL_BUTTON,
@@ -64,23 +72,54 @@ export default {
     KeyC: ({ removeReminderClass }) => removeReminderClass(),
     KeyT: async ({ event }) => {
       event.preventDefault();
-      const composeButton = await document.querySelector(COMPOSE_NEW_MAIL_BUTTON);
+      // while a draft is open outlook swaps the home ribbon (and its new mail button) for the message ribbon
+      const composeButton = document.querySelector(COMPOSE_NEW_MAIL_BUTTON);
+      const myEmail = getMyEmailAddress();
+      if (!composeButton || !myEmail) {
+        return;
+      }
+      // each step waits up to 5s; when one never appears, run its cleanup and the caller stops
+      const waitFor = async (root, selector, onMissing = () => {}) => {
+        const element = await observeForElement(root, selector, 5000);
+        if (!element) {
+          onMissing();
+        }
+        return element;
+      };
       composeButton.click();
-      const composeContainer = await observeForElement(document, '.preview-compose');
+      // compose never opened; nothing to undo
+      const composeContainer = await waitFor(document, '.preview-compose');
+      if (!composeContainer) {
+        return;
+      }
       addClass(composeContainer, 'reminder-compose');
-      const reminderDraft = await observeForElement(composeContainer, PREVIEW_COMPOSE);
-      const subjectLine = await observeForElement(document, COMPOSE_SUBJECT_LINE);
+      const dropLayout = () => removeClass(composeContainer, 'reminder-compose');
+      // draft or subject never rendered; drop the layout class
+      const reminderDraft = await waitFor(composeContainer, PREVIEW_COMPOSE, dropLayout);
+      const subjectLine = reminderDraft && (await waitFor(document, COMPOSE_SUBJECT_LINE, dropLayout));
+      if (!subjectLine) {
+        return;
+      }
       setTimeout(async () => {
-        const toAddressContainer = await observeForElement(document, COMPOSE_TO_ADDRESS_CONTAINER);
+        // draft was discarded or popped out before the to field rendered, or it never became editable: leave the draft as it is
+        const toAddressContainer = await waitFor(document, COMPOSE_TO_ADDRESS_CONTAINER);
+        if (!toAddressContainer) {
+          return;
+        }
         addClass(toAddressContainer, 'to-address');
-        const toAddress = await observeForElement(toAddressContainer, '[contenteditable="true"]');
+        const toAddress = await waitFor(toAddressContainer, '[contenteditable="true"]');
+        if (!toAddress) {
+          return;
+        }
         // type through outlook's editor so it tracks the recipient; once outlook suggests the contact, enter picks it as a pill
         toAddress.focus();
-        document.execCommand('insertText', false, 'eric@everfi.com');
-        await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION);
-        const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
-        toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
-        toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
+        document.execCommand('insertText', false, myEmail);
+        // no suggestion (unknown address): leave the typed text and still move on to the subject
+        if (await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION, 5000)) {
+          const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+          toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
+          toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
+        }
         setTimeout(() => {
           subjectLine.focus();
           subjectLine.value = '';

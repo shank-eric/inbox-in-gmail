@@ -70,7 +70,7 @@ export default class Email {
     }
 
     const participants = this.getParticipants();
-    // TODO: matching email is very hard for everfi/bb account
+    // the signed-in address comes from the folder pane; other addresses (e.g. a blackbaud alias) come from the aliases option
     const allNamesMe = participants.length > 0 && participants.every(participant => matchesMyEmail(participant.email));
     if (options.reminderTreatment === 'all') {
       return allNamesMe;
