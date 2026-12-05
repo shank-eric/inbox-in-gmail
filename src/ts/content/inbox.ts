@@ -15,6 +15,8 @@ const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
 export default {
   bundleObserver: null as MutationObserver | null,
+  // the elements the kept bundleObserver watches; a new pane, row or placeholder rebuilds it
+  bundleObserved: null as { pane: HTMLElement; row: HTMLElement; placeholder: HTMLElement } | null,
   async observeEmails() {
     const mainContainer = await observeForElement(document, '.AO');
     const observer = new MutationObserver(async () => {
@@ -37,7 +39,11 @@ export default {
           inbox.style.display = 'none';
         }
       }
+      // reposition the open bundle pane before the async options read, so the page never paints
+      // the bundle row moved with the pane left at its old top (moveBundleElement reads no options)
+      this.moveBundleElement();
       await reloadOptions();
+      // again after the await: mutations made during it were missed while the observer was disconnected
       this.moveBundleElement();
       emailPreview.checkPreview();
       this.processEmails();
@@ -162,15 +168,15 @@ export default {
         const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
-          if (this.bundleObserver) {
-            this.bundleObserver.disconnect();
-          }
+          this.disconnectBundleObserver();
           openInbox();
           return;
         }
-        bundlePane.setAttribute('data-pane', 'bundle');
+        // every write below is guarded: the kept bundleObserver watches bundlePane's attributes, so a
+        // same-value write would re-run adjustBundleHeight on each pass
+        if (bundlePane.getAttribute('data-pane') !== 'bundle') bundlePane.setAttribute('data-pane', 'bundle');
         const bundleId = getCurrentBundle();
-        inboxPane.style.display = '';
+        if (inboxPane.style.display !== '') inboxPane.style.display = '';
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
@@ -178,35 +184,51 @@ export default {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
-          bundlePane.style.position = 'absolute';
-          bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
+          if (bundlePane.style.position !== 'absolute') bundlePane.style.position = 'absolute';
+          // insertBefore on a node that is already in place still removes and re-inserts it
+          if (bundleRow.nextSibling !== bundlePlaceholder) {
+            bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
+          }
+          // the open row is position:sticky (.btb, bundle.scss), so measure it unstuck
           bundleRow.style.position = 'initial';
-          bundlePane.style.top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
+          const top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
           // style setters treat null as ''
           bundleRow.style.position = '';
+          if (bundlePane.style.top !== top) bundlePane.style.top = top;
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
-            bundlePane.style.marginTop = `${bundleRow.clientHeight}px`;
-            placeholder.style.height = `${bundlePane.offsetHeight}px`;
+            const marginTop = `${bundleRow.clientHeight}px`;
+            if (bundlePane.style.marginTop !== marginTop) bundlePane.style.marginTop = marginTop;
+            const height = `${bundlePane.offsetHeight}px`;
+            if (placeholder.style.height !== height) placeholder.style.height = height;
           };
-          if (this.bundleObserver) {
-            this.bundleObserver.disconnect();
+          const observed = this.bundleObserved;
+          if (!this.bundleObserver || !observed || observed.pane !== bundlePane || observed.row !== bundleRow
+            || observed.placeholder !== placeholder) {
+            // fix/stale-tab: this kept observer needs its isStopped() check and disconnect on stop (lifecycle.ts)
+            this.disconnectBundleObserver();
+            this.bundleObserver = new MutationObserver(adjustBundleHeight);
+            this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true });
+            this.bundleObserved = { pane: bundlePane, row: bundleRow, placeholder };
           }
-          this.bundleObserver = new MutationObserver(adjustBundleHeight);
-          this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true });
           adjustBundleHeight();
         }
       }
     } else {
-      if (this.bundleObserver) {
-        this.bundleObserver.disconnect();
-      }
+      this.disconnectBundleObserver();
       const bundlePlaceholder = document.querySelector('.bundle-placeholder');
       if (bundlePlaceholder) {
         bundlePlaceholder.remove();
       }
     }
+  },
+  disconnectBundleObserver() {
+    if (this.bundleObserver) {
+      this.bundleObserver.disconnect();
+      this.bundleObserver = null;
+    }
+    this.bundleObserved = null;
   },
   restoreBundle() {
     const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
