@@ -348,14 +348,14 @@ export default {
       return false;
     }
     const newRow = selectedEmail.closest(EMAIL_ROW);
-    if (!this.currentEmailRow.hasAttribute('data-bundles')) {
-      // the current conversation re-rendered (a new selected container for the same email) is not a move
-      const sameConversation =
-        newRow === this.currentEmailRow || selectedEmail.getAttribute('data-convid') === this.currentEmail.getAttribute('data-convid');
-      return !sameConversation && newRow !== findReplacementRow(this.currentEmailRow);
+    if (this.currentEmailRow.hasAttribute('data-bundles')) {
+      const sameBundle = newRow.getAttribute('data-bundles') === this.currentEmailRow.getAttribute('data-bundles');
+      return !sameBundle || newRow.getAttribute('data-inbox') === 'bundled';
     }
-    const sameBundle = newRow.getAttribute('data-bundles') === this.currentEmailRow.getAttribute('data-bundles');
-    return !sameBundle || newRow.getAttribute('data-inbox') === 'bundled';
+    // the current conversation re-rendered (a new selected container for the same email) is not a move
+    const convId = selectedEmail.getAttribute('data-convid');
+    const sameConversation = newRow === this.currentEmailRow || convId === this.currentEmail.getAttribute('data-convid');
+    return !sameConversation && newRow !== findReplacementRow(this.currentEmailRow);
   },
   // after an archive, outlook selects its own next item, sometimes before the row leaves the dom
   handleRemovedEmail(previewPane) {
@@ -379,10 +379,12 @@ export default {
     }
     this.lastEmail = null;
     // a bundled email stays on its neighbour in the bundle unless outlook already picked one there;
-    // a loose email always moves to the next row on screen, whatever outlook picked
+    // a loose email, or a bundle's last email, always moves to the next row on screen, whatever outlook picked.
+    // nothing left on screen: the preview was already closed above and nothing is selected
     const replacement = findReplacementRow(removedRow);
     if (replacement) {
       const bundles = removedRow.getAttribute('data-bundles');
+      const inBundle = !!bundles && replacement.getAttribute('data-bundles') === bundles;
       const stayedInBundle = () => {
         const picked = getOutlookSelectedRow();
         return !!picked && picked.getAttribute('data-bundles') === bundles && picked.getAttribute('data-inbox') !== 'bundled';
@@ -391,7 +393,7 @@ export default {
       if (isBundleWrapper(replacement)) {
         this.hidePreview();
       }
-      selectRow(replacement, bundles ? stayedInBundle : undefined);
+      selectRow(replacement, inBundle ? stayedInBundle : undefined);
     }
   },
   async checkPreview() {

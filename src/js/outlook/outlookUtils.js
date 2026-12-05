@@ -125,11 +125,11 @@ const findVisibleNeighbour = row => {
 };
 
 // the row that takes a removed (archived, deleted) row's place: the neighbour within its bundle for a
-// bundled email, else the next row on screen, as j would pick
+// bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick
 export const findReplacementRow = removedRow =>
-  removedRow.hasAttribute('data-bundles')
-    ? findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false)
-    : findVisibleNeighbour(removedRow);
+  (removedRow.hasAttribute('data-bundles') &&
+    (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
+  findVisibleNeighbour(removedRow);
 
 // true while selectRow dispatches its click, so the row's click handler can leave the preview alone
 let programmaticSelection = false;
