@@ -151,5 +151,5 @@ export const GMAIL_CLEANUP = {
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
-  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
+  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS, 'sweep-enabled'],
 };

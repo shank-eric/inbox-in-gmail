@@ -17,12 +17,12 @@ export const isSweepView = () => isInInbox() || isInBundle();
 
 // every mail of a bundle row: hidden (bundled) and, when expanded, shown (show-bundled)
 export const getBundleEmails = (bundleWrapper: Element) => {
-  const encodedId = bundleWrapper.getAttribute('data-inbox');
-  if (!encodedId || !bundleWrapper.parentElement) {
+  const key = bundleWrapper.getAttribute('data-inbox');
+  if (!key || !bundleWrapper.parentElement) {
     return [];
   }
   return Array.from(
-    bundleWrapper.parentElement.querySelectorAll<HTMLElement>(`[data-inbox="bundled"][data-${encodedId}], [data-inbox="show-bundled"][data-${encodedId}]`)
+    bundleWrapper.parentElement.querySelectorAll<HTMLElement>(`[data-inbox="bundled"][data-bundle-keys~="${key}"], [data-inbox="show-bundled"][data-bundle-keys~="${key}"]`)
   );
 };
 

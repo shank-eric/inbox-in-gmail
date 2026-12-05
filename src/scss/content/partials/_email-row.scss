@@ -42,8 +42,9 @@
   }
 }
 
-// archive only takes mail out of the inbox and its bundles; keep the footprint elsewhere
-body:not(.sweep-enabled) .time-row .sweep-button {
+// archive only takes mail out of the inbox and its bundles; keep the footprint elsewhere.
+// & puts body in front of the list selector this partial is nested in (body inside tbody never matches)
+body:not(.sweep-enabled) & .time-row .sweep-button {
   visibility: hidden;
 }
 
