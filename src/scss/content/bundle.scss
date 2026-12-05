@@ -57,7 +57,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #5f6368;
+    // gmail's .bqX li already fades it to 70%, like its own black (white in dark mode) row icons
+    color: #000;
     cursor: pointer;
   }
 

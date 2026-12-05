@@ -32,7 +32,8 @@
     height: 32px;
     margin-right: 6px;
     border-radius: 50%;
-    color: #5f6368;
+    // gmail's own row icons: black at 70% (white at 70% in dark-mode.scss)
+    color: rgb(0 0 0 / 70%);
     cursor: pointer;
 
     &:hover {
