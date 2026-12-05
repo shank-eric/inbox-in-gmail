@@ -7,11 +7,11 @@ const { EMAIL_CONTAINER, EMAIL_ROW } = GMAIL_SELECTORS;
 
 export default {
   addDateLabels() {
-    let lastLabel = null;
+    let lastLabel: string | null = null;
     this.cleanupDateLabels();
     const emailContainer = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
     if (emailContainer) {
-      const emailElements = emailContainer.querySelectorAll(`${EMAIL_ROW}:not([data-inbox="bundled"])`);
+      const emailElements = emailContainer.querySelectorAll<HTMLElement>(`${EMAIL_ROW}:not([data-inbox="bundled"])`);
       emailElements.forEach(emailEl => {
         const dateLabel = emailEl.getAttribute('data-date-label');
 
@@ -23,23 +23,25 @@ export default {
       });
     }
   },
-  addDateLabel(email, label) {
-    if (email.previousSibling && email.previousSibling.className === TIME_ROW) {
-      if (email.previousSibling.innerText === label) {
+  addDateLabel(email: HTMLElement, label: string | null) {
+    const previousSibling = email.previousSibling as HTMLElement | null;
+    if (previousSibling && previousSibling.className === TIME_ROW) {
+      if (previousSibling.innerText === label) {
         return;
       }
-      email.previousSibling.remove();
+      previousSibling.remove();
     }
     const timeRow = document.createElement('div');
     addClass(timeRow, TIME_ROW);
 
     const time = document.createElement('div');
     time.className = 'time';
-    time.innerText = label;
+    // innerText treats null as ''
+    time.innerText = label ?? '';
     timeRow.appendChild(time);
-    email.parentElement.insertBefore(timeRow, email);
+    email.parentElement!.insertBefore(timeRow, email);
   },
-  buildDateLabel(date) {
+  buildDateLabel(date: Date | null | undefined) {
     const now = new Date();
     if (!date) {
       return null;
@@ -63,13 +65,13 @@ export default {
 
     return date.getFullYear().toString();
   },
-  isEmptyDateLabel(row) {
-    let sibling = row.nextSibling;
+  isEmptyDateLabel(row: Element): boolean {
+    let sibling = row.nextSibling as Element | null;
     if (!sibling) {
       return true;
     }
     if (sibling.classList.contains('bundle-placeholder') || sibling.classList.contains('preview-placeholder')) {
-      sibling = sibling.nextSibling;
+      sibling = sibling.nextSibling as Element | null;
     }
     if (!sibling) {
       return true;
@@ -83,9 +85,9 @@ export default {
     return this.isEmptyDateLabel(sibling);
   },
   cleanupDateLabels() {
-    document.querySelectorAll('.time-row').forEach(row => {
+    document.querySelectorAll<HTMLElement>('.time-row').forEach(row => {
       // Delete any back to back date labels
-      if (row.nextSibling && row.nextSibling.className === TIME_ROW) {
+      if (row.nextSibling && (row.nextSibling as Element).className === TIME_ROW) {
         row.remove();
         // Check nextSibling recursively until reaching the next .time-row
         // If all siblings are bundled, then hide row

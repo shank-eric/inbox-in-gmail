@@ -1,5 +1,5 @@
 import Email from './email.js';
-import Bundle from './bundle.js';
+import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { addClass, addPixels, encodeBundleId, observeForElement } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
@@ -14,6 +14,7 @@ const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // document.querySelectorAll('.v1') -- gmail's loading indicator
 
 export default {
+  bundleObserver: null as MutationObserver | null,
   async observeEmails() {
     const mainContainer = await observeForElement(document, '.AO');
     const observer = new MutationObserver(async () => {
@@ -31,7 +32,7 @@ export default {
           }
         }
       } else if (!isInBundle()) {
-        const inbox = document.querySelector(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+        const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
         if (inbox) {
           inbox.style.display = 'none';
         }
@@ -46,22 +47,22 @@ export default {
   },
   processEmails() {
     const isInInboxFlag = isInInbox();
-    const emailElements = document.querySelectorAll(`${EMAIL_CONTAINER}[role=main] ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`);
+    const emailElements = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}[role=main] ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`);
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(`[role="main"] ${SELECTED_EMAIL}`);
       if (selectedEmail) {
-        selectedEmail.setAttribute('data-selected', true);
+        selectedEmail.setAttribute('data-selected', 'true');
       }
     }
 
     const tabs = getTabs();
     const options = getOptions();
 
-    const currentTab = tabs.length && document.querySelector('.aAy[aria-selected="true"]');
-    const labelStats = {};
-    const participantEmails = new Set();
-    let prevDate;
+    const currentTab = tabs.length && document.querySelector<HTMLElement>('.aAy[aria-selected="true"]');
+    const labelStats: Record<string, BundleStats> = {};
+    const participantEmails = new Set<string | null>();
+    let prevDate: Date | undefined;
 
     // Start from last email on page and head towards first
     for (let i = emailElements.length - 1; i >= 0; i--) {
@@ -73,7 +74,7 @@ export default {
 
       // Check for labels used for Tabs, and hide them from the row.
       if (currentTab) {
-        email.emailEl.querySelectorAll('.ar.as').forEach(labelEl => {
+        email.emailEl.querySelectorAll<HTMLElement>('.ar.as').forEach(labelEl => {
           if (labelEl.innerText === currentTab.innerText) {
             // Remove Tabbed labels from the row.
             labelEl.hidden = true;
@@ -145,15 +146,16 @@ export default {
   },
   getBundledLabels() {
     const bundleRows = Array.from(document.querySelectorAll(`${EMAIL_CONTAINER}[role=main] .${BUNDLE_WRAPPER_CLASS}`));
-    return bundleRows.reduce((bundles, el) => {
-      bundles[el.getAttribute('data-inbox')] = el;
+    return bundleRows.reduce<Record<string, Element>>((bundles, el) => {
+      // a missing attribute keys the row under "null", as before
+      bundles[el.getAttribute('data-inbox')!] = el;
       return bundles;
     }, {});
   },
   moveBundleElement() {
     if (isInBundle()) {
-      const inboxPane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
-      const bundlePanes = document.querySelectorAll(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
+      const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+      const bundlePanes = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
       const bundlePane = bundlePanes[bundlePanes.length - 1];
 
       if (inboxPane && bundlePane && inboxPane !== bundlePane) {
@@ -169,22 +171,24 @@ export default {
         bundlePane.setAttribute('data-pane', 'bundle');
         const bundleId = getCurrentBundle();
         inboxPane.style.display = '';
-        const bundleRow = inboxPane.querySelector(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
+        const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
         if (bundleRow) {
-          let bundlePlaceholder = document.querySelector('.bundle-placeholder');
+          let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
           bundlePane.style.position = 'absolute';
-          bundleRow.parentNode.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
+          bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           bundleRow.style.position = 'initial';
           bundlePane.style.top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
-          bundleRow.style.position = null;
+          // style setters treat null as ''
+          bundleRow.style.position = '';
 
+          const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
-            bundlePane.style['margin-top'] = `${bundleRow.clientHeight}px`;
-            bundlePlaceholder.style.height = `${bundlePane.offsetHeight}px`;
+            bundlePane.style.marginTop = `${bundleRow.clientHeight}px`;
+            placeholder.style.height = `${bundlePane.offsetHeight}px`;
           };
           if (this.bundleObserver) {
             this.bundleObserver.disconnect();
@@ -205,13 +209,13 @@ export default {
     }
   },
   restoreBundle() {
-    const inboxPane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+    const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
-      inboxPane.parentNode.appendChild(bundlePane);
+      inboxPane.parentNode!.appendChild(bundlePane);
       inboxPane.style.display = 'none';
       bundlePane.removeAttribute('data-pane');
-      bundlePane.setAttribute('data-navigating', true);
+      bundlePane.setAttribute('data-navigating', 'true');
     }
   },
 };

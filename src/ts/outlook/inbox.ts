@@ -6,7 +6,7 @@ import { CLASSES } from '../shared/constants.js';
 import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 
 import Email from './email.js';
-import Bundle from './bundle.js';
+import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -38,18 +38,18 @@ export default {
   processEmails() {
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
     const hiddenEmailSelector = `${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`;
-    const emailElements = document.querySelectorAll(`${emailSelector},${hiddenEmailSelector}`);
+    const emailElements = document.querySelectorAll<HTMLElement>(`${emailSelector},${hiddenEmailSelector}`);
     let selectedEmail = document.querySelector(`${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(SELECTED_EMAIL);
       if (selectedEmail) {
-        selectedEmail.setAttribute('data-selected', true);
+        selectedEmail.setAttribute('data-selected', 'true');
       }
     }
 
     const options = getOptions();
-    const labelStats = {};
-    const participantEmails = new Set();
+    const labelStats: Record<string, BundleStats> = {};
+    const participantEmails = new Set<string | null>();
 
     // Start from last email on page and head towards first
     // TODO: this for loop is an area that might be able to be shared with gmail
@@ -106,7 +106,7 @@ export default {
 
     // Update bundle stats
     if (options.emailBundling === 'enabled' && isInInbox() && !isSearchResults()) {
-      document.querySelectorAll(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'flex'));
+      document.querySelectorAll<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'flex'));
       Object.values(labelStats).forEach(stats => {
         const bundle = new Bundle(stats);
         bundle.updateStats(stats);
@@ -119,18 +119,19 @@ export default {
         }
       });
     } else {
-      document.querySelectorAll(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'none'));
+      document.querySelectorAll<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'none'));
     }
 
-    document.querySelectorAll(TIME_ROW).forEach(timeRow => {
+    document.querySelectorAll<HTMLElement>(TIME_ROW).forEach(timeRow => {
       timeRow.style.pointerEvents = 'none';
       timeRow.style.display = 'none';
     });
   },
   getBundledLabels() {
     const bundleRows = Array.from(document.querySelectorAll(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}`));
-    return bundleRows.reduce((bundles, el) => {
-      bundles[el.getAttribute('data-inbox')] = el.parentNode;
+    return bundleRows.reduce<Record<string, Element>>((bundles, el) => {
+      // a missing attribute keys the row under "null", as before; the row's wrapper is in the document, so it has a parent
+      bundles[el.getAttribute('data-inbox')!] = el.parentNode as Element;
       return bundles;
     }, {});
   },

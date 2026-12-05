@@ -8,11 +8,18 @@ Web extension which modifies Gmail™ and Outlook on the web to bring back the f
 ### This fork (load unpacked)
 
 This fork is not published to any extension store. To install it:
-1. Clone this repo and build the stylesheets (see [Development](#development)): `yarn install && yarn build`
+1. Clone this repo and build the extension (see [Development](#development)): `yarn install && yarn build`
 2. Chrome or Edge: open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, click "Load unpacked" and pick the `src/` folder
 3. Firefox: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on..." and pick `src/manifest.json` (temporary add-ons are removed when Firefox restarts)
 
-After pulling changes, run `yarn build` again and click reload on the extension.
+To update a checkout made before the `yarn update` script existed, do this the first time:
+1. `git pull`
+2. `corepack enable` (once, on Node 24)
+3. `corepack yarn install`
+4. `corepack yarn build`
+5. Click reload on the extension
+
+From then on, run `yarn update` (pulls, installs and rebuilds) instead of a plain `git pull`, then click reload on the extension. The compiled `src/js` and `src/css` are not committed, so the extension won't load until the build has run.
 
 ## Features
 
@@ -88,9 +95,13 @@ In other words, you are not being tracked, and your data is not sent to any thir
 
 Requires Node 24+ and Yarn 4 (run `corepack enable` once; the `packageManager` field in `package.json` pins the version).
 
-- `yarn install` installs the dev tools (Sass, ESLint).
-- `yarn build` compiles `src/scss` into `src/css`, which the extension loads. `src/css` is not committed, so build before loading the extension.
-- `yarn watch` (or `yarn start`) rebuilds the CSS on every change.
-- `yarn js:lint` lints `src/js` (`yarn js:lint:fix` to auto-fix).
+The scripts are TypeScript in `src/ts`, compiled file for file into `src/js` (the paths `manifest.json` and `options.html` load). `src/js` and `src/css` are build output and are not committed.
+
+- `yarn install` installs the dev tools (Sass, TypeScript, ESLint).
+- `yarn build` cleans, then compiles `src/scss` into `src/css` and `src/ts` into `src/js`. Build before loading the extension.
+- `yarn watch` (or `yarn start`) rebuilds the CSS and the scripts on every change.
+- `yarn update` pulls, installs and rebuilds in one step.
+- `yarn lint` lints `src/ts` (`yarn lint:fix` to auto-fix); `yarn typecheck` type-checks without emitting.
+- CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint and a real `tsc` compile on every push and pull request.
 
 Load the `src/` folder as an unpacked extension (see [Installing](#installing)) and reload it after changes.

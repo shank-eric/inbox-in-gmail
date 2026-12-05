@@ -1,4 +1,4 @@
-import { buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, openInbox } from './emailUtils.js';
+import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import calendar from './calendar.js';
@@ -12,8 +12,18 @@ const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT } = GMAIL_SELECTORS;
 
+export interface EmailDateInfo {
+  date: Date;
+  dateLabel: string | null;
+  dateDisplay: string;
+  rawDate: string | null | undefined;
+}
+
 export default class Email {
-  constructor(emailEl, prevDate) {
+  declare emailEl: HTMLElement;
+  declare dateInfo: EmailDateInfo;
+
+  constructor(emailEl: HTMLElement, prevDate: Date | undefined) {
     this.emailEl = emailEl;
 
     const options = getOptions();
@@ -28,9 +38,9 @@ export default class Email {
 
   getLabels() {
     return Array.from(this.emailEl.querySelectorAll(EMAIL_LABEL_CONTAINERS)).map(labelContainer => {
-      const labelEl = labelContainer.querySelector(EMAIL_LABELS);
-      const labelTitle = labelEl.getAttribute('title');
-      const labelText = labelContainer.querySelector(EMAIL_LABEL_TEXTS);
+      const labelEl = labelContainer.querySelector<HTMLElement>(EMAIL_LABELS)!;
+      const labelTitle = labelEl.getAttribute('title')!;
+      const labelText = labelContainer.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!;
       const whiteText = labelText.style.color === 'rgb(255, 255, 255)';
       const bgColor = labelEl.style.backgroundColor;
       const rawBGColors = bgColor.replace('rgb(', '').replace(')', '').split(',');
@@ -55,7 +65,7 @@ export default class Email {
   }
 
   isBundled() {
-    return ['bundled', 'show-bundled'].includes(this.emailEl.getAttribute('data-inbox'));
+    return ['bundled', 'show-bundled'].includes(this.emailEl.getAttribute('data-inbox')!);
   }
 
   isReminder() {
@@ -123,10 +133,11 @@ export default class Email {
     }
   }
 
-  processDate(prevDate) {
+  processDate(prevDate: Date | undefined) {
     const { element: dateElement, text: dateDisplay } = querySelectorWithText(EMAIL_DATE, this.emailEl);
     const rawDate = dateElement && dateElement.getAttribute('title');
-    let date = new Date(rawDate);
+    // a missing date gives an invalid Date (undefined) or the epoch (null), as before
+    let date = new Date(rawDate!);
     const snoozeString = querySelectorText('.by1.cL', this.emailEl);
     const isSnoozed = snoozeString || (prevDate && date < prevDate);
     if (isSnoozed) {
@@ -141,7 +152,8 @@ export default class Email {
       rawDate,
     };
 
-    this.emailEl.setAttribute('data-date-label', dateLabel);
+    // date is always a Date here, so buildDateLabel returns a string
+    this.emailEl.setAttribute('data-date-label', dateLabel!);
   }
 
   processBundle() {
@@ -150,7 +162,7 @@ export default class Email {
 
     // only process bundles on the inbox page
     if (isInInbox() && !isInBundle()) {
-      const starContainer = this.emailEl.querySelector('.T-KT');
+      const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
       const isStarred = hasClass(starContainer, 'T-KT-Jp');
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
 
@@ -159,7 +171,7 @@ export default class Email {
           this.emailEl.setAttribute('data-inbox', 'bundled');
         }
         labels.forEach(label => {
-          this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, true);
+          this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, 'true');
         });
         this.emailEl.setAttribute('data-bundles', labels.map(label => encodeBundleId(label.title)).join('||'));
       } else {
@@ -168,7 +180,7 @@ export default class Email {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
               // Remove 'Unbundled/' from display in the UI
-              label.element.querySelector(EMAIL_LABEL_TEXTS).innerText = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
+              label.element.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!.innerText = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
             } else {
               // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL
               label.element.hidden = true;
@@ -193,15 +205,15 @@ export default class Email {
     // if subject is reminder, hide subject in the row and show the body instead
     if (subject) {
       if (subject.toLowerCase() === 'reminder') {
-        subjectEl.outerHTML = '';
+        subjectEl!.outerHTML = '';
         this.emailEl.querySelectorAll('.Zt').forEach(node => (node.outerHTML = ''));
-        this.emailEl.querySelectorAll('.y2').forEach(node => (node.style.color = '#202124'));
+        this.emailEl.querySelectorAll<HTMLElement>('.y2').forEach(node => (node.style.color = '#202124'));
       } else if (this.isCalendarReminder()) {
         if (subject.indexOf('Notification: ') >= 0) {
           let newSubject = subject.replace('Notification: ', '');
           newSubject = newSubject.substring(0, newSubject.indexOf('@') - 1);
-          subjectEl.innerText = newSubject;
-          this.emailEl.querySelector('.y2').style.display = 'none';
+          subjectEl!.innerText = newSubject;
+          this.emailEl.querySelector<HTMLElement>('.y2')!.style.display = 'none';
         }
       }
     }
@@ -214,29 +226,30 @@ export default class Email {
     addClass(this.emailEl, REMINDER_EMAIL_CLASS);
   }
 
-  addAvatar(participant) {
-    buildAvatar(this.emailEl.querySelector('.oZ-x3'), participant);
+  addAvatar(participant?: Participant) {
+    buildAvatar(this.emailEl.querySelector('.oZ-x3')!, participant);
   }
 
   setupPreview() {
     const previewProcessed = this.emailEl.getAttribute('data-preview-enabled');
     if (previewProcessed !== 'true') {
       this.emailEl.addEventListener('click', e => this.emailClicked(e));
-      this.emailEl.setAttribute('data-preview-enabled', true);
+      this.emailEl.setAttribute('data-preview-enabled', 'true');
     }
   }
 
-  async emailClicked(event) {
-    this.emailEl.setAttribute('data-selected', true);
+  async emailClicked(event: MouseEvent) {
+    const target = event.target as HTMLElement;
+    this.emailEl.setAttribute('data-selected', 'true');
 
     if (this.emailEl.getAttribute('data-inbox') && isInBundle()) {
       openInbox();
       emailPreview.hidePreview();
       await observeForRemoval(document, '[data-pane="bundle"]');
-      const clickColumn = queryParentSelector(event.target, '.xY');
+      const clickColumn = queryParentSelector(target, '.xY');
       if (clickColumn && IGNORE_CLICK_COLUMNS.some(col => hasClass(clickColumn, col))) {
-        const clickSelector = `${event.target.tagName}.${Array.from(event.target.classList).join('.')}`;
-        const clickTarget = this.emailEl.querySelector(clickSelector);
+        const clickSelector = `${target.tagName}.${Array.from(target.classList).join('.')}`;
+        const clickTarget = this.emailEl.querySelector<HTMLElement>(clickSelector);
         if (clickTarget) {
           clickTarget.click();
         }
@@ -244,7 +257,7 @@ export default class Email {
         emailPreview.emailClicked(this.emailEl);
       }
     } else {
-      const clickColumn = queryParentSelector(event.target, '.xY');
+      const clickColumn = queryParentSelector(target, '.xY');
       if (clickColumn && IGNORE_CLICK_COLUMNS.some(col => hasClass(clickColumn, col))) {
         return;
       }

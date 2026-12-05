@@ -5,6 +5,7 @@ import { addClass, htmlToElements, removeClass } from '../shared/utils.js';
 
 import { getOptions } from '../shared/options.js';
 import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';
+import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -26,13 +27,30 @@ const {
   EMAIL_CONTAINER,
 } = OUTLOOK_SELECTORS;
 
+// per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
+export interface BundleStats {
+  title: string;
+  encodedId: string;
+  count: number;
+  senders: { name: string | undefined; isUnread: boolean | null | undefined }[];
+  email?: Email;
+  emailEl?: HTMLElement;
+  containsUnread?: boolean;
+}
+
 export default class Bundle {
-  constructor(attrs) {
+  declare attrs: BundleStats;
+  declare element: HTMLElement | null;
+  declare email?: Email;
+  declare emailEl?: HTMLElement;
+
+  constructor(attrs: BundleStats) {
     this.attrs = attrs;
-    this.element = document.querySelector(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.encodedId}"]`);
+    this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.encodedId}"]`);
     if (attrs.count === 0 || this.showsSingleEmail()) {
       // nothing to bundle: drop a row left over from when the bundle had more emails
-      this.element?.parentNode.remove();
+      // the row came from the document, so its parent is an element
+      this.element?.parentElement!.remove();
       this.element = null;
       // a lone email sits in the list as itself
       document.querySelectorAll(`[data-inbox="bundled"][data-${attrs.encodedId}]`).forEach(emailRow => {
@@ -49,9 +67,10 @@ export default class Bundle {
   }
 
   buildBundleWrapper() {
-    const { email, emailEl, encodedId, title } = this.attrs;
+    // processEmails sets email and emailEl before any Bundle is made
+    const { email, emailEl, encodedId, title } = this.attrs as Required<BundleStats>;
     const labels = email.getLabels();
-    const label = labels.find(lab => lab.encodedId === encodedId);
+    const label = labels.find(lab => lab.encodedId === encodedId)!;
     // a new bundle row starts collapsed, so tuck away emails that were on show before it existed
     document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
       emailRow.setAttribute('data-inbox', 'bundled');
@@ -61,7 +80,7 @@ export default class Bundle {
 
     const { UNCHECKED_CHECKBOX_CLASSES } = getCheckboxClasses();
     const { ROOT, CHECKMARK, ICON_TEXT } = UNCHECKED_CHECKBOX_CLASSES;
-    const columnWidths = Array.from(emailEl.querySelectorAll(`.${EMAIL_COLUMN_CONTAINER} > div`)).map(el => ({
+    const columnWidths = Array.from(emailEl.querySelectorAll<HTMLElement>(`.${EMAIL_COLUMN_CONTAINER} > div`)).map(el => ({
       width: el.style.width,
       paddingLeft: el.style.paddingLeft,
       marginLeft: el.style.marginLeft,
@@ -159,23 +178,23 @@ export default class Bundle {
 
     if (emailEl && emailEl.parentNode) {
       const emailWrapper = emailEl.parentNode;
-      emailWrapper.parentElement.insertBefore(bundleWrapper, emailWrapper);
+      emailWrapper.parentElement!.insertBefore(bundleWrapper, emailWrapper);
     }
     return bundleWrapper;
   }
 
-  async handleBundleClick(e) {
-    const bundleRow = e.currentTarget.querySelector('[data-show-emails]');
+  async handleBundleClick(e: MouseEvent) {
+    const bundleRow = (e.currentTarget as HTMLElement).querySelector('[data-show-emails]')!;
     // a bundle click or enter wins over a pending post-archive re-select
     cancelPendingSelect();
     // outlook's checkbox input has pointer-events: none, so real clicks land on the checkbox span or its container
-    const isCheckClick = !!e.target.closest('[role="checkbox"]');
+    const isCheckClick = !!(e.target as Element).closest('[role="checkbox"]');
     if (isCheckClick) {
       this.checkEmails();
     }
 
     const { encodedId } = this.attrs;
-    const order = parseInt(this.element.parentNode.style.order);
+    const order = parseInt((this.element!.parentNode as HTMLElement).style.order);
     emailPreview.hidePreview();
     const currentlyShowing = bundleRow.getAttribute('data-show-emails') === 'true';
     if (currentlyShowing) {
@@ -183,7 +202,7 @@ export default class Bundle {
         document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
           emailRow.setAttribute('data-inbox', 'bundled');
         });
-        bundleRow.setAttribute('data-show-emails', !currentlyShowing);
+        bundleRow.setAttribute('data-show-emails', String(!currentlyShowing));
         setSelectedRow(bundleRow);
         removeClass(bundleRow.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
       }
@@ -191,13 +210,13 @@ export default class Bundle {
       const bundledEmails = document.querySelectorAll(`[data-inbox="bundled"][data-${encodedId}]`);
       bundledEmails.forEach((emailRow, index) => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
-        emailRow.parentNode.style.order = order + index + 1;
+        (emailRow.parentNode as HTMLElement).style.order = String(order + index + 1);
         if (index === 0) {
           setSelectedRow(emailRow);
         }
       });
       addClass(bundleRow.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
-      bundleRow.setAttribute('data-show-emails', !currentlyShowing);
+      bundleRow.setAttribute('data-show-emails', String(!currentlyShowing));
     }
   }
 
@@ -209,7 +228,7 @@ export default class Bundle {
     const allEmailsChecked = unCheckedEmails.length === 0;
 
     const emailSelector = `[aria-checked=${allEmailsChecked ? 'true' : 'false'}]`;
-    document.querySelectorAll(`[data-${this.attrs.encodedId}] ${emailSelector}[role="checkbox"]`).forEach(checkbox => checkbox.click());
+    document.querySelectorAll<HTMLElement>(`[data-${this.attrs.encodedId}] ${emailSelector}[role="checkbox"]`).forEach(checkbox => checkbox.click());
   }
 
   updateCheckbox() {
@@ -218,34 +237,34 @@ export default class Bundle {
     const checkedEmails = document.querySelectorAll(`[data-${this.attrs.encodedId}] [aria-checked=true]`);
     const anyEmailsChecked = checkedEmails.length > 0;
 
-    const checkboxContainer = this.element.querySelector('[role="checkbox"]');
-    checkboxContainer.setAttribute('aria-checked', anyEmailsChecked);
+    const checkboxContainer = this.element!.querySelector('[role="checkbox"]')!;
+    checkboxContainer.setAttribute('aria-checked', String(anyEmailsChecked));
     const { CHECKED_CHECKBOX_CLASSES, UNCHECKED_CHECKBOX_CLASSES } = getCheckboxClasses();
     const classes = allEmailsChecked ? CHECKED_CHECKBOX_CLASSES : UNCHECKED_CHECKBOX_CLASSES;
 
-    const checkboxEl = this.element.querySelector('.fui-Checkbox');
+    const checkboxEl = this.element!.querySelector('.fui-Checkbox')!;
     if (classes.ROOT) {
       checkboxEl.className = classes.ROOT;
-      const icon = checkboxEl.querySelector('.fui-Checkbox__indicator i');
+      const icon = checkboxEl.querySelector('.fui-Checkbox__indicator i')!;
       icon.className = classes.CHECKMARK;
       icon.textContent = classes.ICON_TEXT;
     }
-    checkboxEl.querySelector('input').checked = allEmailsChecked;
+    checkboxEl.querySelector('input')!.checked = allEmailsChecked;
   }
 
-  updateStats({ email, emailEl }) {
+  updateStats({ email, emailEl }: BundleStats) {
     this.email = email;
     this.emailEl = emailEl;
     if (!this.element) {
       // no bundle row: a lone email takes its natural place in the list
-      emailEl.parentNode.style.order = email.order;
+      (emailEl!.parentNode as HTMLElement).style.order = String(email!.order);
       return;
     }
-    this.element.parentNode.style.order = email.order - 1;
+    (this.element.parentNode as HTMLElement).style.order = String(email!.order - 1);
     const { encodedId } = this.attrs;
-    const order = parseInt(this.element.parentNode.style.order);
+    const order = parseInt((this.element.parentNode as HTMLElement).style.order);
     document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach((emailRow, index) => {
-      emailRow.parentNode.style.order = order + index + 1;
+      (emailRow.parentNode as HTMLElement).style.order = String(order + index + 1);
     });
 
     this.addCount();
@@ -260,9 +279,9 @@ export default class Bundle {
     const { emailEl } = this.attrs;
     if (emailEl) {
       emailEl.style.width = '100%';
-      const columnWidths = Array.from(emailEl.querySelectorAll(`${EMAIL_COLUMN_CONTAINER_SELECTOR} > div`)).map(el => el.style.width);
+      const columnWidths = Array.from(emailEl.querySelectorAll<HTMLElement>(`${EMAIL_COLUMN_CONTAINER_SELECTOR} > div`)).map(el => el.style.width);
       emailEl.style.width = '';
-      Array.from(this.element.querySelectorAll(`${EMAIL_COLUMN_CONTAINER_SELECTOR} > div`)).forEach((column, index) => {
+      Array.from(this.element!.querySelectorAll<HTMLElement>(`${EMAIL_COLUMN_CONTAINER_SELECTOR} > div`)).forEach((column, index) => {
         column.style.width = columnWidths[index];
         column.style.maxWidth = columnWidths[index];
       });
@@ -292,24 +311,24 @@ export default class Bundle {
   checkUnread() {
     if (this.attrs.containsUnread) {
       addClass(this.element, 'bundle-unread');
-      addClass(this.element.querySelector(EMAIL_ROW_INNER_CONTAINER_SELECTOR), UNREAD_EMAIL_ROW);
+      addClass(this.element!.querySelector(EMAIL_ROW_INNER_CONTAINER_SELECTOR), UNREAD_EMAIL_ROW);
     } else {
       removeClass(this.element, 'bundle-unread');
-      removeClass(this.element.querySelector(EMAIL_ROW_INNER_CONTAINER_SELECTOR), UNREAD_EMAIL_ROW);
+      removeClass(this.element!.querySelector(EMAIL_ROW_INNER_CONTAINER_SELECTOR), UNREAD_EMAIL_ROW);
     }
   }
 
   checkExpanded() {
-    const expanded = this.element.getAttribute('data-show-emails') === 'true';
+    const expanded = this.element!.getAttribute('data-show-emails') === 'true';
     if (expanded) {
-      addClass(this.element.parentElement, 'bundle-expanded');
+      addClass(this.element!.parentElement, 'bundle-expanded');
     } else {
-      removeClass(this.element.parentElement, 'bundle-expanded');
+      removeClass(this.element!.parentElement, 'bundle-expanded');
     }
   }
 
-  replaceHtml(selector, html) {
-    const el = this.element.querySelector(selector);
+  replaceHtml(selector: string, html: string) {
+    const el = this.element!.querySelector(selector);
     if (el && el.innerHTML !== html) {
       el.innerHTML = html;
     }

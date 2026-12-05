@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn build:css
+      - run: yarn lint
+      - run: yarn build:ts
+      # the build output is gitignored, so a clean tree proves nothing compiled outside src/js and src/css
+      - run: test -z "$(git status --porcelain)"
+      - name: Manifest files exist
+        run: for f in js/content.js js/outlook.js js/options.js css/content.css css/outlook.css css/options.css; do test -f "src/$f" || { echo "missing src/$f"; exit 1; }; done

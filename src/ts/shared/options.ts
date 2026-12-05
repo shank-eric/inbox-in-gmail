@@ -1,12 +1,12 @@
 import { CLASSES } from './constants.js';
 import { addClass, removeClass } from './utils.js';
 
-let options = {};
+let options: InboxOptions = {};
 export const getOptions = () => options;
 
 // after an extension reload, scripts still running in open tabs lose their chrome.* APIs
 const isExtensionContextValid = () => !!chrome.runtime?.id;
-const readStoredOptions = async () => {
+const readStoredOptions = async (): Promise<InboxOptions | null> => {
   if (!isExtensionContextValid()) {
     return null;
   }
@@ -15,7 +15,7 @@ const readStoredOptions = async () => {
   }
   try {
     const storage = await chrome.storage.local.get('options');
-    return storage.options || {};
+    return (storage.options as InboxOptions | undefined) || {};
   } catch (error) {
     return null;
   }

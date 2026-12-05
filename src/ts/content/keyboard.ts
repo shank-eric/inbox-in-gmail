@@ -7,15 +7,23 @@ const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { EMAIL_ROW: EMAIL_ROW_CLASS } = GMAIL_CLASSES;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
+interface KeyParameters {
+  currentRow: HTMLElement | null;
+  currentBundle: HTMLElement | null;
+  keyCode: string;
+  mainContainer: Element | null;
+  shiftKey: boolean;
+}
+
 export default {
   init() {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
   },
-  handleKeyboardEvents(event) {
-    const currentRow = document.querySelector(`[role="main"] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
-    const currentBundle = document.querySelector(`[role="main"] ${SELECTED_EMAIL}.${BUNDLE_WRAPPER_CLASS}`);
+  handleKeyboardEvents(event: KeyboardEvent) {
+    const currentRow = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
+    const currentBundle = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}.${BUNDLE_WRAPPER_CLASS}`);
     const mainContainer = document.querySelector('.AO');
-    const parameters = {
+    const parameters: KeyParameters = {
       currentRow,
       currentBundle,
       keyCode: event.code,
@@ -24,11 +32,11 @@ export default {
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (isTypable(event.target)) {
+    if (isTypable(event.target as Element)) {
       return;
     }
     if (this.handlers[event.code]) {
-      this.handlers[event.code](parameters);
+      this.handlers[event.code]!(parameters);
     } else if (navKeys.includes(event.code)) {
       this.navigate(parameters);
     }
@@ -37,10 +45,10 @@ export default {
   },
   handlers: {
     Enter: ({ currentRow, currentBundle }) => {
-      if (currentRow.getAttribute('data-inbox') === 'bundled') {
-        currentBundle.click();
+      if (currentRow!.getAttribute('data-inbox') === 'bundled') {
+        currentBundle!.click();
       } else {
-        currentRow.click();
+        currentRow!.click();
       }
     },
     Escape: ({ currentRow }) => {
@@ -50,27 +58,27 @@ export default {
         openInbox();
       }
     },
-    Quote: ({ mainContainer, shiftKey }) => mainContainer.scrollBy(0, shiftKey ? -250 : -25),
-    Semicolon: ({ mainContainer, shiftKey }) => mainContainer.scrollBy(0, shiftKey ? 250 : 25),
+    Quote: ({ mainContainer, shiftKey }) => mainContainer!.scrollBy(0, shiftKey ? -250 : -25),
+    Semicolon: ({ mainContainer, shiftKey }) => mainContainer!.scrollBy(0, shiftKey ? 250 : 25),
     KeyT: openReminder,
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
-  },
-  navigate({ currentRow, keyCode }) {
-    if (currentRow.getAttribute('data-inbox') === 'bundled') {
+  } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
+  navigate({ currentRow, keyCode }: KeyParameters) {
+    if (currentRow!.getAttribute('data-inbox') === 'bundled') {
       const nextRow = this.findNextVisibleRow(keyCode);
 
-      let emailToSelect;
+      let emailToSelect: Element | null | undefined;
       if (hasClass(nextRow, BUNDLE_WRAPPER_CLASS)) {
-        const nextBundle = nextRow.getAttribute('data-inbox');
-        nextRow.setAttribute('data-selected', true);
+        const nextBundle = nextRow!.getAttribute('data-inbox');
+        nextRow!.setAttribute('data-selected', 'true');
         // select the first email in the bundle
         emailToSelect = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-inbox="bundled"][data-${nextBundle}]`);
       } else if (nextRow) {
         emailToSelect = nextRow;
       }
       if (emailToSelect) {
-        emailToSelect.setAttribute('data-selected', true);
-        const checkbox = emailToSelect.querySelector('.aid [role="checkbox"]');
+        emailToSelect.setAttribute('data-selected', 'true');
+        const checkbox = emailToSelect.querySelector<HTMLElement>('.aid [role="checkbox"]')!;
         checkbox.click(); // check the box to select the row
         checkbox.click(); // check it again to uncheck the box, but leave it selected
       }
@@ -83,11 +91,12 @@ export default {
           openInbox();
         }
       }
-      document.querySelectorAll('[data-selected=true]').forEach(el => el.setAttribute('data-selected', null));
-      currentRow.setAttribute('data-selected', true);
+      // setAttribute stringifies null, so this has always written "null"
+      document.querySelectorAll('[data-selected=true]').forEach(el => el.setAttribute('data-selected', 'null'));
+      currentRow!.setAttribute('data-selected', 'true');
     }
   },
-  findNextVisibleRow(keyCode) {
+  findNextVisibleRow(keyCode: string) {
     // gmail moved focus to a bundled email, we need to decide if we're going to focus that bundle or if we should ignore it?
     // - if there's anything visible between the previously selected email and the one that is now selected, select that instead
     // - if there's nothing visible between the previously selected email and the one that is now selected
@@ -99,28 +108,28 @@ export default {
     const searchNext = keyCode === 'ArrowDown' || keyCode === 'KeyJ';
     const navigator = searchNext ? 'nextSibling' : 'previousSibling';
 
-    let nextRow = previousEmail[navigator];
+    let nextRow = previousEmail![navigator] as Element | null;
     // skip rows that we shouldn't focus on
     // - non emails (date labels, preview pane, etc)
     // - bundled emails
     // - the bundle row from the previously selected email
     let isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
-    let isEmailBundled = nextRow.getAttribute('data-inbox') === 'bundled';
-    let isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
+    let isEmailBundled = nextRow!.getAttribute('data-inbox') === 'bundled';
+    let isPreviousBundle = previousEmail!.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
     while (nextRow && (!isEmailRow || isEmailBundled || isPreviousBundle)) {
-      nextRow = nextRow[navigator];
+      nextRow = nextRow[navigator] as Element | null;
       if (nextRow) {
         isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
         isEmailBundled = nextRow.getAttribute('data-inbox') === 'bundled';
-        isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
+        isPreviousBundle = previousEmail!.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
       }
     }
     if (nextRow) {
       if (previousEmail) {
-        previousEmail.setAttribute('data-selected', null);
+        previousEmail.setAttribute('data-selected', 'null');
       }
       if (previousBundle) {
-        previousBundle.setAttribute('data-selected', null);
+        previousBundle.setAttribute('data-selected', 'null');
       }
     } else {
       nextRow = previousEmail;
