@@ -28,8 +28,12 @@ export default class Bundle {
   constructor(attrs: BundleStats) {
     this.attrs = attrs;
     this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[role=main] .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.encodedId}"]`);
-    if (attrs.count === 0 && this.element) {
+    // a bundle that dropped to one mail (the other was starred out) shows that mail unless bundleOne is on;
+    // updateStats skips that case, so the old row would keep its stale count and senders
+    const showEmail = attrs.count === 1 && !getOptions().bundleOne;
+    if ((attrs.count === 0 || showEmail) && this.element) {
       this.element.remove();
+      this.element = showEmail ? this.buildBundleWrapper() : null;
     } else if (!this.element) {
       this.element = this.buildBundleWrapper();
     }
