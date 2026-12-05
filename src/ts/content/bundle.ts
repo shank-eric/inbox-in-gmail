@@ -1,6 +1,6 @@
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber } from '../shared/utils.js';
+import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
@@ -8,7 +8,7 @@ import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_CONTAINER } = GMAIL_SELECTORS;
+const { EMAIL_CONTAINER, ROW_CHECKBOX } = GMAIL_SELECTORS;
 
 // per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
 export interface BundleStats {
@@ -118,8 +118,10 @@ export default class Bundle {
       const bundleRow = e.currentTarget as HTMLElement;
       const currentlyShowing = bundleRow.getAttribute('data-show-emails') === 'true';
       if (currentlyShowing) {
+        // gmail has no bundle checkbox to show hidden ticks, so collapsing unticks the rows it hides
         document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
           emailRow.setAttribute('data-inbox', 'bundled');
+          untickRow(emailRow, ROW_CHECKBOX);
         });
       } else {
         document.querySelectorAll(`[data-inbox="bundled"][data-${encodedId}]`).forEach(emailRow => {
