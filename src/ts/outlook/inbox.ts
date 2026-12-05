@@ -1,4 +1,4 @@
-import { addClass, encodeBundleId, observeForElement, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, encodeBundleId, observeForCondition, removeClass, runObserver } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
@@ -46,11 +46,13 @@ export default {
   },
   // on each route change within mail: if outlook replaced the list (back from calendar, another folder), watch the new one
   async reattach() {
-    if (this.container?.isConnected || this.reattaching) {
+    // no container yet: startup is still waiting for the list and will attach to it
+    if (!this.container || this.reattaching) {
       return;
     }
     this.reattaching = true;
-    await observeForElement(document, EMAIL_CONTAINER);
+    // the route commits before outlook renders it, so wait until the watched list is gone and a new one is in
+    await observeForCondition(document, () => !this.container?.isConnected && document.querySelector(EMAIL_CONTAINER));
     this.reattaching = false;
     this.observeEmails();
   },

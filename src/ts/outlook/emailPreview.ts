@@ -114,7 +114,8 @@ export default {
     if (!previewPane) {
       return;
     }
-    const clickedEmailContainer = clickedEmail?.querySelector('[data-convid]');
+    // from the wrapper: on some layouts the row itself carries data-convid, and querySelector skips the element it's called on
+    const clickedEmailContainer = (rowWrapper(clickedEmail) ?? clickedEmail).querySelector('[data-convid]');
     const clickedCurrentEmail = clickedEmail && this.currentEmail && this.currentEmail === clickedEmailContainer;
     if (clickedCurrentEmail) {
       if (this.previewShowing) {
