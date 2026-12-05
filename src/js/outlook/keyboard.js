@@ -22,6 +22,20 @@ const {
   EMAIL_ROW_OUTER_CONTAINER,
 } = OUTLOOK_SELECTORS;
 
+// a reminder step that never appeared; ends the 't' sequence quietly
+class StopReminder extends Error {}
+
+// runs a 't' step sequence; a StopReminder ends it, anything else is a real error and still surfaces
+const runSteps = async steps => {
+  try {
+    await steps();
+  } catch (error) {
+    if (!(error instanceof StopReminder)) {
+      throw error;
+    }
+  }
+};
+
 export default {
   init() {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
@@ -78,56 +92,51 @@ export default {
       if (!composeButton || !myEmail) {
         return;
       }
-      // each step waits up to 5s; when one never appears, run its cleanup and the caller stops
+      // each step waits up to 5s; when one never appears it runs its cleanup and stops the sequence
       const waitFor = async (root, selector, onMissing = () => {}) => {
         const element = await observeForElement(root, selector, 5000);
         if (!element) {
           onMissing();
+          throw new StopReminder();
         }
         return element;
       };
-      composeButton.click();
-      // compose never opened; nothing to undo
-      const composeContainer = await waitFor(document, '.preview-compose');
-      if (!composeContainer) {
-        return;
-      }
-      addClass(composeContainer, 'reminder-compose');
-      const dropLayout = () => removeClass(composeContainer, 'reminder-compose');
-      // draft or subject never rendered; drop the layout class
-      const reminderDraft = await waitFor(composeContainer, PREVIEW_COMPOSE, dropLayout);
-      const subjectLine = reminderDraft && (await waitFor(document, COMPOSE_SUBJECT_LINE, dropLayout));
-      if (!subjectLine) {
-        return;
-      }
-      setTimeout(async () => {
-        // draft was discarded or popped out before the to field rendered, or it never became editable: leave the draft as it is
-        const toAddressContainer = await waitFor(document, COMPOSE_TO_ADDRESS_CONTAINER);
-        if (!toAddressContainer) {
-          return;
-        }
-        addClass(toAddressContainer, 'to-address');
-        const toAddress = await waitFor(toAddressContainer, '[contenteditable="true"]');
-        if (!toAddress) {
-          return;
-        }
-        // type through outlook's editor so it tracks the recipient; once outlook suggests the contact, enter picks it as a pill
-        toAddress.focus();
-        document.execCommand('insertText', false, myEmail);
-        // no suggestion (unknown address): leave the typed text and still move on to the subject
-        if (await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION, 5000)) {
-          const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
-          toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
-          toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
-        }
-        setTimeout(() => {
-          subjectLine.focus();
-          subjectLine.value = '';
-        }, 0);
-      }, 500);
-      // the reading pane outlives the draft; drop the reminder layout once this draft closes or pops out
-      await observeForCondition(composeContainer, () => !composeContainer.contains(reminderDraft));
-      removeClass(composeContainer, 'reminder-compose');
+      await runSteps(async () => {
+        composeButton.click();
+        // compose never opened; nothing to undo
+        const composeContainer = await waitFor(document, '.preview-compose');
+        addClass(composeContainer, 'reminder-compose');
+        const dropLayout = () => removeClass(composeContainer, 'reminder-compose');
+        // draft or subject never rendered; drop the layout class
+        const reminderDraft = await waitFor(composeContainer, PREVIEW_COMPOSE, dropLayout);
+        const subjectLine = await waitFor(document, COMPOSE_SUBJECT_LINE, dropLayout);
+        setTimeout(
+          () =>
+            runSteps(async () => {
+              // draft was discarded or popped out before the to field rendered, or it never became editable: leave the draft as it is
+              const toAddressContainer = await waitFor(document, COMPOSE_TO_ADDRESS_CONTAINER);
+              addClass(toAddressContainer, 'to-address');
+              const toAddress = await waitFor(toAddressContainer, '[contenteditable="true"]');
+              // type through outlook's editor so it tracks the recipient; once outlook suggests the contact, enter picks it as a pill
+              toAddress.focus();
+              document.execCommand('insertText', false, myEmail);
+              // no suggestion (unknown address): leave the typed text and still move on to the subject
+              if (await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION, 5000)) {
+                const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+                toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
+                toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
+              }
+              setTimeout(() => {
+                subjectLine.focus();
+                subjectLine.value = '';
+              }, 0);
+            }),
+          500
+        );
+        // the reading pane outlives the draft; drop the reminder layout once this draft closes or pops out
+        await observeForCondition(composeContainer, () => !composeContainer.contains(reminderDraft));
+        removeClass(composeContainer, 'reminder-compose');
+      });
     },
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
