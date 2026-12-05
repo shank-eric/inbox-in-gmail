@@ -17,6 +17,8 @@ const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // list panes seen under a non-inbox hash, so a deep-linked view's pane is never tagged as the inbox
 const otherPanes = new WeakSet<Element>();
 let lastHash: string | null = null;
+// a recorded pane that held role=main on the last #inbox pass: the inbox, if a pass saw it before it lost role=main
+let inboxCandidate: Element | null = null;
 
 export default {
   bundleObserver: null as MutationObserver | null,
@@ -42,29 +44,40 @@ export default {
     const { hash } = document.location;
     // right after leaving #inbox the inbox pane can still hold role=main, so don't record it then
     const justLeftInbox = lastHash !== null && lastHash !== hash && /#inbox/.test(lastHash);
+    const sameHash = lastHash === hash;
     lastHash = hash;
     if (isInInbox()) {
-      let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
-      if (!inbox) {
+      const inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
+      // a tagged pane that isn't role=main yet is still the inbox: wait for it rather than tag a second one
+      const tagged = inbox || document.querySelector(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+      const pane = tagged ? null : document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
+      if (pane) {
         // right after arriving here the previous view's pane can still hold role=main: skip it and
-        // tag on a later pass (the observer only sees childList, so the next row or pane change)
-        inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
-        if (inbox && !otherPanes.has(inbox)) {
-          inbox.setAttribute('data-pane', 'inbox');
-          const previewPane = inbox.querySelector(PREVIEW_PANE);
+        // tag on a later pass (the observer only sees childList, so the next row or pane change).
+        // A recorded pane that keeps role=main over two #inbox passes is the inbox after all.
+        const recorded = otherPanes.has(pane);
+        if (!recorded || (sameHash && pane === inboxCandidate)) {
+          otherPanes.delete(pane);
+          pane.setAttribute('data-pane', 'inbox');
+          const previewPane = pane.querySelector(PREVIEW_PANE);
           if (previewPane) {
             previewPane.setAttribute('data-pane', 'inbox');
           }
+          inboxCandidate = null;
+        } else {
+          inboxCandidate = pane;
         }
       }
     } else {
+      inboxCandidate = null;
       const pane = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
       if (pane && !justLeftInbox && !pane.hasAttribute('data-pane')) {
         otherPanes.add(pane);
       }
     }
     if (!isInInbox() && !isInBundle()) {
-      const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+      // never the role=main pane, so a wrong tag can't blank the view on screen
+      const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]:not([role=main])`);
       if (inbox) {
         inbox.style.display = 'none';
       }
