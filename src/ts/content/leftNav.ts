@@ -14,8 +14,12 @@ const ARCHIVE_HASH = '#archive';
 const GMAIL_HIGHLIGHTED_ROW = `.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`;
 const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
 
-// '#inbox/abc?compose=new' -> '#inbox', the same page parsing navigation.handleHashChange does
-const routeOf = (hash: string) => hash.split('/')[0].split('?')[0];
+// '#inbox/abc?compose=new' -> '#inbox'. Label and category rows keep their name, so each is its own route:
+// '#label/Foo/abc' -> '#label/Foo', '#category/social?x' -> '#category/social'
+const routeOf = (hash: string) => {
+  const [page, name] = hash.split('?')[0].split('/');
+  return (page === '#label' || page === '#category') && name ? `${page}/${name}` : page;
+};
 
 export default {
   menuItems: [
