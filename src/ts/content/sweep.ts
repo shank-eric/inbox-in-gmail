@@ -40,20 +40,13 @@ export const getDateGroupEmails = (timeRow: Element) => {
   return [...emails];
 };
 
-// the archive of the swept rows' own pane: the nearest ancestor with a visible one. In bundle view both panes show,
-// so the search stops before it takes in the other shown pane's list (gmail keeps hidden views) (and then finds none, so the sweep stops).
+// the archive of the swept rows' own view. Gmail draws each view's toolbar (.G-atb) as a direct child of that view's
+// [role=main], next to its list, in the inbox and in a search or bundle view alike (checked live 12/5), and gives
+// [role=main] only to the shown view. So it never reaches another pane's toolbar; a row outside [role=main] (the inbox
+// pane shown behind an open bundle) finds none, and the sweep stops.
 const findArchiveButton = (row: Element) => {
-  const pane = row.closest('[role=main]');
-  for (let node = row.parentElement; node; node = node.parentElement) {
-    if (Array.from(node.querySelectorAll('[role=main]')).some(main => main !== pane && main.getClientRects().length > 0)) {
-      return null;
-    }
-    const button = Array.from(node.querySelectorAll<HTMLElement>(ARCHIVE_BUTTON)).find(b => b.getClientRects().length > 0);
-    if (button) {
-      return button;
-    }
-  }
-  return null;
+  const button = row.closest('[role=main]')?.querySelector<HTMLElement>(`:scope > ${ARCHIVE_BUTTON}`);
+  return button && button.getClientRects().length > 0 ? button : null;
 };
 
 // ticks the given rows and presses gmail's own archive, so its undo toast still works; starred rows stay.
@@ -74,8 +67,10 @@ export const sweep = async (candidates: HTMLElement[]) => {
   const ticked = rows.filter(row => !row.matches(SELECTED_ROW));
   ticked.forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
 
+  // archive acts on the pane's whole selection, so press it only once exactly our rows are ticked
+  const isExactSelection = () => rows.every(row => row.matches(SELECTED_ROW)) && !othersTicked();
   // gmail draws the selection toolbar a beat after the ticks
-  const archiveButton = await waitFor(() => (rows.every(row => row.matches(SELECTED_ROW)) && !othersTicked() ? findArchiveButton(rows[0]) : null));
+  const archiveButton = await waitFor(() => (isExactSelection() ? findArchiveButton(rows[0]) : null));
   if (archiveButton) {
     simulateClick(archiveButton);
   } else {

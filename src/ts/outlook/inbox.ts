@@ -9,7 +9,6 @@ import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { updateGroupHeaders } from './sweep.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -190,13 +189,10 @@ export default {
       document.querySelectorAll<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'none'));
     }
 
-    // outlook's own date headers ride inside a row and can't follow our flex order, so they stay hidden;
-    // in the bundled inbox our own headers (with the sweep) stand in for them
     document.querySelectorAll<HTMLElement>(TIME_ROW).forEach(timeRow => {
       timeRow.style.pointerEvents = 'none';
       timeRow.style.display = 'none';
     });
-    updateGroupHeaders(emailElements, options.emailBundling === 'enabled' && !!isInInbox() && !isSearchResults());
   },
   getBundledLabels() {
     const bundleRows = Array.from(document.querySelectorAll(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}`));
