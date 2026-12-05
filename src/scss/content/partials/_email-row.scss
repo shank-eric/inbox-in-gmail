@@ -10,6 +10,42 @@
   padding-top: 0;
 }
 
+// date heading with its sweep (mark the group done) on the right
+.time-row {
+  display: flex;
+  align-items: flex-end;
+
+  // the flex rule would otherwise beat [hidden], which hides empty headings
+  &[hidden] {
+    display: none;
+  }
+
+  .time {
+    flex: 1;
+  }
+
+  .sweep-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    height: 32px;
+    margin-right: 6px;
+    border-radius: 50%;
+    color: #5f6368;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgb(32 33 36 / 6%);
+    }
+  }
+}
+
+// archive only takes mail out of the inbox and its bundles; keep the footprint elsewhere
+body:not(.sweep-enabled) .time-row .sweep-button {
+  visibility: hidden;
+}
+
 //email-rows, bundle-rows
 .zA,
 .zA:hover {

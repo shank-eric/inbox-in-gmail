@@ -35,15 +35,38 @@
     transition: 0.5s all;
   }
 
+  // The action buttons sit over the date column and trade visibility with the date, not display, so nothing
+  // reflows under the pointer on hover (a display swap moved the row's cells and clicks could miss).
+  position: relative;
+
+  //action-buttons-column
+  .bq4 {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 10px;
+    visibility: hidden;
+  }
+
+  .bundle-sweep {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5f6368;
+    cursor: pointer;
+  }
+
   &:hover {
     //date-column
-    .xW {
-      display: none;
+    .xW > span {
+      visibility: hidden;
     }
 
     //action-buttons-column
     .bq4 {
-      display: flex;
+      visibility: visible;
     }
   }
 
@@ -62,4 +85,9 @@
 
 [data-pane='bundle'] .zA.btb[data-previewing] {
   top: 44px !important;
+}
+
+// archive only takes mail out of the inbox and its bundles
+body:not(.sweep-enabled) .zA.bundle-wrapper .bundle-sweep {
+  visibility: hidden;
 }

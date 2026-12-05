@@ -5,6 +5,7 @@ import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openIn
 
 import { getOptions } from '../shared/options.js';
 import type Email from './email.js';
+import { createBundleSweepButton } from './sweep.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
@@ -111,6 +112,7 @@ export default class Bundle {
           </div>
         </div>
     `);
+    bundleWrapper.querySelector('.bqY')!.prepend(createBundleSweepButton(bundleWrapper));
 
     bundleWrapper.onclick = e => this.handleBundleClick(e);
 

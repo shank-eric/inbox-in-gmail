@@ -3,6 +3,7 @@ import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
+import { isSweepView } from './sweep.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
@@ -197,6 +198,7 @@ export default {
       setCurrentBundle();
     }
 
+    document.body.classList.toggle('sweep-enabled', isSweepView());
     dateLabels.addDateLabels();
 
     const imgData = options.emptyInboxImage || '';
