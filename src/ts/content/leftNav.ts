@@ -3,6 +3,7 @@ import inbox from './inbox.js';
 import { GMAIL_SELECTORS } from './constants.js';
 
 const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
 // and Gmail redraws rows that move. Our order comes from CSS (left-nav.scss), and Archive is a copy
@@ -141,7 +142,8 @@ export default {
       });
     } else {
       const navContainer = document.querySelector('[role=navigation]');
-      const menuButton = await observeForElement(document, LEFT_MENU_BUTTON);
+      // gmail renames the menu button's class, so give up after a while instead of waiting forever
+      const menuButton = await observeForElement(document, LEFT_MENU_BUTTON, MENU_BUTTON_TIMEOUT_MS);
       const navExpanded = !hasClass(navContainer, 'bhZ');
       // A collapsed "Categories" header is a lone row with no link. Current Gmail lists each
       // shown category (Purchases, Social, ...) as its own link row, and clicking one navigates.
@@ -149,7 +151,7 @@ export default {
       const categoriesExpanded = !collapsedHeader;
       if (!categoriesExpanded) {
         if (!navExpanded) {
-          menuButton.click(); // expand the nav
+          menuButton?.click(); // expand the nav
         }
         categories[0].click(); // expand the categories
         await observeForElement(document, '.byl.aJZ .aim .TO[class*="aS"]');
@@ -161,7 +163,7 @@ export default {
       if (!categoriesExpanded) {
         categories[0].click(); // categories was collapsed, put it back
         if (!navExpanded) {
-          menuButton.click(); // nav was collapsed before, put it back
+          menuButton?.click(); // nav was collapsed before, put it back
         }
       }
     }
