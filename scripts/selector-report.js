@@ -25,7 +25,10 @@ export const cssSelectors = css => {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (ch === '"' || ch === "'") {
-      i = text.indexOf(ch, i + 1);
+      // skip to the closing quote, past escaped characters; an unclosed string ends the scan
+      let j = i + 1;
+      while (j < text.length && text[j] !== ch) j += text[j] === '\\' ? 2 : 1;
+      i = j;
       continue;
     }
     if (ch === '{') {
@@ -92,9 +95,9 @@ const pageReport = selectors => {
   // states and pseudo-elements querySelectorAll can't see or that depend on the pointer
   const stripDynamic = s =>
     s
-      .replace(/:not\(:(hover|focus|focus-visible|focus-within|active|visited)\)/g, '')
-      .replace(/::?(before|after|placeholder|selection|-webkit-[\w-]+|-moz-[\w-]+)\b/g, '')
-      .replace(/:(hover|focus|focus-visible|focus-within|active|visited)\b/g, '')
+      .replace(/:not\(:(hover|focus-visible|focus-within|focus|active|visited)\)/g, '')
+      .replace(/::?(before|after|placeholder|selection|-webkit-[\w-]+|-moz-[\w-]+)(?![\w-])/g, '')
+      .replace(/:(hover|focus-visible|focus-within|focus|active|visited)(?![\w-])/g, '')
       .trim() || '*';
   const count = s => {
     try {
@@ -118,20 +121,24 @@ const pageReport = selectors => {
     const candidates = [];
     if (first.id) candidates.push(`#${CSS.escape(first.id)}`);
     for (const attr of first.attributes) {
-      if (attr.name === 'role') candidates.push(`[role="${attr.value}"]`);
+      if (attr.name === 'role') candidates.push(`[role="${CSS.escape(attr.value)}"]`);
       else if (
         attr.name.startsWith('data-') ||
         (attr.name.startsWith('aria-') && attr.name !== 'aria-label' && attr.name !== 'aria-labelledby' && attr.name !== 'aria-describedby')
       ) {
         candidates.push(`[${attr.name}]`);
-        if (attr.value.length < 40 && !/\d{3,}/.test(attr.value)) candidates.push(`[${attr.name}="${attr.value}"]`);
+        if (attr.value.length < 40 && !/\d{3,}/.test(attr.value)) candidates.push(`[${attr.name}="${CSS.escape(attr.value)}"]`);
       }
     }
-    return candidates.map(hook => {
-      const hookEls = document.querySelectorAll(hook);
-      const covers = els.filter(el => el.matches(hook)).length;
-      // exact: the hook selects the same elements as the class
-      return { hook, hookCount: hookEls.length, covers, exact: covers === els.length && hookEls.length === els.length };
+    return candidates.flatMap(hook => {
+      try {
+        const hookEls = document.querySelectorAll(hook);
+        const covers = els.filter(el => el.matches(hook)).length;
+        // exact: the hook selects the same elements as the class
+        return [{ hook, hookCount: hookEls.length, covers, exact: covers === els.length && hookEls.length === els.length }];
+      } catch {
+        return [];
+      }
     });
   };
   const hashed = app === 'outlook' ? [...tokens].filter(isHashed).sort() : [];
