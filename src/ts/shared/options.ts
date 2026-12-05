@@ -1,9 +1,11 @@
 import { CLASSES } from './constants.js';
 import { addClass, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
-import { DEFAULT_OPTIONS, IMAGE_KEY, OPTIONS_KEY, readOptions, withDefaults } from './storage.js';
+import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
+// what storage held at load, kept current from chrome.storage.onChanged
+let stored: StoredOptions = { synced: {} };
 export const getOptions = () => options;
 
 // Option classes on body drive the css. Gmail can rewrite body's class while it boots, so the list passes call this again;
@@ -46,16 +48,28 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
 };
 
 const handleStorageChange = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
-  const settingsChanged = areaName === 'sync' && OPTIONS_KEY in changes;
-  const imageChanged = areaName === 'local' && IMAGE_KEY in changes;
-  if (!settingsChanged && !imageChanged) {
+  let changed = false;
+  if (areaName === 'sync') {
+    const synced = { ...stored.synced };
+    SETTING_KEYS.filter(key => key in changes).forEach(key => {
+      changed = true;
+      if (changes[key].newValue === undefined) {
+        delete synced[key];
+      } else {
+        synced[key] = changes[key].newValue;
+      }
+    });
+    stored = { ...stored, synced };
+  } else if (areaName === 'local' && IMAGE_KEY in changes) {
+    // nothing writes the old local options any more, so the image is the only local change to follow
+    changed = true;
+    stored = { ...stored, image: changes[IMAGE_KEY].newValue as string | undefined };
+  }
+  if (!changed) {
     return;
   }
   const previous = options;
-  options = withDefaults(
-    settingsChanged ? (changes[OPTIONS_KEY].newValue as InboxOptions | undefined) : previous,
-    imageChanged ? (changes[IMAGE_KEY].newValue as string | undefined) : previous.emptyInboxImage
-  );
+  options = mergeOptions(stored);
   applyOptions(previous);
 };
 
@@ -70,7 +84,8 @@ export const loadOptions = () => {
       return;
     }
     try {
-      options = await readOptions();
+      stored = await readStoredOptions();
+      options = mergeOptions(stored);
     } catch (error) {
       // keep the defaults
       console.error('Inbox: could not read options, using defaults', error);

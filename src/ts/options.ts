@@ -1,4 +1,4 @@
-import { DEFAULT_OPTIONS, readOptions, writeImage, writeOptions } from './shared/storage.js';
+import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } from './shared/storage.js';
 
 const REMINDER_TREATMENT_SELECTOR = 'input[name=reminder-treatment]';
 const EMAIL_ALIASES_SELECTOR = 'input[name=email-aliases]';
@@ -25,29 +25,15 @@ function setCheckbox(selector: string, value: boolean | undefined) {
   $input(selector).checked = !!value;
 }
 
-const getSelectedRadioValue = (selector: string, fallback: string) => document.querySelector<HTMLInputElement>(`${selector}:checked`)?.value ?? fallback;
-const getCheckboxState = (selector: string) => $input(selector).checked;
-
-// until restore has filled the form, a save would overwrite the stored options with whatever the blank form shows
+// until restore has filled the form, a save could store whatever the blank form shows
 let restored = false;
 
-function saveOptions() {
-  if (!restored) {
-    return;
+// Each control saves only its own setting. If the read failed and the form shows defaults, a click stores just the
+// value the user picked; every setting they didn't touch keeps what sync holds.
+function saveSetting<K extends SettingKey>(key: K, value: Required<InboxOptions>[K]) {
+  if (restored) {
+    writeSetting(key, value);
   }
-  const bundleOne = getCheckboxState(BUNDLE_ONE_SELECTOR);
-  const emailAliases = $input(EMAIL_ALIASES_SELECTOR).value;
-  const emailBundling = getSelectedRadioValue(BUNDLED_EMAIL_SELECTOR, DEFAULT_OPTIONS.emailBundling);
-  const reminderTreatment = getSelectedRadioValue(REMINDER_TREATMENT_SELECTOR, DEFAULT_OPTIONS.reminderTreatment);
-  const showAvatar = getSelectedRadioValue(AVATAR_SELECTOR, DEFAULT_OPTIONS.showAvatar);
-
-  writeOptions({
-    bundleOne,
-    emailAliases,
-    emailBundling,
-    reminderTreatment,
-    showAvatar,
-  });
 }
 
 // sync storage limits writes per minute, so the aliases box saves once typing pauses
@@ -60,7 +46,7 @@ function flushAliases() {
   if (aliasesTimer !== undefined) {
     clearTimeout(aliasesTimer);
     aliasesTimer = undefined;
-    saveOptions();
+    saveSetting('emailAliases', $input(EMAIL_ALIASES_SELECTOR).value);
   }
 }
 
@@ -72,7 +58,7 @@ async function restoreOptions() {
       options = await readOptions();
     }
   } catch (error) {
-    // show the defaults and keep saving rather than leave the page unable to save
+    // show the defaults; saves write only the setting changed, so they can't put defaults over the stored settings
     console.error('Inbox: could not read options, showing defaults', error);
   }
   selectRadioWithValue(REMINDER_TREATMENT_SELECTOR, options.reminderTreatment);
@@ -95,7 +81,8 @@ async function restoreOptions() {
   }
 }
 
-const monitorChange = (element: Element) => element.addEventListener('click', saveOptions);
+const monitorRadios = (selector: string, key: 'emailBundling' | 'reminderTreatment' | 'showAvatar') =>
+  document.querySelectorAll<HTMLInputElement>(selector).forEach(radio => radio.addEventListener('click', () => saveSetting(key, radio.value)));
 
 // version and the git sha stamped by `yarn build`, so a machine running an older build shows it
 async function showBuildInfo() {
@@ -118,10 +105,10 @@ async function showBuildInfo() {
 
 document.addEventListener('DOMContentLoaded', restoreOptions);
 document.addEventListener('DOMContentLoaded', showBuildInfo);
-document.querySelectorAll(REMINDER_TREATMENT_SELECTOR).forEach(monitorChange);
-document.querySelectorAll(BUNDLED_EMAIL_SELECTOR).forEach(monitorChange);
-document.querySelectorAll(AVATAR_SELECTOR).forEach(monitorChange);
-monitorChange($input(BUNDLE_ONE_SELECTOR));
+monitorRadios(REMINDER_TREATMENT_SELECTOR, 'reminderTreatment');
+monitorRadios(BUNDLED_EMAIL_SELECTOR, 'emailBundling');
+monitorRadios(AVATAR_SELECTOR, 'showAvatar');
+$input(BUNDLE_ONE_SELECTOR).addEventListener('click', () => saveSetting('bundleOne', $input(BUNDLE_ONE_SELECTOR).checked));
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('input', saveAliasesSoon);
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('change', flushAliases);
 window.addEventListener('pagehide', flushAliases);
