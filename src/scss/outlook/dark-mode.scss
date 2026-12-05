@@ -54,8 +54,7 @@ html[dir='ltr'][data-darkreader-scheme='dark'] {
     }
   }
 
-  //folder pane (folder-pane.scss); outside the fallback guard, it doesn't depend on the list
-  [role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)) {
+  [role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)):not(:has([role='main'], [role='listbox'])) {
     background-color: #111;
   }
 

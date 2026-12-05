@@ -1,18 +1,12 @@
-//folder pane, restyled like the gmail left menu (content/left-nav.scss on feat/left-menu-clone).
-//anchors: stable ids, roles and aria-selected only. outlook's classes here are hashed and
-//data-folder-name is the localised display name, so neither is used. restyle only: outlook's
-//order and its favorites are kept. dark colours live in dark-mode.scss.
-
-//the whole pane: the nearest region around the tree (header and empty space below it too)
-[role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)) {
+//classes are hashed and data-folder-name is localised: anchor on ids, roles and aria-selected only
+//never a region that also holds role=main or role=listbox
+[role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)):not(:has([role='main'], [role='listbox'])) {
   background-color: rgb(255, 255, 255);
 }
 
-//scroll container
 #folderPaneDroppableContainer {
   background-color: rgb(255, 255, 255);
 
-  //favorites and the mailbox are two sections of the one tree
   [role='tree'] {
     > div:has(#favoritesRoot),
     > #folderPanePinFavoritesFolderContainer {
@@ -29,17 +23,15 @@
     border-radius: 2px;
     font-weight: normal;
 
-    //label: the span right after the icon div, so a chevron span before the icon can't take its place
+    //a chevron span can come before the icon, so the label is the span after the icon div
     > div + span {
       font-weight: normal;
     }
 
-    //unread count: its own span, last child, after the label (never the label itself)
     > div + span ~ span:last-child:not(.screenReaderOnly) {
       display: none;
     }
 
-    //selected folder; outlook keeps its selected fill
     &[aria-selected='true'] > div + span {
       font-weight: bold;
     }
