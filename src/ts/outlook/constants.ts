@@ -20,10 +20,7 @@ export const OUTLOOK_CLASSES = {
   HIDDEN_EMAIL_ROW: 'l9cM7',
   // list + preview wrapper; our scroll container
   LIST_SCROLL_CONTAINER: 'G8_Dc',
-  PREVIEW_WRAPPER: 'Q8TCC',
-  PREVIEW_CONTAINER: 'Mq3cC',
   PREVIEW_COMPOSE: 'FXtdL',
-  PREVIEW_CONVERSATION_CONTAINER: 'MtujV',
   // one message in the open thread
   PREVIEW_THREAD_ROW: 'BS0OK',
   // sender + to/cc of an expanded message
@@ -40,15 +37,21 @@ export const OUTLOOK_CLASSES = {
 
 const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 
+// outlook's own section / id hooks, picked over its hashed classes (Q8TCC, Mq3cC, MtujV) on the 12/5 selector check
+const PREVIEW_CONTAINER = '[data-app-section="MailReadCompose"]';
+
 export const OUTLOOK_SELECTORS = {
   ...CLASS_SELECTORS,
+  PREVIEW_WRAPPER: '[data-app-section="ConversationContainer"]',
+  PREVIEW_CONTAINER,
+  PREVIEW_CONVERSATION_CONTAINER: '#ConversationReadingPaneContainer',
   COMPOSE_SUBJECT_LINE: `${CLASS_SELECTORS.PREVIEW_COMPOSE} input[aria-label="Subject"]`,
   COMPOSE_NEW_MAIL_BUTTON: 'button[data-unique-id=Ribbon-588]',
   // "To" row: button + recipient editor
   COMPOSE_TO_ADDRESS_CONTAINER: `${CLASS_SELECTORS.PREVIEW_COMPOSE} .fui-Input:has([aria-label="To"])`,
   // the contact outlook suggests for what's typed in To
   COMPOSE_RECIPIENT_SUGGESTION: '#FloatingSuggestionsList [role="option"]',
-  PREVIEW_PANE: `${CLASS_SELECTORS.PREVIEW_CONTAINER} #ReadingPaneContainerId`,
+  PREVIEW_PANE: `${PREVIEW_CONTAINER} #ReadingPaneContainerId`,
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
