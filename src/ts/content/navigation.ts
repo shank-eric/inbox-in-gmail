@@ -1,5 +1,5 @@
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
-import { isInBundle, isInInbox, openInbox, openReminder } from './emailUtils.js';
+import { isInBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { reloadOptions } from '../shared/options.js';
@@ -15,12 +15,8 @@ export default {
     await reloadOptions();
     this.updateFloatingButtons();
     this.updateHeader();
-    if (!isInInbox()) {
-      // always make sure we start on the main inbox page so we can find the right email container
-      openInbox();
-    } else {
-      this.handleHashChange();
-    }
+    // deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox
+    this.handleHashChange();
     window.addEventListener('hashchange', this.handleHashChange);
   },
   async updateHeader() {
