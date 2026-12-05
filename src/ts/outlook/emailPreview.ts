@@ -11,7 +11,7 @@ import {
 } from '../shared/utils.js';
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, selectRow } from './outlookUtils.js';
+import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, rowWrapper, selectRow } from './outlookUtils.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -139,7 +139,7 @@ export default {
     if (!previewPlaceholder) {
       previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
     }
-    const parentContainer = this.currentEmail!.parentNode!.parentNode as HTMLElement;
+    const parentContainer = rowWrapper(this.currentEmail!)!;
     // moving the placeholder from above the clicked row to below it removes that much space above
     // the viewport; compensate so the row stays put (by flex order: a pinned row's rect misleads)
     const placeholderHeight = previewPlaceholder.getBoundingClientRect().height;
@@ -201,13 +201,13 @@ export default {
           this.currentEmail!.setAttribute('data-previewing', 'true');
           document.querySelectorAll('.sticky-email').forEach(el => removeClass(el, 'sticky-email'));
           document.querySelectorAll('.sticky-bundle-email').forEach(el => removeClass(el, 'sticky-bundle-email'));
-          const isBundled = (this.currentEmail!.parentNode as Element).getAttribute('data-inbox') === 'show-bundled';
-          addClass(this.currentEmail!.parentNode!.parentNode as Element, isBundled ? 'sticky-bundle-email' : 'sticky-email');
+          const isBundled = this.currentEmail!.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'show-bundled';
+          addClass(rowWrapper(this.currentEmail!), isBundled ? 'sticky-bundle-email' : 'sticky-email');
           // pin the email under its bundle row
           const bundleRow = isBundled ? document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-show-emails="true"]`) : null;
           const bundleRowHeight = bundleRow ? bundleRow.getBoundingClientRect().height : 0;
           if (bundleRow) {
-            (this.currentEmail!.parentNode!.parentNode as HTMLElement).style.setProperty('top', `${bundleRowHeight}px`, 'important');
+            rowWrapper(this.currentEmail!)?.style.setProperty('top', `${bundleRowHeight}px`, 'important');
           }
           this.pinnedHeight = bundleRowHeight + this.currentEmail!.getBoundingClientRect().height;
           this.previewOpenedAt = Date.now();
@@ -440,8 +440,8 @@ export default {
     const selectedEmails = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER} [aria-selected="true"]:not(.${BUNDLE_WRAPPER_CLASS}):not(button)`);
     if (selectedEmails.length === 1 && !nothingSelected) {
       const selectedEmail = selectedEmails[0];
-      const selectedEmailIsBundled = selectedEmail && (selectedEmail.parentNode as Element).getAttribute('data-inbox') === 'bundled';
-      const previewBundledEmail = selectedEmail && (selectedEmail.parentNode as Element).getAttribute('data-inbox') === 'show-bundled';
+      const selectedEmailIsBundled = selectedEmail?.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'bundled';
+      const previewBundledEmail = selectedEmail?.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'show-bundled';
       const currentEmailChanged = this.currentEmail !== selectedEmail;
       if (currentEmailChanged && this.isUnexpectedSelection(selectedEmail)) {
         // hold; handleRemovedEmail takes over if the row is removed, else the change is accepted

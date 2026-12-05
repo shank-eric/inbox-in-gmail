@@ -2,18 +2,42 @@ import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
+import { isMailRoute } from './outlookUtils.js';
+import { onRouteChange } from './route.js';
 
-const { TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
+const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
 async function setupOutlookNavigation() {
   const topBar = await observeForElement(document, TOP_BAR_CONTAINER);
   addClass(topBar, 'top-bar');
 }
-async function initInboxReborn() {
-  await observeForElement(document, '#app > div');
+
+let mailStarted = false;
+// outlook can open on calendar or people; the list pass starts the first time mail shows
+async function startMail() {
+  // set before waiting, so a route change meanwhile doesn't start a second pass
+  mailStarted = true;
+  await observeForElement(document, EMAIL_CONTAINER);
   inbox.observeEmails();
-  keyboard.init();
   setupOutlookNavigation();
+}
+
+function onRoute() {
+  if (!isMailRoute()) {
+    return;
+  }
+  if (mailStarted) {
+    inbox.reattach();
+  } else {
+    startMail();
+  }
+}
+
+function initInboxReborn() {
+  // the key handler checks the route itself
+  keyboard.init();
+  onRouteChange(onRoute);
+  onRoute();
 }
 
 if (document.head) {

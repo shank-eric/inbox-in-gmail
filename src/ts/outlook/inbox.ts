@@ -1,7 +1,7 @@
-import { addClass, encodeBundleId, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, encodeBundleId, observeForElement, removeClass, runObserver } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
-import { isInInbox, isSearchResults } from './outlookUtils.js';
+import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
 import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 
@@ -13,14 +13,22 @@ const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_CONTAINER, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER, HIDDEN_EMAIL_ROW, SELECTED_EMAIL, TIME_ROW } = OUTLOOK_SELECTORS;
 
 export default {
+  // the list container the pass watches, and its observer, so a replaced list can be picked up again
+  container: null as Element | null,
+  observer: null as MutationObserver | null,
+  reattaching: false,
   async observeEmails() {
     findCheckboxClasses();
-    const outerContainer = document.querySelector(EMAIL_CONTAINER);
+    this.container = document.querySelector(EMAIL_CONTAINER);
     const options = { subtree: true, childList: true, attributes: true };
-    runObserver(
-      outerContainer,
+    this.observer = runObserver(
+      this.container,
       options,
       async () => {
+        // the list can mutate while it unmounts on the way to calendar or people
+        if (!isMailRoute()) {
+          return;
+        }
         reloadOptions();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
@@ -32,8 +40,19 @@ export default {
         }
         this.processEmails();
       },
-      true
+      true,
+      this.observer
     );
+  },
+  // on each route change within mail: if outlook replaced the list (back from calendar, another folder), watch the new one
+  async reattach() {
+    if (this.container?.isConnected || this.reattaching) {
+      return;
+    }
+    this.reattaching = true;
+    await observeForElement(document, EMAIL_CONTAINER);
+    this.reattaching = false;
+    this.observeEmails();
   },
   processEmails() {
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
