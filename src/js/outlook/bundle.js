@@ -66,6 +66,10 @@ export default class Bundle {
       paddingLeft: el.style.paddingLeft,
       marginLeft: el.style.marginLeft,
     }));
+    // a row with fewer columns would throw in the template below
+    while (columnWidths.length < 3) {
+      columnWidths.push({ width: '', paddingLeft: '', marginLeft: '' });
+    }
     emailEl.style.width = '';
     addClass(emailEl, 'bundle-email');
     const abbrev = title

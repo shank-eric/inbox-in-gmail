@@ -1,9 +1,10 @@
 // ---- HTML Elements ---- \\
-export const observeForCondition = (el, condition) =>
+export const observeForCondition = (el, condition, timeout) =>
   new Promise(resolve => {
     let satisfied = condition();
     if (satisfied) {
       resolve(satisfied);
+      return;
     }
     const observer = new MutationObserver(() => {
       satisfied = condition();
@@ -15,9 +16,15 @@ export const observeForCondition = (el, condition) =>
     if (el) {
       observer.observe(el, { subtree: true, childList: true, attributes: true });
     }
+    if (timeout) {
+      setTimeout(() => {
+        observer.disconnect();
+        resolve(null);
+      }, timeout);
+    }
   });
 
-export const observeForElement = (el, selector) => observeForCondition(el, () => el && el.querySelector(selector));
+export const observeForElement = (el, selector, timeout) => observeForCondition(el, () => el && el.querySelector(selector), timeout);
 export const observeForRemoval = (el, selector) => observeForCondition(el, () => !el || !el.querySelector(selector));
 
 export const runObserver = (element, options, callback, runContinously, existingObserver) => {
@@ -26,9 +33,14 @@ export const runObserver = (element, options, callback, runContinously, existing
   }
   const observer = new MutationObserver(async () => {
     observer.disconnect();
-    await callback();
-    if (runContinously) {
-      observer.observe(element, options);
+    try {
+      await callback();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      if (runContinously) {
+        observer.observe(element, options);
+      }
     }
   });
   if (!element) {

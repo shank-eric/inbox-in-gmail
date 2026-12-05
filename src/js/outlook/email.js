@@ -27,7 +27,15 @@ export default class Email {
 
   getLabels() {
     return Array.from(this.emailEl.querySelectorAll(EMAIL_LABELS)).map(labelContainer => {
-      const labelTitle = querySelectorText('span', labelContainer);
+      // an Unbundled label's span shows its title without the prefix: read the title kept before that rewrite,
+      // but only while the span still shows that rewrite (Outlook may reuse the chip for another label)
+      const shownText = querySelectorText('span', labelContainer);
+      const keptTitle = shownText === labelContainer.getAttribute('data-label-display') ? labelContainer.getAttribute('data-label-title') : null;
+      if (keptTitle === null) {
+        labelContainer.removeAttribute('data-label-title');
+        labelContainer.removeAttribute('data-label-display');
+      }
+      const labelTitle = keptTitle ?? shownText;
       const { color, borderColor, backgroundColor } = getComputedStyle(labelContainer);
       return {
         title: labelTitle,
@@ -99,6 +107,14 @@ export default class Email {
     const isStarred = this.emailEl.querySelector('[data-icon-name="PinFilled"]');
     const isUnbundled = labels.some(label => label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL));
 
+    // show chips an earlier pass hid; the unbundled branch below hides the ones that still need it
+    labels.forEach(label => {
+      if (label.element.getAttribute('data-label-hidden') !== null) {
+        label.element.hidden = false;
+        label.element.removeAttribute('data-label-hidden');
+      }
+    });
+
     const bundleIds = labels.length && !isStarred && !isUnbundled ? labels.map(label => encodeBundleId(label.title)) : [];
     const bundles = bundleIds.join('||');
     const previousBundles = this.emailEl.getAttribute('data-bundles') || '';
@@ -135,10 +151,17 @@ export default class Email {
         labels.forEach(label => {
           if (label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL)) {
             // Remove 'Unbundled/' from display in the UI
-            label.element.querySelector('.av').innerText = label.title.replace(`${CLASSES.UNBUNDLED_PARENT_LABEL}/`, '');
+            const labelText = label.element.querySelector('span');
+            if (labelText) {
+              const labelDisplay = label.title.replace(`${CLASSES.UNBUNDLED_PARENT_LABEL}/`, '');
+              label.element.setAttribute('data-label-title', label.title);
+              label.element.setAttribute('data-label-display', labelDisplay);
+              labelText.innerText = labelDisplay;
+            }
           } else {
             // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL
             label.element.hidden = true;
+            label.element.setAttribute('data-label-hidden', true);
           }
         });
       }
