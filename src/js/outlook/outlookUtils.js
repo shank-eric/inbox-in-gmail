@@ -113,9 +113,10 @@ const findNeighbourInBundle = (row, searchNext) => {
   return searchNext ? rows.find(r => rowOrder(r) > order) : rows.filter(r => rowOrder(r) < order).pop();
 };
 
-// the row on screen below a loose email (above it at the end of the list): an email or a bundle row
-const findVisibleNeighbour = row => {
-  const rows = visibleRows();
+// the row on screen below a loose email (above it at the end of the list): an email or a bundle row.
+// `skip` is left out: a bundle row that goes away with the removed email
+const findVisibleNeighbour = (row, skip) => {
+  const rows = visibleRows().filter(r => r !== skip);
   const index = rows.indexOf(row);
   if (index >= 0) {
     return rows[index + 1] || rows[index - 1];
@@ -124,12 +125,24 @@ const findVisibleNeighbour = row => {
   return rows.find(r => rowOrder(r) > order) || rows.filter(r => rowOrder(r) < order).pop();
 };
 
+// a bundled email's bundle row when no other email is left in that bundle (it is removed with the email,
+// e.g. an expanded bundle of one with "bundle single emails" on)
+const emptiedBundleWrapper = removedRow => {
+  const wrapper = bundleWrapperFor(removedRow);
+  if (!wrapper) {
+    return null;
+  }
+  const bundleId = wrapper.getAttribute('data-inbox');
+  const othersLeft = allRows().some(r => r !== removedRow && isEmailRow(r) && (r.getAttribute('data-bundles') || '').split('||')[0] === bundleId);
+  return othersLeft ? null : wrapper;
+};
+
 // the row that takes a removed (archived, deleted) row's place: the neighbour within its bundle for a
-// bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick
+// bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick,
+// never the bundle row that empties with it
 export const findReplacementRow = removedRow =>
-  (removedRow.hasAttribute('data-bundles') &&
-    (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
-  findVisibleNeighbour(removedRow);
+  (removedRow.hasAttribute('data-bundles') && (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
+  findVisibleNeighbour(removedRow, removedRow.hasAttribute('data-bundles') ? emptiedBundleWrapper(removedRow) : null);
 
 // true while selectRow dispatches its click, so the row's click handler can leave the preview alone
 let programmaticSelection = false;
