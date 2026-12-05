@@ -5,13 +5,25 @@ type Write = { original: string | null; written: string | null; read: () => stri
 
 const writes = new Map<Element, Map<string, Write>>();
 
+// a style value as it was in an old style attribute (a mutation's oldValue)
+const oldStyle = (oldValue: string | null, prop: string) => {
+  const probe = document.createElement('div');
+  probe.setAttribute('style', oldValue ?? '');
+  return readStyle(probe, prop);
+};
+
 // gmail/outlook changed a pane we wrote: drop the writes it has taken over, so a later change back to our value
-// (e.g. gmail hiding the list for an open thread after showing it) is not mistaken for ours
+// (e.g. gmail hiding the list for an open thread after showing it) is not mistaken for ours. Our own mutations are
+// swallowed by takeRecords in record, so any mutation of a recorded attribute is the host's, even one that leaves
+// our value. A style mutation can be for another property, so there only a changed value counts: now, or in oldValue.
 const dropHostChanges = (mutations: MutationRecord[]) =>
   mutations.forEach(mutation => {
     const elWrites = writes.get(mutation.target as Element);
     elWrites?.forEach((write, key) => {
-      if (write.read() !== write.written) {
+      const takenOver = key.startsWith('style:')
+        ? mutation.attributeName === 'style' && oldStyle(mutation.oldValue, key.slice('style:'.length)) !== write.written
+        : key === `attr:${mutation.attributeName}`;
+      if (takenOver || write.read() !== write.written) {
         elWrites.delete(key);
       }
     });
@@ -19,6 +31,12 @@ const dropHostChanges = (mutations: MutationRecord[]) =>
 const hostObserver = new MutationObserver(dropHostChanges);
 
 const record = (el: Element, key: string, read: () => string | null, put: (value: string | null) => void, value: string | null) => {
+  // forget panes gmail/outlook threw away, so their subtrees can be freed (restoring a detached pane shows nothing)
+  writes.forEach((_, pane) => {
+    if (!pane.isConnected) {
+      writes.delete(pane);
+    }
+  });
   let elWrites = writes.get(el);
   if (!elWrites) {
     elWrites = new Map();
@@ -32,7 +50,7 @@ const record = (el: Element, key: string, read: () => string | null, put: (value
   put(value);
   // our own write is not a host change
   hostObserver.takeRecords();
-  hostObserver.observe(el, { attributes: true });
+  hostObserver.observe(el, { attributes: true, attributeOldValue: true });
   elWrites.set(key, { original, written: read(), read, put });
 };
 
