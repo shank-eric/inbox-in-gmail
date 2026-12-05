@@ -70,12 +70,14 @@ export default {
       event.stopPropagation();
       window.location.hash = ARCHIVE_HASH;
     });
-    // appended rather than placed after Snoozed, so Gmail's own rows keep their positions
-    template.parentNode?.appendChild(item);
+    // appended rather than placed after Snoozed, so Gmail's own rows keep their positions. Goes next to Inbox,
+    // not the template: a Snoozed row folded under More sits in More's hidden container
+    this.findMenuItem(INBOX_ROW)?.parentNode?.appendChild(item);
     this.highlightArchiveItem();
   },
   // #archive isn't a Gmail route, so Gmail leaves its last row highlighted: take that highlight off while
-  // Archive is active and give it back on leaving, so Gmail's own bookkeeping still matches what it draws
+  // Archive is active and give it back on leaving to the same row. Leaving to another row, Gmail highlights that
+  // one itself, so the saved highlight is only given back when no Gmail row has one once the route has settled
   gmailHighlightedRows: [] as Element[],
   highlightArchiveItem() {
     const row = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
@@ -87,8 +89,14 @@ export default {
       });
     } else {
       removeClass(row, 'nZ');
-      this.gmailHighlightedRows.forEach(gmailRow => addClass(gmailRow, 'nZ'));
+      const savedRows = this.gmailHighlightedRows;
       this.gmailHighlightedRows = [];
+      requestAnimationFrame(() => {
+        const backOnArchive = window.location.hash.split('/')[0] === ARCHIVE_HASH;
+        if (!backOnArchive && !document.querySelector(`.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`)) {
+          savedRows.forEach(gmailRow => addClass(gmailRow, 'nZ'));
+        }
+      });
     }
   },
   observeLabelNav() {
