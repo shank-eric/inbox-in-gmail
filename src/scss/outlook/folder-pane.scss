@@ -3,6 +3,11 @@
 //data-folder-name is the localised display name, so neither is used. restyle only: outlook's
 //order and its favorites are kept. dark colours live in dark-mode.scss.
 
+//the whole pane: the nearest region around the tree (header and empty space below it too)
+[role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)) {
+  background-color: rgb(255, 255, 255);
+}
+
 //scroll container
 #folderPaneDroppableContainer {
   background-color: rgb(255, 255, 255);
@@ -24,18 +29,18 @@
     border-radius: 2px;
     font-weight: normal;
 
-    //label: the first span (the icon is a div)
-    > span:first-of-type {
+    //label: the span right after the icon div, so a chevron span before the icon can't take its place
+    > div + span {
       font-weight: normal;
     }
 
-    //unread count: its own span, last child, never the label
-    > span:last-child:not(:first-of-type):not(.screenReaderOnly) {
+    //unread count: its own span, last child, after the label (never the label itself)
+    > div + span ~ span:last-child:not(.screenReaderOnly) {
       display: none;
     }
 
     //selected folder; outlook keeps its selected fill
-    &[aria-selected='true'] > span:first-of-type {
+    &[aria-selected='true'] > div + span {
       font-weight: bold;
     }
   }
