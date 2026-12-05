@@ -40,8 +40,9 @@ export default {
         }
       }
       // reposition the open bundle pane before the async options read, so the page never paints
-      // the bundle row moved with the pane left at its old top (moveBundleElement reads no options)
-      this.moveBundleElement();
+      // the bundle row moved with the pane left at its old top (moveBundleElement reads no options).
+      // Layout only: the empty-bundle close waits for the post-await call, so Gmail has a task to refill the pane
+      this.moveBundleElement(true);
       await reloadOptions();
       // again after the await: mutations made during it were missed while the observer was disconnected
       this.moveBundleElement();
@@ -158,7 +159,7 @@ export default {
       return bundles;
     }, {});
   },
-  moveBundleElement() {
+  moveBundleElement(layoutOnly = false) {
     if (isInBundle()) {
       const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
       const bundlePanes = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
@@ -168,6 +169,7 @@ export default {
         const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
+          if (layoutOnly) return;
           this.disconnectBundleObserver();
           openInbox();
           return;
