@@ -54,6 +54,11 @@ export default class Bundle {
       });
       return;
     }
+    // a new bundle row starts collapsed, so tuck away rows left on show while the bundle had one mail
+    // (email.ts keeps show-bundled sticky, so without this a rebuilt bundle would leave them loose below it)
+    document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
+      emailRow.setAttribute('data-inbox', 'bundled');
+    });
     const randomStart = randomNumber(5, 19);
     const titlePx = title.length * 6;
     const randomMid = randomNumber(randomStart + titlePx, randomStart + titlePx + 25);
