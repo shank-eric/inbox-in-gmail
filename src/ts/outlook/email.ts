@@ -2,6 +2,7 @@ import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_CLASSES, OUTLOOK_SELECTORS } from './constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import { encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
@@ -205,6 +206,9 @@ export default class Email {
   }
 
   async emailClicked(event: MouseEvent) {
+    if (isStopped()) {
+      return;
+    }
     const target = event.target as Element;
     const isButton = queryParentSelector(target, 'button');
     const isCheckbox = queryParentSelector(target, '.fui-Checkbox');

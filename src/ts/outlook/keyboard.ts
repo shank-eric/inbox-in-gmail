@@ -1,5 +1,6 @@
 import { addClass, isTypable, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import {
   bundleWrapperFor,
@@ -38,6 +39,9 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    if (isStopped()) {
+      return;
+    }
     const currentRow = document.querySelector<HTMLElement>(`${EMAIL_ROW}[data-selected="true"]`);
     const mainContainer = document.querySelector(LIST_SCROLL_CONTAINER);
     const parameters: KeyParameters = {

@@ -2,6 +2,7 @@ import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
+import { startContextWatch } from '../shared/lifecycle.js';
 
 const { TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -10,6 +11,7 @@ async function setupOutlookNavigation() {
   addClass(topBar, 'top-bar');
 }
 async function initInboxReborn() {
+  startContextWatch();
   await observeForElement(document, '#app > div');
   inbox.observeEmails();
   keyboard.init();

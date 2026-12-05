@@ -1,6 +1,7 @@
 import { addClass, hasClass, observeForElement, queryParentSelector, removeClass } from '../shared/utils.js';
 import inbox from './inbox.js';
 import { GMAIL_SELECTORS } from './constants.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 
@@ -19,6 +20,10 @@ export default {
   ] as { label: string; selector: string; node?: HTMLElement | null }[],
   init() {
     const observer = new MutationObserver(() => {
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       const parent = document.querySelector('.wT .byl');
       const refer = document.querySelector('.wT .byl > .TK');
       const moreMenu = document.querySelector<HTMLElement>('.J-Ke.n4.ah9');
@@ -81,6 +86,10 @@ export default {
   observeLabelNav() {
     this.applyLabelColors();
     const observer = new MutationObserver(() => {
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       this.applyLabelColors();
       this.setupClickEventForNodes();
     });
@@ -141,6 +150,9 @@ export default {
     }
   },
   activateMenuItem(event: Event) {
+    if (isStopped()) {
+      return;
+    }
     inbox.restoreBundle();
     document.querySelectorAll('.nZ').forEach(el => removeClass(el, 'nZ'));
     addClass((event.currentTarget as Element).parentNode as Element, 'nZ');

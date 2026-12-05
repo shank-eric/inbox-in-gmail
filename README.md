@@ -98,8 +98,8 @@ Requires Node 24+ and Yarn 4 (run `corepack enable` once; the `packageManager` f
 The scripts are TypeScript in `src/ts`, compiled file for file into `src/js` (the paths `manifest.json` and `options.html` load). `src/js` and `src/css` are build output and are not committed.
 
 - `yarn install` installs the dev tools (Sass, TypeScript, ESLint).
-- `yarn build` cleans, then compiles `src/scss` into `src/css` and `src/ts` into `src/js`. Build before loading the extension.
-- `yarn watch` (or `yarn start`) rebuilds the CSS and the scripts on every change.
+- `yarn build` cleans, compiles `src/scss` into `src/css` and `src/ts` into `src/js`, then stamps the short git sha into `src/build-info.json` (with `-dirty` when tracked files have uncommitted changes); the options popup shows it next to the version. Build before loading the extension.
+- `yarn watch` (or `yarn start`) rebuilds the CSS and the scripts on every change. It does not restamp, so the popup keeps the sha of the last full build.
 - `yarn update` pulls, installs and rebuilds in one step.
 - `yarn lint` lints `src/ts` (`yarn lint:fix` to auto-fix); `yarn typecheck` type-checks without emitting.
 - CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint and a real `tsc` compile on every push and pull request.

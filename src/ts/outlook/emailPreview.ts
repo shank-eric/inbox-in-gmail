@@ -12,6 +12,7 @@ import {
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, selectRow } from './outlookUtils.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -107,6 +108,9 @@ export default {
     return document.querySelector<HTMLElement>(PREVIEW_PANE);
   },
   async emailClicked(clickedEmail: Element) {
+    if (isStopped()) {
+      return;
+    }
     if (clickedEmail.getAttribute('data-preview-enabled') !== 'true') {
       return;
     }
@@ -412,6 +416,9 @@ export default {
     }
   },
   async checkPreview() {
+    if (isStopped()) {
+      return;
+    }
     const previewPane = this.getPreviewPane();
     if (!previewPane) {
       return;

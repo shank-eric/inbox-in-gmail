@@ -5,6 +5,7 @@ import inbox from './inbox.js';
 import { reloadOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
@@ -44,6 +45,9 @@ export default {
     }
   },
   handleHashChange() {
+    if (isStopped()) {
+      return;
+    }
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];

@@ -1,3 +1,5 @@
+import { isStopped } from './lifecycle.js';
+
 type Falsy = false | null | undefined | 0 | '';
 
 // ---- HTML Elements ---- \\
@@ -12,6 +14,11 @@ export function observeForCondition<T>(el: Node | null | undefined, condition: (
       return;
     }
     const observer = new MutationObserver(() => {
+      // stopped after an extension reload: leave the promise pending so awaiting chains stall
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       satisfied = condition();
       if (satisfied) {
         observer.disconnect();
@@ -49,12 +56,15 @@ export const runObserver = (
   }
   const observer = new MutationObserver(async () => {
     observer.disconnect();
+    if (isStopped()) {
+      return;
+    }
     try {
       await callback();
     } catch (error) {
       console.error(error);
     } finally {
-      if (runContinously && element) {
+      if (runContinously && element && !isStopped()) {
         observer.observe(element, options);
       }
     }

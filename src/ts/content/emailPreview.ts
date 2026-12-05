@@ -1,6 +1,7 @@
 import { addClass, addPixels, observeForElement, removeClass, runObserver } from '../shared/utils.js';
 import { buildAvatar, getThreadId, isInBundle } from './emailUtils.js';
 import { CLASSES, DEFAULT_PROFILE_URL, GMAIL_SELECTORS } from './constants.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE } = GMAIL_SELECTORS;
 
@@ -23,6 +24,9 @@ export default {
     return document.querySelector<HTMLElement>(previewSelector);
   },
   async emailClicked(clickedEmail: HTMLElement | null) {
+    if (isStopped()) {
+      return;
+    }
     const previewPane = this.getPreviewPane();
     const clickedCurrentEmail = clickedEmail && this.currentEmail && this.currentEmail === clickedEmail;
     if (clickedCurrentEmail) {
@@ -149,6 +153,9 @@ export default {
     return previewThreadId === selectedThreadId;
   },
   checkPreview() {
+    if (isStopped()) {
+      return;
+    }
     const previewPane = this.getPreviewPane();
     this.hideIfCurrentEmailRemoved(previewPane);
 

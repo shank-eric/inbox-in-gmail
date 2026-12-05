@@ -1,13 +1,13 @@
 import { CLASSES } from './constants.js';
 import { addClass, removeClass } from './utils.js';
+import { checkContext } from './lifecycle.js';
 
 let options: InboxOptions = {};
 export const getOptions = () => options;
 
-// after an extension reload, scripts still running in open tabs lose their chrome.* APIs
-const isExtensionContextValid = () => !!chrome.runtime?.id;
 const readStoredOptions = async (): Promise<InboxOptions | null> => {
-  if (!isExtensionContextValid()) {
+  // a dead context (extension reloaded under this tab) stops the script
+  if (checkContext()) {
     return null;
   }
   if (!chrome.storage?.local) {

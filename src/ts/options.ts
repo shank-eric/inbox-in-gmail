@@ -68,7 +68,27 @@ async function restoreOptions() {
 
 const monitorChange = (element: Element) => element.addEventListener('click', saveOptions);
 
+// version and the git sha stamped by `yarn build`, so a machine running an older build shows it
+async function showBuildInfo() {
+  const buildInfo = document.querySelector<HTMLElement>('#build-info');
+  if (!buildInfo) {
+    return;
+  }
+  const { version } = chrome.runtime.getManifest();
+  buildInfo.textContent = `v${version}`;
+  try {
+    const response = await fetch(chrome.runtime.getURL('build-info.json'));
+    const { sha } = (await response.json()) as { sha?: string };
+    if (sha) {
+      buildInfo.textContent = `v${version} · ${sha}`;
+    }
+  } catch {
+    // no stamp (e.g. built with `yarn watch` only): the version alone
+  }
+}
+
 document.addEventListener('DOMContentLoaded', restoreOptions);
+document.addEventListener('DOMContentLoaded', showBuildInfo);
 document.querySelectorAll(REMINDER_TREATMENT_SELECTOR).forEach(monitorChange);
 document.querySelectorAll(BUNDLED_EMAIL_SELECTOR).forEach(monitorChange);
 document.querySelectorAll(AVATAR_SELECTOR).forEach(monitorChange);

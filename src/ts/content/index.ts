@@ -3,6 +3,7 @@ import navigation from './navigation.js';
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
+import { startContextWatch } from '../shared/lifecycle.js';
 
 async function checkForDarkMode() {
   const backgroundEl = await observeForElement(document, '.wl');
@@ -23,6 +24,7 @@ function initInboxReborn() {
   if (isPopupEmail()) {
     return;
   }
+  startContextWatch();
   checkForDarkMode();
   inbox.observeEmails();
   navigation.init();

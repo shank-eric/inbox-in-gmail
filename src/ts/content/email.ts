@@ -4,6 +4,7 @@ import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import calendar from './calendar.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 import { addClass, encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, observeForRemoval } from '../shared/utils.js';
 
@@ -239,6 +240,9 @@ export default class Email {
   }
 
   async emailClicked(event: MouseEvent) {
+    if (isStopped()) {
+      return;
+    }
     const target = event.target as HTMLElement;
     this.emailEl.setAttribute('data-selected', 'true');
 

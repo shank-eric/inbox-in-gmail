@@ -7,6 +7,7 @@ import { getOptions, reloadOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -38,6 +39,10 @@ export default {
         }
       }
       await reloadOptions();
+      // stopped after an extension reload: do not re-observe
+      if (isStopped()) {
+        return;
+      }
       this.moveBundleElement();
       emailPreview.checkPreview();
       this.processEmails();
@@ -46,6 +51,9 @@ export default {
     observer.observe(mainContainer, { subtree: true, childList: true });
   },
   processEmails() {
+    if (isStopped()) {
+      return;
+    }
     const isInInboxFlag = isInInbox();
     const emailElements = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}[role=main] ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`);
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
@@ -153,6 +161,9 @@ export default {
     }, {});
   },
   moveBundleElement() {
+    if (isStopped()) {
+      return;
+    }
     if (isInBundle()) {
       const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
       const bundlePanes = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
@@ -187,6 +198,10 @@ export default {
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
+            if (isStopped()) {
+              this.bundleObserver?.disconnect();
+              return;
+            }
             bundlePane.style.marginTop = `${bundleRow.clientHeight}px`;
             placeholder.style.height = `${bundlePane.offsetHeight}px`;
           };
@@ -209,6 +224,9 @@ export default {
     }
   },
   restoreBundle() {
+    if (isStopped()) {
+      return;
+    }
     const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
