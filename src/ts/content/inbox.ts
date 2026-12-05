@@ -11,7 +11,7 @@ import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
-import { addMoveToInboxButton, isInMoveToInboxView } from './moveToInbox.js';
+import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -101,6 +101,7 @@ export default {
     // rows on show before this pass; any of them a bundle hides below gets unticked
     const shownRows = emailElements.filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     const isInMoveToInboxViewFlag = isInMoveToInboxView();
+    removeStaleMoveToInboxButtons();
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(`[role="main"] ${SELECTED_EMAIL}`);
