@@ -2,6 +2,7 @@ import { addClass, addPixels, observeForElement, removeClass, runObserver } from
 import { buildAvatar, getThreadId, isInBundle } from './emailUtils.js';
 import { CLASSES, DEFAULT_PROFILE_URL, GMAIL_SELECTORS } from './constants.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { setPaneStyle } from '../shared/panes.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE } = GMAIL_SELECTORS;
 
@@ -58,8 +59,8 @@ export default {
     const selectedTop = currentEmail.offsetTop;
     currentEmail.style.position = '';
     currentEmail.parentNode!.insertBefore(previewPlaceholder, currentEmail.nextSibling);
-    previewPane!.style.position = 'absolute';
-    previewPane!.style.top = `${selectedTop}px`;
+    setPaneStyle(previewPane!, 'position', 'absolute');
+    setPaneStyle(previewPane!, 'top', `${selectedTop}px`);
   },
   showPreviewPane(previewPane: HTMLElement) {
     this.movePreviewPane(previewPane);
@@ -70,7 +71,7 @@ export default {
     const adjustPreviewHeight = () => {
       const rowHeight = this.currentEmail!.clientHeight;
       const spacingHeight = isInBundle() ? addPixels(rowHeight, -44) : `${rowHeight}px`;
-      previewPane.style.paddingTop = spacingHeight;
+      setPaneStyle(previewPane, 'padding-top', spacingHeight);
       previewPlaceholder.style.height = addPixels(previewPane.offsetHeight, `-${spacingHeight}`, 16);
     };
     this.previewObserver = runObserver(previewPane, { subtree: true, attributes: true }, adjustPreviewHeight, false, this.previewObserver);
@@ -85,7 +86,7 @@ export default {
       const selectedTop = email.offsetTop;
       email.style.position = '';
       if (previewPane.style.top !== `${selectedTop}px`) {
-        previewPane.style.top = `${selectedTop}px`;
+        setPaneStyle(previewPane, 'top', `${selectedTop}px`);
       }
       this.rowObserver!.observe(email, { attributes: true });
     };
@@ -136,7 +137,7 @@ export default {
       this.rowObserver.disconnect();
     }
     if (previewPane) {
-      previewPane.style.paddingTop = '0';
+      setPaneStyle(previewPane, 'padding-top', '0');
     }
   },
   hideIfCurrentEmailRemoved(previewPane: HTMLElement | null) {

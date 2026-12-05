@@ -13,6 +13,7 @@ import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, selectRow } from './outlookUtils.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { setPaneStyle } from '../shared/panes.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -178,7 +179,7 @@ export default {
         document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
         previewPlaceholder.style.height = '';
         (previewPlaceholder.parentNode!.parentNode as HTMLElement).style.height = '';
-        previewPane.style.height = '';
+        setPaneStyle(previewPane, 'height', '');
         return;
       }
       const firstPass = this.currentEmail!.getAttribute('data-previewing') !== 'true';
@@ -197,8 +198,8 @@ export default {
       const sizeChanged = previewHeight !== placeholderHeight;
       if (sizeChanged) {
         previewPlaceholder.style.height = previewHeight;
-        previewPane.style.height = previewHeight;
-        previewPane.style.width = placeholderWidth;
+        setPaneStyle(previewPane, 'height', previewHeight);
+        setPaneStyle(previewPane, 'width', placeholderWidth);
       }
       if (firstPass || sizeChanged) {
         if (firstPass) {
@@ -305,14 +306,14 @@ export default {
   setPreviewPosition(previewPane: HTMLElement) {
     if (hasClass(previewPane, 'preview-compose')) {
       document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
-      previewPane.style.top = '';
+      setPaneStyle(previewPane, 'top', '');
       return;
     }
     const previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder')!;
     const { offsetTop } = previewPlaceholder;
     const totalTop = addPixels(offsetTop, 45);
     if (previewPane.style.top !== totalTop) {
-      previewPane.style.top = totalTop;
+      setPaneStyle(previewPane, 'top', totalTop);
     }
   },
   // `instant` skips the height transition; `keepRow` stays put on screen as the placeholder collapses
@@ -336,9 +337,9 @@ export default {
     if (previewPane) {
       removeClass(previewPane, 'show-preview');
       // clear inline sizing so the native reading pane isn't constrained while our styling is inactive
-      previewPane.style.height = '';
-      previewPane.style.width = '';
-      previewPane.style.top = '';
+      setPaneStyle(previewPane, 'height', '');
+      setPaneStyle(previewPane, 'width', '');
+      setPaneStyle(previewPane, 'top', '');
     }
     this.previewShowing = false;
     if (previewPlaceholder) {
@@ -348,7 +349,7 @@ export default {
       this.previewObserver.disconnect();
     }
     if (previewPane) {
-      previewPane.style.marginTop = '0';
+      setPaneStyle(previewPane, 'margin-top', '0');
     }
   },
   // called from the row click handler so a selection change that follows a click is expected
@@ -430,14 +431,14 @@ export default {
     if (composeContainer) {
       document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
       replaceClass(previewPane, 'preview-compose', 'show-preview');
-      previewPane.style.top = '';
-      previewPane.style.height = '';
+      setPaneStyle(previewPane, 'top', '');
+      setPaneStyle(previewPane, 'height', '');
       return;
     }
     const selectedEmailOptions = previewPane.querySelector(SELECTED_EMAILS_MENU_CONTAINER);
     if (selectedEmailOptions) {
       replaceClass(previewPane, 'show-preview', 'preview-compose');
-      previewPane.style.height = '';
+      setPaneStyle(previewPane, 'height', '');
       this.hidePreviewPane(previewPane);
       return;
     }

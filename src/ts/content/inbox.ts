@@ -8,6 +8,7 @@ import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -25,21 +26,21 @@ export default {
         return;
       }
       if (isInInbox()) {
-        let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
+        let inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
         if (!inbox) {
-          inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
+          inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[role=main]`);
           if (inbox) {
-            inbox.setAttribute('data-pane', 'inbox');
+            setPaneAttribute(inbox, 'data-pane', 'inbox');
             const previewPane = inbox.querySelector(PREVIEW_PANE);
             if (previewPane) {
-              previewPane.setAttribute('data-pane', 'inbox');
+              setPaneAttribute(previewPane, 'data-pane', 'inbox');
             }
           }
         }
       } else if (!isInBundle()) {
         const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
         if (inbox) {
-          inbox.style.display = 'none';
+          setPaneStyle(inbox, 'display', 'none');
         }
       }
       await reloadOptions();
@@ -185,9 +186,9 @@ export default {
           openInbox();
           return;
         }
-        bundlePane.setAttribute('data-pane', 'bundle');
+        setPaneAttribute(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
-        inboxPane.style.display = '';
+        setPaneStyle(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
@@ -195,10 +196,10 @@ export default {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
-          bundlePane.style.position = 'absolute';
+          setPaneStyle(bundlePane, 'position', 'absolute');
           bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           bundleRow.style.position = 'initial';
-          bundlePane.style.top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
+          setPaneStyle(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
           // style setters treat null as ''
           bundleRow.style.position = '';
 
@@ -208,7 +209,7 @@ export default {
               this.bundleObserver?.disconnect();
               return;
             }
-            bundlePane.style.marginTop = `${bundleRow.clientHeight}px`;
+            setPaneStyle(bundlePane, 'margin-top', `${bundleRow.clientHeight}px`);
             placeholder.style.height = `${bundlePane.offsetHeight}px`;
           };
           if (this.bundleObserver) {
@@ -238,9 +239,9 @@ export default {
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
       inboxPane.parentNode!.appendChild(bundlePane);
-      inboxPane.style.display = 'none';
-      bundlePane.removeAttribute('data-pane');
-      bundlePane.setAttribute('data-navigating', 'true');
+      setPaneStyle(inboxPane, 'display', 'none');
+      setPaneAttribute(bundlePane, 'data-pane', null);
+      setPaneAttribute(bundlePane, 'data-navigating', 'true');
     }
   },
 };

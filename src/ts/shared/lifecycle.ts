@@ -2,6 +2,8 @@
 // chrome.* context, and chrome drops our stylesheet. Stop the old script, take out what we
 // injected (best effort) and ask for a tab reload.
 
+import { restorePanes } from './panes.js';
+
 const RELOAD_BAR_ID = 'inbox-reload-bar';
 
 let stopped = false;
@@ -10,9 +12,6 @@ let watchInterval: ReturnType<typeof setInterval> | undefined;
 export const isStopped = () => stopped;
 
 const isGmail = () => location.host === 'mail.google.com';
-// the same hashes as emailUtils' isInInbox and isInBundle
-const isInbox = () => /#inbox/.test(location.hash);
-const isBundle = () => /#search\/in%3Ainbox\+label%3A/.test(location.hash);
 
 const removeAll = (selector: string) => document.querySelectorAll(selector).forEach(el => el.remove());
 const clearStyles = (selector: string, props: string[]) =>
@@ -31,17 +30,7 @@ const cleanupGmail = () => {
   // .main-menu (leftNav.ts:56) holds gmail's own inbox/snoozed/archive items, so it stays. So does
   // .google-menu-placeholder (leftNav.ts:36-43): gmail writes into the first .TK, which would otherwise be .main-menu
   removeAll('.bundle-wrapper, .time-row, .avatar, .bundle-placeholder, .preview-placeholder, .add-reminder');
-  // only the outer inbox pane: the observer also tags gmail's split-view reading pane inside it
-  // data-pane="inbox" (inbox.ts:33-35), which we never hide, so its display stays gmail's
-  if (isInbox()) {
-    // hidden while away from the inbox (inbox.ts:42,241); gmail shows the other pages itself
-    clearStyles('.bGI[data-pane="inbox"]', ['display']);
-  } else if (isBundle()) {
-    // gmail hides the inbox pane on a search page; moveBundleElement showed it under the bundle (inbox.ts:190)
-    document.querySelectorAll<HTMLElement>('.bGI[data-pane="inbox"]').forEach(pane => (pane.style.display = 'none'));
-  }
-  clearStyles('[data-pane="bundle"]', ['position', 'top', 'margin-top']);
-  clearStyles('.Nu.S3.aZ6', ['position', 'top', 'padding-top']);
+  // the panes' display, position and data-pane go back through restorePanes (cleanup below)
   removeClasses('.Nu.S3.aZ6', ['show-preview']);
   clearStyles('.aCi img', ['display']);
   clearStyles('.zA .y2', ['display', 'color']);
@@ -74,7 +63,6 @@ const cleanupOutlook = () => {
   document.querySelectorAll<HTMLElement>('[data-inbox]').forEach(row => row.parentElement?.style.removeProperty('order'));
   clearStyles('.sticky-email, .sticky-bundle-email', ['top']);
   removeClasses('.sticky-email, .sticky-bundle-email', ['sticky-email', 'sticky-bundle-email']);
-  clearStyles('#ReadingPaneContainerId', ['height', 'width', 'top', 'margin-top']);
   removeClasses('#ReadingPaneContainerId', ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded']);
   removeClasses('.top-bar', ['top-bar']);
   removeClasses('body', ['native-list-fallback']);
@@ -82,6 +70,8 @@ const cleanupOutlook = () => {
 
 const cleanup = () => {
   try {
+    // every pane write was recorded (panes.ts): put back what it replaced, unless gmail/outlook changed it since
+    restorePanes();
     if (isGmail()) {
       cleanupGmail();
     } else {
