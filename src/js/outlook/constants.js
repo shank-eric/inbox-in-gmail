@@ -63,8 +63,12 @@ const CHECKED_CHECKBOX_CLASSES = { ROOT: '', CHECKMARK: '', ICON_TEXT: '' };
 const UNCHECKED_CHECKBOX_CLASSES = { ROOT: '', CHECKMARK: '', ICON_TEXT: '' };
 
 const findClasses = (row, classesObj) => {
-  classesObj.ROOT = row.querySelector('.fui-Checkbox').className;
-  const icon = row.querySelector('.fui-Checkbox__indicator i');
+  const root = row?.querySelector('.fui-Checkbox');
+  const icon = row?.querySelector('.fui-Checkbox__indicator i');
+  if (!root || !icon) {
+    return;
+  }
+  classesObj.ROOT = root.className;
   classesObj.CHECKMARK = icon.className;
   classesObj.ICON_TEXT = icon.textContent;
 };
@@ -82,6 +86,10 @@ export const findCheckboxClasses = async () => {
   const uncheckedCheckbox = document.querySelector(`${rowSelector} [role="checkbox"][aria-checked="false"]`);
   findClasses(uncheckedCheckbox, UNCHECKED_CHECKBOX_CLASSES);
   checkedCheckbox.click();
+  // without outlook's classes this would strip fui-Checkbox from the bundle checkboxes
+  if (!UNCHECKED_CHECKBOX_CLASSES.ROOT) {
+    return;
+  }
   document.querySelectorAll(`.${CLASSES.BUNDLE_WRAPPER_CLASS} .fui-Checkbox`).forEach(el => {
     el.className = UNCHECKED_CHECKBOX_CLASSES.ROOT;
     const icon = el.querySelector('.fui-Checkbox__indicator i');

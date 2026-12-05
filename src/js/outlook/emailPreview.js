@@ -16,6 +16,8 @@ import { findReplacementRow, getOutlookSelectedRow, rowOrder, selectRow } from '
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
 const SELECTION_HOLD_MS = 600;
+// a click can come before the reading pane first appears; give up after this so a missing pane can't hang the click
+const PREVIEW_PANE_CLICK_TIMEOUT_MS = 5000;
 // the placeholder's height transition, defined once in email-preview.scss
 const previewResizeMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inbox-reborn-preview-resize')) || 0;
 // outlook's dark message mode swaps an email's own backgrounds for a mid grey (inline !important, original kept in
@@ -80,17 +82,23 @@ export default {
   currentEmail: null,
   async hidePreview() {
     this.showPreview = false;
-    const previewPane = await this.getPreviewPane();
-    this.hidePreviewPane(previewPane);
+    const previewPane = this.getPreviewPane();
+    if (previewPane) {
+      this.hidePreviewPane(previewPane);
+    }
   },
+  // the list pass reads the pane as it is (off or renamed: skip, the next pass looks again); clicks wait for it
   getPreviewPane() {
-    return observeForElement(document, PREVIEW_PANE);
+    return document.querySelector(PREVIEW_PANE);
   },
   async emailClicked(clickedEmail) {
     if (clickedEmail.getAttribute('data-preview-enabled') !== 'true') {
       return;
     }
-    const previewPane = await this.getPreviewPane();
+    const previewPane = await observeForElement(document, PREVIEW_PANE, PREVIEW_PANE_CLICK_TIMEOUT_MS);
+    if (!previewPane) {
+      return;
+    }
     const clickedEmailContainer = clickedEmail?.querySelector('[data-convid]');
     const clickedCurrentEmail = clickedEmail && this.currentEmail && this.currentEmail === clickedEmailContainer;
     if (clickedCurrentEmail) {
@@ -364,7 +372,10 @@ export default {
     }
   },
   async checkPreview() {
-    const previewPane = await this.getPreviewPane();
+    const previewPane = this.getPreviewPane();
+    if (!previewPane) {
+      return;
+    }
     const composeContainer = previewPane.querySelector(PREVIEW_COMPOSE);
     const previewPlaceholder = document.querySelector('.preview-placeholder');
     if (composeContainer) {
