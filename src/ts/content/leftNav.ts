@@ -27,7 +27,9 @@ export default {
   ],
   init() {
     const observer = new MutationObserver(() => {
-      if (!this.findMenuItem(INBOX_ROW) || !this.findMenuItem(SNOOZED_ROW)) {
+      // Gmail hasn't drawn the rows yet; the observer fires again. Snoozed isn't awaited: it can sit
+      // folded under More, and insertArchiveItem runs again from observeLabelNav once it shows up.
+      if (!this.findMenuItem(INBOX_ROW)) {
         return;
       }
       observer.disconnect();
@@ -43,13 +45,14 @@ export default {
     });
     observer.observe(document.body, { subtree: true, childList: true });
   },
-  // Gmail rebuilds the menu now and then, so this runs again from observeLabelNav and skips if the copy is there
+  // Gmail rebuilds the menu now and then, so this runs again from observeLabelNav and skips if the copy is there.
+  // Copies Snoozed, or Inbox while Snoozed is folded under More, so Archive always shows next to Inbox.
   insertArchiveItem() {
-    const snoozed = this.findMenuItem(SNOOZED_ROW);
-    if (!snoozed || document.querySelector(`.${ARCHIVE_ITEM_CLASS}`)) {
+    const template = this.findMenuItem(SNOOZED_ROW) ?? this.findMenuItem(INBOX_ROW);
+    if (!template || document.querySelector(`.${ARCHIVE_ITEM_CLASS}`)) {
       return;
     }
-    const item = snoozed.cloneNode(true) as HTMLElement;
+    const item = template.cloneNode(true) as HTMLElement;
     item.querySelectorAll('*').forEach(el => GMAIL_WIRING_ATTRIBUTES.forEach(attr => el.removeAttribute(attr)));
     item.querySelectorAll('.bsU, .nL').forEach(el => el.remove()); // unread count, label options
     item.querySelectorAll('.TN').forEach(el => {
@@ -68,15 +71,24 @@ export default {
       window.location.hash = ARCHIVE_HASH;
     });
     // appended rather than placed after Snoozed, so Gmail's own rows keep their positions
-    snoozed.parentNode?.appendChild(item);
+    template.parentNode?.appendChild(item);
     this.highlightArchiveItem();
   },
+  // #archive isn't a Gmail route, so Gmail leaves its last row highlighted: take that highlight off while
+  // Archive is active and give it back on leaving, so Gmail's own bookkeeping still matches what it draws
+  gmailHighlightedRows: [] as Element[],
   highlightArchiveItem() {
     const row = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
     if (window.location.hash.split('/')[0] === ARCHIVE_HASH) {
       addClass(row, 'nZ');
+      document.querySelectorAll(`.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`).forEach(gmailRow => {
+        this.gmailHighlightedRows.push(gmailRow);
+        removeClass(gmailRow, 'nZ');
+      });
     } else {
       removeClass(row, 'nZ');
+      this.gmailHighlightedRows.forEach(gmailRow => addClass(gmailRow, 'nZ'));
+      this.gmailHighlightedRows = [];
     }
   },
   observeLabelNav() {
