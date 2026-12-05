@@ -11,7 +11,11 @@ const INBOX_ROW = '.aHS-bnt';
 const SNOOZED_ROW = '.aHS-bu1';
 const ARCHIVE_ITEM_CLASS = 'archive-menu-item';
 const ARCHIVE_HASH = '#archive';
+const GMAIL_HIGHLIGHTED_ROW = `.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`;
 const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+
+// '#inbox/abc?compose=new' -> '#inbox', the same page parsing navigation.handleHashChange does
+const routeOf = (hash: string) => hash.split('/')[0].split('?')[0];
 
 export default {
   menuItems: [
@@ -76,27 +80,23 @@ export default {
     this.highlightArchiveItem();
   },
   // #archive isn't a Gmail route, so Gmail leaves its last row highlighted: take that highlight off while
-  // Archive is active and give it back on leaving to the same row. Leaving to another row, Gmail highlights that
-  // one itself, so the saved highlight is only given back when no Gmail row has one once the route has settled
-  gmailHighlightedRows: [] as Element[],
+  // Archive is active and give it back only when leaving to that row's own route. Anywhere else (another row,
+  // a search, settings) the saved highlight is dropped: Gmail highlights the new row itself, or none at all
+  gmailHighlightedRows: [] as { row: Element; route: string }[],
   highlightArchiveItem() {
-    const row = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
-    if (window.location.hash.split('/')[0] === ARCHIVE_HASH) {
-      addClass(row, 'nZ');
-      document.querySelectorAll(`.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`).forEach(gmailRow => {
-        this.gmailHighlightedRows.push(gmailRow);
-        removeClass(gmailRow, 'nZ');
+    const archiveRow = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
+    const route = routeOf(window.location.hash);
+    if (route === ARCHIVE_HASH) {
+      addClass(archiveRow, 'nZ');
+      document.querySelectorAll(GMAIL_HIGHLIGHTED_ROW).forEach(row => {
+        const link = row.querySelector('a');
+        this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
+        removeClass(row, 'nZ');
       });
     } else {
-      removeClass(row, 'nZ');
-      const savedRows = this.gmailHighlightedRows;
+      removeClass(archiveRow, 'nZ');
+      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => addClass(row, 'nZ'));
       this.gmailHighlightedRows = [];
-      requestAnimationFrame(() => {
-        const backOnArchive = window.location.hash.split('/')[0] === ARCHIVE_HASH;
-        if (!backOnArchive && !document.querySelector(`.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`)) {
-          savedRows.forEach(gmailRow => addClass(gmailRow, 'nZ'));
-        }
-      });
     }
   },
   observeLabelNav() {
