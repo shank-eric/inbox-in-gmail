@@ -73,8 +73,38 @@
           }
         }
 
-        &.main-menu .aim .TO .TN {
-          height: 50px;
+        // Inbox, Snoozed and Archive on top, the rest in Gmail's order. Done with CSS order
+        // rather than by moving rows: Gmail loses its click handlers on rows that move.
+        &:has(> .aim .aHS-bnt) {
+          display: flex;
+          flex-direction: column;
+
+          > * {
+            order: 100;
+          }
+
+          > .aim:has(.aHS-bnt),
+          > .aim:has(.aHS-bu1),
+          > .archive-menu-item {
+            .TO .TN {
+              height: 50px;
+            }
+          }
+
+          > .aim:has(.aHS-bnt) {
+            order: 0;
+          }
+
+          > .aim:has(.aHS-bu1) {
+            order: 1;
+          }
+
+          > .archive-menu-item {
+            order: 2;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgb(221, 221, 221);
+          }
         }
       }
     }

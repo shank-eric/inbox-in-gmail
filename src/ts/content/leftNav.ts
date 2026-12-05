@@ -4,11 +4,19 @@ import { GMAIL_SELECTORS } from './constants.js';
 
 const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 
+// Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
+// and Gmail redraws rows that move. Our order comes from CSS (left-nav.scss), and Archive is a copy
+// of the Snoozed row that only sets the hash.
+const INBOX_ROW = '.aHS-bnt';
+const SNOOZED_ROW = '.aHS-bu1';
+const ARCHIVE_ITEM_CLASS = 'archive-menu-item';
+const ARCHIVE_HASH = '#archive';
+const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+
 export default {
-  loadedMenu: false,
   menuItems: [
-    { label: 'inbox', selector: '.aHS-bnt' },
-    { label: 'snoozed', selector: '.aHS-bu1' },
+    { label: 'inbox', selector: INBOX_ROW },
+    { label: 'snoozed', selector: SNOOZED_ROW },
     { label: 'archive', selector: '.aHS-aHO' },
     { label: 'drafts', selector: '.aHS-bnq' },
     { label: 'sent', selector: '.aHS-bnu' },
@@ -16,71 +24,65 @@ export default {
     { label: 'trash', selector: '.aHS-bnx' },
     { label: 'starred', selector: '.aHS-bnw' },
     { label: 'important', selector: '.aHS-bns' },
-  ] as { label: string; selector: string; node?: HTMLElement | null }[],
+  ],
   init() {
     const observer = new MutationObserver(() => {
-      const parent = document.querySelector('.wT .byl');
-      const refer = document.querySelector('.wT .byl > .TK');
-      const moreMenu = document.querySelector<HTMLElement>('.J-Ke.n4.ah9');
-
-      const menuItemsLoaded = this.menuItems.every(item => {
-        item.node = this.findMenuItem(item.selector);
-        return !!item.node;
-      });
-
-      if (parent && refer && this.loadedMenu && menuItemsLoaded) {
-        // Gmail will execute its script to add element to the first child, so
-        // add one placeholder for it and do the rest in the next child.
-        const placeholder = document.createElement('div');
-        addClass(placeholder, 'TK');
-        addClass(placeholder, 'google-menu-placeholder');
-        placeholder.style.cssText = 'padding: 0; border: 0;';
-        parent.insertBefore(placeholder, refer);
-
-        // menuItemsLoaded above found a node for every item
-        const inboxEl = this.menuItems.find(item => item.label === 'inbox')!.node!;
-        const snoozed = this.menuItems.find(item => item.label === 'snoozed')!.node!;
-        const archive = this.menuItems.find(item => item.label === 'archive')!.node!;
-
-        // gmail's own click handler no longer fires once snoozed is moved into our menu
-        snoozed.addEventListener('click', () => window.location.assign('#snoozed'));
-
-        (archive.firstChild as Element).removeAttribute('id'); // removing the ID disconnects gmail event
-        archive.addEventListener('click', () => window.location.assign('#archive')); // Manually add on-click event to done elment
-        archive.querySelector('a')!.innerText = 'Archive'; // default text is All Mail
-        const archiveItem = archive.querySelector('div');
-        if (window.location.hash === '#archive') {
-          addClass(archiveItem, 'nZ');
-        }
-
-        const newNode = document.createElement('div');
-        addClass(newNode, 'TK');
-        addClass(newNode, 'main-menu');
-        newNode.appendChild(inboxEl);
-        newNode.appendChild(snoozed);
-        newNode.appendChild(archive);
-        parent.insertBefore(newNode, refer);
-
-        const chatContainer = document.querySelector('div[aria-label="Hangouts"][role="complementary"]');
-        const leftHandChat = chatContainer && queryParentSelector(chatContainer, '.aeN');
-        addClass(document.body, leftHandChat ? 'left-hand-chat' : 'right-hand-chat');
-        moreMenu!.click();
-        this.setupClickEventForNodes();
-        this.observeLabelNav();
-        this.checkShownCategories();
-        observer.disconnect();
+      if (!this.findMenuItem(INBOX_ROW) || !this.findMenuItem(SNOOZED_ROW)) {
+        return;
       }
+      observer.disconnect();
+      this.insertArchiveItem();
+      window.addEventListener('hashchange', () => this.highlightArchiveItem());
 
-      if (!this.loadedMenu && moreMenu) {
-        moreMenu.click(); // archive menu item is hiding in the more menu
-        this.loadedMenu = true;
-      }
+      const chatContainer = document.querySelector('div[aria-label="Hangouts"][role="complementary"]');
+      const leftHandChat = chatContainer && queryParentSelector(chatContainer, '.aeN');
+      addClass(document.body, leftHandChat ? 'left-hand-chat' : 'right-hand-chat');
+      this.setupClickEventForNodes();
+      this.observeLabelNav();
+      this.checkShownCategories();
     });
     observer.observe(document.body, { subtree: true, childList: true });
+  },
+  // Gmail rebuilds the menu now and then, so this runs again from observeLabelNav and skips if the copy is there
+  insertArchiveItem() {
+    const snoozed = this.findMenuItem(SNOOZED_ROW);
+    if (!snoozed || document.querySelector(`.${ARCHIVE_ITEM_CLASS}`)) {
+      return;
+    }
+    const item = snoozed.cloneNode(true) as HTMLElement;
+    item.querySelectorAll('*').forEach(el => GMAIL_WIRING_ATTRIBUTES.forEach(attr => el.removeAttribute(attr)));
+    item.querySelectorAll('.bsU, .nL').forEach(el => el.remove()); // unread count, label options
+    item.querySelectorAll('.TN').forEach(el => {
+      [...el.classList].filter(cls => cls.startsWith('aHS-')).forEach(cls => el.classList.remove(cls));
+    });
+    addClass(item, ARCHIVE_ITEM_CLASS);
+    const link = item.querySelector('a');
+    if (link) {
+      link.href = ARCHIVE_HASH;
+      link.textContent = 'Archive';
+      link.removeAttribute('aria-label');
+    }
+    item.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      window.location.hash = ARCHIVE_HASH;
+    });
+    // appended rather than placed after Snoozed, so Gmail's own rows keep their positions
+    snoozed.parentNode?.appendChild(item);
+    this.highlightArchiveItem();
+  },
+  highlightArchiveItem() {
+    const row = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
+    if (window.location.hash.split('/')[0] === ARCHIVE_HASH) {
+      addClass(row, 'nZ');
+    } else {
+      removeClass(row, 'nZ');
+    }
   },
   observeLabelNav() {
     this.applyLabelColors();
     const observer = new MutationObserver(() => {
+      this.insertArchiveItem();
       this.applyLabelColors();
       this.setupClickEventForNodes();
     });
@@ -140,10 +142,9 @@ export default {
       }
     }
   },
-  activateMenuItem(event: Event) {
+  // Gmail highlights its own rows; highlightArchiveItem handles the copy
+  activateMenuItem() {
     inbox.restoreBundle();
-    document.querySelectorAll('.nZ').forEach(el => removeClass(el, 'nZ'));
-    addClass((event.currentTarget as Element).parentNode as Element, 'nZ');
   },
   findMenuItem(itemSelector: string) {
     return queryParentSelector(document.querySelector(itemSelector), '.aim');
