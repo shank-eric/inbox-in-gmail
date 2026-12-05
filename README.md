@@ -1,28 +1,26 @@
-# Inbox Reborn theme for Gmail™
-#### *Formerly known as Inbox in Gmail*
+# Inbox for Gmail & Outlook
+#### *A fork of Inbox Reborn (formerly Inbox in Gmail)*
 
-Web extension which modifies Gmail™ to bring back the features and uncluttered design you knew and loved from Google's discontinued Inbox
+Web extension which modifies Gmail™ and Outlook on the web to bring back the features and uncluttered design you knew and loved from Google's discontinued Inbox
 
-![inbox screenshot](https://github.com/team-inbox/inbox-reborn/blob/master/screenshots/inbox%20v0.4.8-3.png?raw=true)
+![inbox screenshot](screenshots/inbox%20v0.4.8-3.png)
 
 ## Installing
 
-### Chrome & Microsoft Edge 
+### This fork (load unpacked)
 
-The extension is now back in the Google Chrome Store! It can be add through the following link
+This fork is not published to any extension store. To install it:
+1. Clone this repo and build the stylesheets (see [Development](#development)): `yarn install && yarn build`
+2. Chrome or Edge: open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, click "Load unpacked" and pick the `src/` folder
+3. Firefox: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on..." and pick `src/manifest.json` (temporary add-ons are removed when Firefox restarts)
 
-https://chrome.google.com/webstore/detail/inbox-reborn-theme-for-gm/bkphmihkdbdgedlaflnkhnmnmibffomf
+After pulling changes, run `yarn build` again and click reload on the extension.
 
+### The original extension
 
-### Firefox
-
-[Firefox Add-ons: Inbox in Gmail](https://addons.mozilla.org/firefox/addon/inbox-in-gmail)
-
-Install Inbox Reborn as an **unsigned Firefox addon** (sometimes the version on the Firefox add-ons site is out of date):
-1. Download [this repo's source code here](https://github.com/team-inbox/inbox-reborn/archive/master.zip), and unzip it where you like
-2. Create a new zip file of the main folder's content, so that there is no containing 'inbox-reborn-master' folder
-3. Make sure the Firefox setting `xpinstall.signatures.required` is set to `false` - this is done in `about:config`
-4. On the Firefox addons page, use the "Install Add-on From File..." on the gear menu to install the addon from the zip file you just created
+These store listings are for the original Inbox Reborn extension by its original authors. They do not ship this fork's changes (including Outlook support):
+- Chrome Web Store: [Inbox Reborn theme for Gmail™](https://chrome.google.com/webstore/detail/inbox-reborn-theme-for-gm/bkphmihkdbdgedlaflnkhnmnmibffomf)
+- Firefox Add-ons: [Inbox in Gmail](https://addons.mozilla.org/firefox/addon/inbox-in-gmail)
 
 
 ## Features
@@ -37,7 +35,7 @@ Install Inbox Reborn as an **unsigned Firefox addon** (sometimes the version on 
 
 ## Extension Options
 
-![options popup screenshot](https://github.com/team-inbox/inbox-reborn/blob/master/screenshots/options%20v0.4.8-2.png?raw=true)
+![options popup screenshot](screenshots/options%20v0.4.8-2.png)
 
 Click the extension's icon at the top right of your browser to adjust the behavior of some features:
 
@@ -85,13 +83,25 @@ If you'd like a specific label not to be bundled, create a label called 'Unbundl
 ## Known Issues
 
 - This extension works best in English, because it relies on specific date formats.
-- This currently only supports Gmail™'s default theme. If you enable the Dark theme, you will experience white/invisible text and icons.
+- The extension has no dark theme of its own. With Gmail™'s Dark theme some text and icons may be hard to read; for a dark look, the [Dark Reader](https://darkreader.org/) extension is recommended.
 
 
 ## Privacy
 
-- This extension does not make any external network requests.
+- The only network requests it makes go to Google, as you, from your open Gmail™ tab: a contact lookup for sender profile photos (the same lookup Gmail itself uses). Nothing is sent anywhere else.
 - This extension does not use any analytics platforms.
 - The code is open source, ready for you to audit.
 
-In other words, you are not being tracked, and your data is not leaving the page to be processed or stored anywhere else. This extension just sits as a layer on top of Gmail™, modifying the style and behavior of the page.
+In other words, you are not being tracked, and your data is not sent to any third party. This extension just sits as a layer on top of Gmail™ and Outlook, modifying the style and behavior of the page.
+
+
+## Development
+
+Requires Node 20+ and Yarn 4 (run `corepack enable` once; the `packageManager` field in `package.json` pins the version).
+
+- `yarn install` installs the dev tools (Sass, ESLint).
+- `yarn build` compiles `src/scss` into `src/css`, which the extension loads. `src/css` is not committed, so build before loading the extension.
+- `yarn watch` (or `yarn start`) rebuilds the CSS on every change.
+- `yarn js:lint` lints `src/js` (`yarn js:lint:fix` to auto-fix).
+
+Load the `src/` folder as an unpacked extension (see [Installing](#installing)) and reload it after changes.

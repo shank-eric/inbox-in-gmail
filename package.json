@@ -1,15 +1,16 @@
 {
-  "name": "inbox-reborn",
-  "version": "0.5.9.3",
-  "packageManager": "yarn@3.6.0",
+  "name": "inbox-in-gmail",
+  "version": "0.6.0",
+  "private": true,
+  "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "type": "module",
   "engines": {
-    "node": ">=16.13.1"
+    "node": ">=20"
   },
   "scripts": {
     "build": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css --no-source-map",
-    "js:lint": "$(npm bin)/eslint './src/**/*.js'",
-    "js:lint:fix": "$(npm bin)/eslint './src/**/*.js' --fix",
+    "js:lint": "eslint './src/**/*.js'",
+    "js:lint:fix": "eslint './src/**/*.js' --fix",
     "start": "yarn watch",
     "watch": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css -w --source-map"
   },

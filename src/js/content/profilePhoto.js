@@ -29,6 +29,8 @@ const appendQueryParams = (url, queryParams) => {
 };
 
 const cachedProfiles = [];
+const RETRY_BACKOFF_MS = 10 * 60 * 1000;
+let retryAfter = 0;
 
 const profilePhoto = {
   getCachedProfile(senderAddress) {
@@ -64,7 +66,10 @@ const profilePhoto = {
   },
   async getMatches(senderAddressList) {
     const pageCookies = document.cookie.split('; ').map(x => ({ name: x.split('=')[0], value: x.split('=')[1] }));
-    const SAPISID = pageCookies.find(x => x.name === 'SAPISID').value;
+    const SAPISID = pageCookies.find(x => x.name === 'SAPISID')?.value;
+    if (!SAPISID) {
+      return null;
+    }
     const timestamp = Math.round(new Date().getTime() / 1000);
     const origin = 'https://mail.google.com';
     const tokenHash = await sha1(`${timestamp} ${SAPISID} ${origin}`);
@@ -98,6 +103,9 @@ const profilePhoto = {
 
     const lookupProfileUrl = this.buildProfileLookupUrl(senderAddressList);
     const response = await fetch(lookupProfileUrl, fetchParams);
+    if (!response.ok) {
+      return null;
+    }
     return response.json();
   },
   async fetchProfilePhotos(senderAddressList) {
@@ -105,18 +113,38 @@ const profilePhoto = {
       senderAddressList = [senderAddressList];
     }
     senderAddressList = senderAddressList.filter(address => !cachedProfiles.some(cached => cached.senderAddress === address));
-    if (senderAddressList.length === 0) {
+    if (senderAddressList.length === 0 || Date.now() < retryAfter) {
       return;
     }
     senderAddressList.forEach(senderAddress => cachedProfiles.push({ senderAddress, photoURL: null }));
 
-    const responseJSON = await this.getMatches(senderAddressList);
+    let responseJSON = null;
+    try {
+      responseJSON = await this.getMatches(senderAddressList);
+    } catch (e) {
+      responseJSON = null;
+    }
+
+    if (!responseJSON) {
+      // Forget this batch so a later pass can retry, and back off so a dead endpoint isn't hit on every inbox change
+      senderAddressList.forEach(senderAddress => {
+        const index = cachedProfiles.findIndex(cached => cached.senderAddress === senderAddress);
+        if (index !== -1) {
+          cachedProfiles.splice(index, 1);
+        }
+      });
+      retryAfter = Date.now() + RETRY_BACKOFF_MS;
+      return;
+    }
 
     // Parse result to get an array of { senderAddress, photoURL } pairs
-    if (responseJSON.matches) {
+    if (Array.isArray(responseJSON.matches)) {
       responseJSON.matches.forEach(match => {
         const cachedProfile = this.getCachedProfile(match.lookupId);
-        cachedProfile.photoURL = responseJSON.people[match.personId[0]].photo[0].url;
+        const url = responseJSON.people?.[match.personId?.[0]]?.photo?.[0]?.url;
+        if (cachedProfile && url) {
+          cachedProfile.photoURL = url;
+        }
       });
     }
   }

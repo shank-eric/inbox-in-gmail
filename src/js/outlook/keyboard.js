@@ -69,10 +69,6 @@ export default {
       const composeContainer = await observeForElement(document, '.preview-compose');
       addClass(composeContainer, 'reminder-compose');
       const reminderDraft = await observeForElement(composeContainer, PREVIEW_COMPOSE);
-      // const sensitivityMenuButton = await observeForElement(document, '.eU3xR button:nth-child(1)');
-      // sensitivityMenuButton.click();
-      // const internalOption = await observeForElement(document, '[role="menu"] [role="menuitemcheckbox"]:nth-child(3)');
-      // internalOption.click();
       const subjectLine = await observeForElement(document, COMPOSE_SUBJECT_LINE);
       setTimeout(async () => {
         const toAddressContainer = await observeForElement(document, COMPOSE_TO_ADDRESS_CONTAINER);
@@ -113,7 +109,7 @@ export default {
     }
     const convId = rowToSelect ? rowToSelect.querySelector('[data-convid]')?.getAttribute('data-convid') : null;
     if (!convId) {
-      console.log('No convId found for rowToSelect', rowToSelect);
+      console.debug('No convId found for rowToSelect', rowToSelect);
       return;
     }
 
