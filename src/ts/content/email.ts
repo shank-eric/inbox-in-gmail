@@ -170,17 +170,25 @@ export default class Email {
         hasClass(starContainer, 'T-KT-Jp') ||
         hasClass(starContainer, 'N6cuDc');
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
+      const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
+      const currentIds = shouldBundle ? labels.map(label => encodeBundleId(label.title)) : [];
 
-      if (labels.length && !isStarred && !isUnbundled) {
+      // drop data-<id> for labels gmail removed, so bundle selectors don't match this row
+      (this.emailEl.getAttribute('data-bundles') || '').split('||').forEach(id => {
+        if (id && !currentIds.includes(id)) this.emailEl.removeAttribute(`data-${id}`);
+      });
+
+      if (shouldBundle) {
         if (this.emailEl.getAttribute('data-inbox') !== 'show-bundled') {
           this.emailEl.setAttribute('data-inbox', 'bundled');
         }
         labels.forEach(label => {
           this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, 'true');
         });
-        this.emailEl.setAttribute('data-bundles', labels.map(label => encodeBundleId(label.title)).join('||'));
+        this.emailEl.setAttribute('data-bundles', currentIds.join('||'));
       } else {
         this.emailEl.setAttribute('data-inbox', 'email');
+        this.emailEl.removeAttribute('data-bundles');
         if (isUnbundled) {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
