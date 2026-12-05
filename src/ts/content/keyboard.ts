@@ -1,6 +1,7 @@
 import { hasClass, isTypable } from '../shared/utils.js';
 import { isInBundle, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
+import { isActiveInstance } from './instance.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 
 const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -20,6 +21,9 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    if (!isActiveInstance()) {
+      return; // a newer copy of the content script handles keys, or Enter would toggle the preview twice
+    }
     const currentRow = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
     const currentBundle = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}.${BUNDLE_WRAPPER_CLASS}`);
     const mainContainer = document.querySelector('.AO');

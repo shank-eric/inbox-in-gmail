@@ -3,6 +3,9 @@ import navigation from './navigation.js';
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
+import { claimInstance } from './instance.js';
+
+claimInstance();
 
 async function checkForDarkMode() {
   const backgroundEl = await observeForElement(document, '.wl');

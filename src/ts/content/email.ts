@@ -163,7 +163,8 @@ export default class Email {
     // only process bundles on the inbox page
     if (isInInbox() && !isInBundle()) {
       const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
-      const isStarred = hasClass(starContainer, 'T-KT-Jp');
+      // gmail's 2026 markup marks starred rows with N6cuDc instead of T-KT-Jp
+      const isStarred = hasClass(starContainer, 'T-KT-Jp') || hasClass(starContainer, 'N6cuDc');
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
 
       if (labels.length && !isStarred && !isUnbundled) {

@@ -8,6 +8,7 @@ import { GMAIL_SELECTORS } from './constants.js';
 
 const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
+const HEADER_LOGO_LINKS = 'a[title="Gmail"]:not([aria-label]), header[role="banner"] a[aria-label="Gmail"]';
 
 export default {
   async init() {
@@ -23,7 +24,8 @@ export default {
     window.addEventListener('hashchange', this.handleHashChange);
   },
   async updateHeader() {
-    await observeForElement(document, 'a[title="Gmail"]:not([aria-label])');
+    // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
+    await observeForElement(document, HEADER_LOGO_LINKS);
     const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
     if (gSuiteLogo) {
       addClass(document.body, 'g-suite');
@@ -61,7 +63,7 @@ export default {
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll<HTMLAnchorElement>('a[title="Gmail"]');
+    const titleNodes = document.querySelectorAll<HTMLAnchorElement>('a[title="Gmail"], header[role="banner"] a[aria-label="Gmail"]');
     if (titleNodes) {
       titleNodes.forEach(titleNode => {
         titleNode.href = hash;
