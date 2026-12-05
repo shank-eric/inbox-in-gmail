@@ -31,12 +31,14 @@ const cleanupGmail = () => {
   // .main-menu (leftNav.ts:56) holds gmail's own inbox/snoozed/archive items, so it stays. So does
   // .google-menu-placeholder (leftNav.ts:36-43): gmail writes into the first .TK, which would otherwise be .main-menu
   removeAll('.bundle-wrapper, .time-row, .avatar, .bundle-placeholder, .preview-placeholder, .add-reminder');
+  // only the outer inbox pane: the observer also tags gmail's split-view reading pane inside it
+  // data-pane="inbox" (inbox.ts:33-35), which we never hide, so its display stays gmail's
   if (isInbox()) {
-    // hidden while away from the inbox (inbox.ts:42,238); gmail shows the other pages itself
-    clearStyles('[data-pane="inbox"]', ['display']);
+    // hidden while away from the inbox (inbox.ts:42,241); gmail shows the other pages itself
+    clearStyles('.bGI[data-pane="inbox"]', ['display']);
   } else if (isBundle()) {
-    // gmail hides the inbox pane on a search page; moveBundleElement showed it under the bundle (inbox.ts:188)
-    document.querySelectorAll<HTMLElement>('[data-pane="inbox"]').forEach(pane => (pane.style.display = 'none'));
+    // gmail hides the inbox pane on a search page; moveBundleElement showed it under the bundle (inbox.ts:190)
+    document.querySelectorAll<HTMLElement>('.bGI[data-pane="inbox"]').forEach(pane => (pane.style.display = 'none'));
   }
   clearStyles('[data-pane="bundle"]', ['position', 'top', 'margin-top']);
   clearStyles('.Nu.S3.aZ6', ['position', 'top', 'padding-top']);
