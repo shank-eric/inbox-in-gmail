@@ -113,24 +113,60 @@ const findNeighbourInBundle = (row, searchNext) => {
   return searchNext ? rows.find(r => rowOrder(r) > order) : rows.filter(r => rowOrder(r) < order).pop();
 };
 
-// the neighbour that takes a removed (archived, deleted) row's place within its bundle
-export const findReplacementRow = removedRow => findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false);
+// the row on screen below a loose email (above it at the end of the list): an email or a bundle row.
+// `skip` is left out: a bundle row that goes away with the removed email
+const findVisibleNeighbour = (row, skip) => {
+  const rows = visibleRows().filter(r => r !== skip);
+  const index = rows.indexOf(row);
+  if (index >= 0) {
+    return rows[index + 1] || rows[index - 1];
+  }
+  const order = rowOrder(row);
+  return rows.find(r => rowOrder(r) > order) || rows.filter(r => rowOrder(r) < order).pop();
+};
+
+// a bundled email's bundle row when no other email is left in that bundle (it is removed with the email,
+// e.g. an expanded bundle of one with "bundle single emails" on)
+const emptiedBundleWrapper = removedRow => {
+  const wrapper = bundleWrapperFor(removedRow);
+  if (!wrapper) {
+    return null;
+  }
+  const bundleId = wrapper.getAttribute('data-inbox');
+  const othersLeft = allRows().some(r => r !== removedRow && isEmailRow(r) && (r.getAttribute('data-bundles') || '').split('||')[0] === bundleId);
+  return othersLeft ? null : wrapper;
+};
+
+// the row that takes a removed (archived, deleted) row's place: the neighbour within its bundle for a
+// bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick,
+// never the bundle row that empties with it
+export const findReplacementRow = removedRow =>
+  (removedRow.hasAttribute('data-bundles') && (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
+  findVisibleNeighbour(removedRow, removedRow.hasAttribute('data-bundles') ? emptiedBundleWrapper(removedRow) : null);
 
 // true while selectRow dispatches its click, so the row's click handler can leave the preview alone
 let programmaticSelection = false;
 export const isProgrammaticSelection = () => programmaticSelection;
 
+// bumped by the user's own j/k or click, so a pending selectRow tick can't pull the selection back
+let selectGeneration = 0;
+export const cancelPendingSelect = () => {
+  selectGeneration += 1;
+};
+
 // select a row through outlook (click) without toggling the preview, and mark it as ours.
 // outlook auto-selects its own next item shortly after a removal, so apply now and once more
 // after that has settled; `acceptCurrent` can approve outlook's pick and skip the override
 export const selectRow = (row, acceptCurrent = () => false) => {
+  const generation = selectGeneration;
   [0, 400].forEach(delay =>
     setTimeout(() => {
       const outerContainer = row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
-      if (!outerContainer || !outerContainer.isConnected || acceptCurrent()) {
+      if (generation !== selectGeneration || !outerContainer || !outerContainer.isConnected || acceptCurrent()) {
         return;
       }
-      if (outerContainer.getAttribute('aria-selected') !== 'true') {
+      // a bundle row is only highlighted, as j does: clicking it would expand the bundle
+      if (!isBundleWrapper(row) && outerContainer.getAttribute('aria-selected') !== 'true') {
         programmaticSelection = true;
         try {
           outerContainer.click();

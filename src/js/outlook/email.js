@@ -2,7 +2,7 @@ import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_CLASSES, OUTLOOK_SELECTORS } from './constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
-import { isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
+import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import { encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS } = CLASSES;
@@ -211,7 +211,9 @@ export default class Email {
     if (isProgrammaticSelection()) {
       return;
     }
+    cancelPendingSelect();
     const conversationEmail = queryParentSelector(event.target, EMAIL_ROW);
+    emailPreview.noteUserSelection(conversationEmail || this.emailEl);
     if (conversationEmail) {
       emailPreview.emailClicked(conversationEmail);
     } else {

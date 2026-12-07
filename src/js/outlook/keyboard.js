@@ -1,7 +1,7 @@
 import { addClass, isTypable, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { bundleWrapperFor, findNextVisibleRow, isBundleWrapper, setSelectedRow, visibleRows } from './outlookUtils.js';
+import { bundleWrapperFor, cancelPendingSelect, findNextVisibleRow, isBundleWrapper, setSelectedRow, visibleRows } from './outlookUtils.js';
 
 const {
   COMPOSE_NEW_MAIL_BUTTON,
@@ -101,6 +101,9 @@ export default {
     if (!rowToSelect) {
       return;
     }
+    // the user's move wins over a pending post-archive re-select
+    cancelPendingSelect();
+    emailPreview.noteUserSelection(rowToSelect);
     if (isBundleWrapper(rowToSelect)) {
       // highlight the bundle row without toggling it; enter expands or collapses
       emailPreview.hidePreview();

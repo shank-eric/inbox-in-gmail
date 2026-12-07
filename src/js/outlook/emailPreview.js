@@ -11,7 +11,7 @@ import {
 } from '../shared/utils.js';
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { findReplacementRow, getOutlookSelectedRow, rowOrder, selectRow } from './outlookUtils.js';
+import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, selectRow } from './outlookUtils.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -335,14 +335,27 @@ export default {
   noteExpectedSelection() {
     this.expectedSelectionUntil = Date.now() + 1000;
   },
-  // no click behind it and it leaves the bundle (or hits a hidden row): outlook's post-archive pick
+  // the user's own j/k or click; only a change to the row they moved to is theirs, so outlook's
+  // post-archive pick right after a j stays outlook's
+  noteUserSelection(row) {
+    this.userSelectedAt = Date.now();
+    this.userSelectedConvId = row?.querySelector('[data-convid]')?.getAttribute('data-convid');
+  },
+  // no click behind it and it leaves the bundle (or hits a hidden row), or from a loose email lands anywhere but
+  // the next row on screen: outlook's post-archive pick
   isUnexpectedSelection(selectedEmail) {
     if (!this.currentEmail || !this.currentEmailRow || Date.now() < this.expectedSelectionUntil) {
       return false;
     }
     const newRow = selectedEmail.closest(EMAIL_ROW);
-    const sameBundle = newRow.getAttribute('data-bundles') === this.currentEmailRow.getAttribute('data-bundles');
-    return !sameBundle || newRow.getAttribute('data-inbox') === 'bundled';
+    if (this.currentEmailRow.hasAttribute('data-bundles')) {
+      const sameBundle = newRow.getAttribute('data-bundles') === this.currentEmailRow.getAttribute('data-bundles');
+      return !sameBundle || newRow.getAttribute('data-inbox') === 'bundled';
+    }
+    // the current conversation re-rendered (a new selected container for the same email) is not a move
+    const convId = selectedEmail.getAttribute('data-convid');
+    const sameConversation = newRow === this.currentEmailRow || convId === this.currentEmail.getAttribute('data-convid');
+    return !sameConversation && newRow !== findReplacementRow(this.currentEmailRow);
   },
   // after an archive, outlook selects its own next item, sometimes before the row leaves the dom
   handleRemovedEmail(previewPane) {
@@ -352,23 +365,35 @@ export default {
       removedRow = this.currentEmailRow;
       this.currentEmail = null;
       this.hidePreviewPane(previewPane, { instant: true, keepRow: findReplacementRow(removedRow) });
-    } else if (this.lastEmail && !doesElementByIdExist(this.lastEmail) && Date.now() - this.lastEmailChangedAt < 2000) {
-      // the selection moved off this row just before it was removed
+    } else if (
+      this.lastEmail &&
+      !this.lastEmailChangeByUser &&
+      !doesElementByIdExist(this.lastEmail) &&
+      Date.now() - this.lastEmailChangedAt < 2000
+    ) {
+      // outlook moved the selection off this row just before it was removed (a move the user made stays)
       removedRow = this.lastEmailRow;
     }
     if (!removedRow) {
       return;
     }
     this.lastEmail = null;
-    // stay on the neighbour in the same bundle unless outlook already picked one
+    // a bundled email stays on its neighbour in the bundle unless outlook already picked one there;
+    // a loose email, or a bundle's last email, always moves to the next row on screen, whatever outlook picked.
+    // nothing left on screen: the preview was already closed above and nothing is selected
     const replacement = findReplacementRow(removedRow);
     if (replacement) {
       const bundles = removedRow.getAttribute('data-bundles');
+      const inBundle = !!bundles && replacement.getAttribute('data-bundles') === bundles;
       const stayedInBundle = () => {
         const picked = getOutlookSelectedRow();
         return !!picked && picked.getAttribute('data-bundles') === bundles && picked.getAttribute('data-inbox') !== 'bundled';
       };
-      selectRow(replacement, stayedInBundle);
+      // a bundle row is only highlighted: close the preview as j does, so outlook's pick behind it never opens
+      if (isBundleWrapper(replacement)) {
+        this.hidePreview();
+      }
+      selectRow(replacement, inBundle ? stayedInBundle : undefined);
     }
   },
   async checkPreview() {
@@ -429,6 +454,8 @@ export default {
         this.lastEmail = this.currentEmail;
         this.lastEmailRow = this.currentEmailRow;
         this.lastEmailChangedAt = Date.now();
+        this.lastEmailChangeByUser =
+          Date.now() - (this.userSelectedAt || 0) < 1000 && selectedEmail.getAttribute('data-convid') === this.userSelectedConvId;
         this.currentEmail = selectedEmail;
         this.currentEmailRow = selectedEmail.closest(EMAIL_ROW);
         this.movePreviewPane(previewPane);
