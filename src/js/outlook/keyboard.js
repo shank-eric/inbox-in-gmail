@@ -1,7 +1,15 @@
 import { addClass, isTypable, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { bundleWrapperFor, cancelPendingSelect, findNextVisibleRow, isBundleWrapper, setSelectedRow, visibleRows } from './outlookUtils.js';
+import {
+  bundleWrapperFor,
+  cancelPendingSelect,
+  findNextVisibleRow,
+  getMyEmailAddress,
+  isBundleWrapper,
+  setSelectedRow,
+  visibleRows,
+} from './outlookUtils.js';
 
 const {
   COMPOSE_NEW_MAIL_BUTTON,
@@ -64,23 +72,45 @@ export default {
     KeyC: ({ removeReminderClass }) => removeReminderClass(),
     KeyT: async ({ event }) => {
       event.preventDefault();
-      const composeButton = await document.querySelector(COMPOSE_NEW_MAIL_BUTTON);
+      // while a draft is open outlook swaps the home ribbon (and its new mail button) for the message ribbon
+      const composeButton = document.querySelector(COMPOSE_NEW_MAIL_BUTTON);
+      const myEmail = getMyEmailAddress();
+      if (!composeButton || !myEmail) {
+        return;
+      }
       composeButton.click();
-      const composeContainer = await observeForElement(document, '.preview-compose');
-      addClass(composeContainer, 'reminder-compose');
-      const reminderDraft = await observeForElement(composeContainer, PREVIEW_COMPOSE);
-      const subjectLine = await observeForElement(document, COMPOSE_SUBJECT_LINE);
+      // each step waits up to 5s; compose never opening leaves nothing to undo, a missing draft or subject drops the layout class
+      const composeContainer = await observeForElement(document, '.preview-compose', 5000);
+      if (composeContainer) {
+        addClass(composeContainer, 'reminder-compose');
+      }
+      const reminderDraft = composeContainer && (await observeForElement(composeContainer, PREVIEW_COMPOSE, 5000));
+      const subjectLine = reminderDraft && (await observeForElement(document, COMPOSE_SUBJECT_LINE, 5000));
+      if (!subjectLine) {
+        if (composeContainer) {
+          removeClass(composeContainer, 'reminder-compose');
+        }
+        return;
+      }
       setTimeout(async () => {
-        const toAddressContainer = await observeForElement(document, COMPOSE_TO_ADDRESS_CONTAINER);
-        addClass(toAddressContainer, 'to-address');
-        const toAddress = await observeForElement(toAddressContainer, '[contenteditable="true"]');
+        // draft was discarded or popped out before the to field rendered, or it never became editable: leave the draft as it is
+        const toAddressContainer = await observeForElement(document, COMPOSE_TO_ADDRESS_CONTAINER, 5000);
+        if (toAddressContainer) {
+          addClass(toAddressContainer, 'to-address');
+        }
+        const toAddress = toAddressContainer && (await observeForElement(toAddressContainer, '[contenteditable="true"]', 5000));
+        if (!toAddress) {
+          return;
+        }
         // type through outlook's editor so it tracks the recipient; once outlook suggests the contact, enter picks it as a pill
         toAddress.focus();
-        document.execCommand('insertText', false, 'eric@everfi.com');
-        await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION);
-        const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
-        toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
-        toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
+        document.execCommand('insertText', false, myEmail);
+        // no suggestion (unknown address): leave the typed text and still move on to the subject
+        if (await observeForElement(document, COMPOSE_RECIPIENT_SUGGESTION, 5000)) {
+          const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+          toAddress.dispatchEvent(new KeyboardEvent('keydown', enter));
+          toAddress.dispatchEvent(new KeyboardEvent('keyup', enter));
+        }
         setTimeout(() => {
           subjectLine.focus();
           subjectLine.value = '';
