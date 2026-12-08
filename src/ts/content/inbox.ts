@@ -1,7 +1,7 @@
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged } from '../shared/utils.js';
+import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged, setStyleIfChanged } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
@@ -174,11 +174,11 @@ export default {
           openInbox();
           return;
         }
-        // every write below is guarded: the kept bundleObserver watches bundlePane's attributes, so a
+        // every write below is guarded (setAttributeIfChanged / setStyleIfChanged): the kept bundleObserver watches bundlePane's attributes, so a
         // same-value write would re-run adjustBundleHeight on each pass
         setAttributeIfChanged(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
-        if (inboxPane.style.display !== '') inboxPane.style.display = '';
+        setStyleIfChanged(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
@@ -186,7 +186,7 @@ export default {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
-          if (bundlePane.style.position !== 'absolute') bundlePane.style.position = 'absolute';
+          setStyleIfChanged(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it
           if (bundleRow.nextSibling !== bundlePlaceholder) {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
@@ -196,14 +196,14 @@ export default {
           const top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
           // style setters treat null as ''
           bundleRow.style.position = '';
-          if (bundlePane.style.top !== top) bundlePane.style.top = top;
+          setStyleIfChanged(bundlePane, 'top', top);
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
             const marginTop = `${bundleRow.clientHeight}px`;
-            if (bundlePane.style.marginTop !== marginTop) bundlePane.style.marginTop = marginTop;
+            setStyleIfChanged(bundlePane, 'marginTop', marginTop);
             const height = `${bundlePane.offsetHeight}px`;
-            if (placeholder.style.height !== height) placeholder.style.height = height;
+            setStyleIfChanged(placeholder, 'height', height);
           };
           const observed = this.bundleObserved;
           if (!this.bundleObserver || !observed || observed.pane !== bundlePane || observed.row !== bundleRow

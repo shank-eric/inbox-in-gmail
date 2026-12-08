@@ -137,6 +137,13 @@ export const setAttributeIfChanged = (el: Element, name: string, value: string) 
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 };
 
+type StyleProp = { [K in keyof CSSStyleDeclaration]: CSSStyleDeclaration[K] extends string ? K : never }[keyof CSSStyleDeclaration];
+
+// same for inline styles: skips the write when the value is unchanged
+export const setStyleIfChanged = (el: HTMLElement, prop: StyleProp, value: string) => {
+  if (el.style[prop] !== value) el.style[prop] = value;
+};
+
 export const hasClass = (element: Element | null | undefined, className: string) => element && element.classList && element.classList.contains(className);
 
 export const addClass = (element: Element | null | undefined, className: string | string[]) => {
