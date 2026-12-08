@@ -288,9 +288,10 @@ export default {
     } else if (bottom > visibleBottom) {
       delta = bottom - visibleBottom;
     }
-    // never scroll the conversation's subject header (the top of the pane) under the pinned rows
+    // never scroll the conversation's subject header (the top of the pane) under the pinned rows just to show the
+    // pane's end; a real message row (the first unread, which outlook focuses) is scrolled to even on a long thread
     const headerRoom = previewPane.getBoundingClientRect().top - visibleTop;
-    if (delta > 0 && headerRoom < delta) {
+    if (target === previewPane && delta > 0 && headerRoom < delta) {
       delta = Math.max(0, headerRoom);
     }
     if (Math.abs(delta) > 1) {
