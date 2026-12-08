@@ -3,6 +3,10 @@
 // injected (best effort) and ask for a tab reload.
 
 import { restorePanes } from './panes.js';
+import { restoreCompose } from '../content/composeMove.js';
+import { GMAIL_SELECTORS } from '../content/constants.js';
+
+const { EMAIL_LABEL_TEXTS, LABEL_HIDDEN, LABEL_TITLE } = GMAIL_SELECTORS;
 
 const RELOAD_BAR_ID = 'inbox-reload-bar';
 
@@ -17,6 +21,24 @@ const removeAll = (selector: string) => document.querySelectorAll(selector).forE
 const clearStyles = (selector: string, props: string[]) =>
   document.querySelectorAll<HTMLElement>(selector).forEach(el => props.forEach(prop => el.style.removeProperty(prop)));
 const removeClasses = (selector: string, classNames: string[]) => document.querySelectorAll(selector).forEach(el => el.classList.remove(...classNames));
+
+// label chips on Unbundled rows: we hid the others and rewrote the Unbundled one's text, and marked both
+const restoreLabels = (hiddenSelector: string, titleSelector: string, textSelector: string) => {
+  document.querySelectorAll<HTMLElement>(hiddenSelector).forEach(label => {
+    label.hidden = false;
+    label.removeAttribute('data-label-hidden');
+  });
+  document.querySelectorAll<HTMLElement>(titleSelector).forEach(label => {
+    const labelText = label.querySelector<HTMLElement>(textSelector);
+    const title = label.getAttribute('data-label-title');
+    // only while the text still shows our rewrite (the host may have reused the chip for another label)
+    if (labelText && title !== null && labelText.innerText === label.getAttribute('data-label-display')) {
+      labelText.innerText = title;
+    }
+    label.removeAttribute('data-label-title');
+    label.removeAttribute('data-label-display');
+  });
+};
 
 const cleanupGmail = () => {
   // our calendar node holds gmail's own RSVP action (calendar.ts:40); hand it back before removing ours
@@ -34,7 +56,10 @@ const cleanupGmail = () => {
   removeClasses('.Nu.S3.aZ6', ['show-preview']);
   clearStyles('.aCi img', ['display']);
   clearStyles('.zA .y2', ['display', 'color']);
-  document.querySelectorAll<HTMLElement>('.zA .ar[hidden]').forEach(label => (label.hidden = false));
+  // label chips on Unbundled rows (content/email.ts): we hid the others and rewrote the Unbundled one's text
+  restoreLabels(LABEL_HIDDEN, LABEL_TITLE, EMAIL_LABEL_TEXTS);
+  // the compose container we moved into gmail's main layout row (navigation.ts)
+  restoreCompose();
   removeClasses('body', ['dark-mode', 'bundle-page']);
 };
 
@@ -45,20 +70,7 @@ const cleanupOutlook = () => {
   // outlook's own date headers: we only hid them (inbox.ts:134-137)
   clearStyles('[id^="groupHeader"]', ['display', 'pointer-events']);
   // category pills on Unbundled rows (email.ts:139-151): we hid the others and rewrote the Unbundled one's text
-  document.querySelectorAll<HTMLElement>('[data-label-hidden]').forEach(label => {
-    label.hidden = false;
-    label.removeAttribute('data-label-hidden');
-  });
-  document.querySelectorAll<HTMLElement>('[data-label-title]').forEach(label => {
-    const labelText = label.querySelector<HTMLElement>('span');
-    const title = label.getAttribute('data-label-title');
-    // only while the span still shows our rewrite (outlook may have reused the chip for another label)
-    if (labelText && title !== null && labelText.innerText === label.getAttribute('data-label-display')) {
-      labelText.innerText = title;
-    }
-    label.removeAttribute('data-label-title');
-    label.removeAttribute('data-label-display');
-  });
+  restoreLabels('[data-label-hidden]', '[data-label-title]', 'span');
   // row containers: flex order (email.ts:22,138, bundle.ts) and the pinned row's top (emailPreview.ts:195-200)
   document.querySelectorAll<HTMLElement>('[data-inbox]').forEach(row => row.parentElement?.style.removeProperty('order'));
   clearStyles('.sticky-email, .sticky-bundle-email', ['top']);

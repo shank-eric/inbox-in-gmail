@@ -5,9 +5,10 @@ import inbox from './inbox.js';
 import { reloadOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
+import { moveCompose } from './composeMove.js';
 import { isStopped } from '../shared/lifecycle.js';
 
-const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const { COMPOSE_CONTAINER, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
 
 export default {
@@ -82,9 +83,9 @@ export default {
       // collapse it to get our compose button
       menuButton.click();
     }
-    const composeContainer = await observeForElement(document, '.aic');
-    const mainContainer = document.querySelector('.bkL')!;
-    mainContainer.appendChild(composeContainer);
+    const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
+    const mainContainer = document.querySelector(MAIN_CONTAINER)!;
+    moveCompose(composeContainer, mainContainer);
     const addReminder = document.createElement('div');
     addReminder.className = 'add-reminder';
     addReminder.addEventListener('click', openReminder);
