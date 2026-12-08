@@ -1,7 +1,7 @@
-import { addClass, encodeBundleId, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, encodeBundleId, observeForCondition, removeClass, runObserver } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
-import { isInInbox, isSearchResults } from './outlookUtils.js';
+import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
 import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 
@@ -26,15 +26,20 @@ const {
 export default {
   // which of compose, the selection menu and a conversation the reading pane shows: what checkPreview acts on
   paneState: '',
+  // the list container the pass watches, and its observer, so a replaced list can be picked up again
+  container: null as Element | null,
+  observer: null as MutationObserver | null,
+  reattaching: false,
   async observeEmails() {
     findCheckboxClasses();
-    const outerContainer = document.querySelector(EMAIL_CONTAINER);
+    this.container = document.querySelector(EMAIL_CONTAINER);
     const options = { subtree: true, childList: true, attributes: true };
-    runObserver(
-      outerContainer,
+    this.observer = runObserver(
+      this.container,
       options,
       async (records: MutationRecord[]) => {
-        if (!this.needsPass(records)) {
+        // the list can mutate while it unmounts on the way to calendar or people
+        if (!isMailRoute() || !this.needsPass(records)) {
           return;
         }
         reloadOptions();
@@ -48,7 +53,8 @@ export default {
         }
         this.processEmails();
       },
-      true
+      true,
+      this.observer
     );
   },
   // the observed container holds the reading pane too; a batch only inside the pane (a long thread renders in ~200)
@@ -66,6 +72,18 @@ export default {
     // a click waits for the conversation before asking for the preview; the pass after that shows it
     const previewPending = emailPreview.showPreview && !emailPreview.previewShowing;
     return listChanged || paneChanged || previewPending;
+  },
+  // on each route change within mail: if outlook replaced the list (back from calendar, another folder), watch the new one
+  async reattach() {
+    // no container yet: startup is still waiting for the list and will attach to it
+    if (!this.container || this.reattaching) {
+      return;
+    }
+    this.reattaching = true;
+    // the route commits before outlook renders it, so wait until the watched list is gone and a new one is in
+    await observeForCondition(document, () => !this.container?.isConnected && document.querySelector(EMAIL_CONTAINER));
+    this.reattaching = false;
+    this.observeEmails();
   },
   processEmails() {
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;

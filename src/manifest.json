@@ -34,10 +34,10 @@
     },
     {
       "matches": [
-        "https://outlook.office.com/mail/*",
-        "https://outlook.office365.com/mail/*",
-        "https://outlook.cloud.microsoft/mail/*",
-        "https://outlook.office.com.mcas.ms/mail/*"
+        "https://outlook.office.com/*",
+        "https://outlook.office365.com/*",
+        "https://outlook.cloud.microsoft/*",
+        "https://outlook.office.com.mcas.ms/*"
       ],
       "css": [
         "css/outlook.css"
