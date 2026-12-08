@@ -95,7 +95,7 @@ export const simulateClick = (element: Element) => {
 };
 
 // the classic compose button, then the newer one
-const COMPOSE_BUTTONS = ['.T-I.T-I-KE.L3', '.Yh.akV', '[gh="cm"]'];
+const COMPOSE_BUTTONS = [GMAIL_SELECTORS.COMPOSE_BUTTON_CLASSIC, GMAIL_SELECTORS.COMPOSE_BUTTON_NEW, GMAIL_SELECTORS.COMPOSE_BUTTON_ATTR];
 
 export const openReminder = async () => {
   const myEmail = getMyEmailAddress();
@@ -126,7 +126,8 @@ export const openReminder = async () => {
       }
 
       if (myEmail) {
-        const to = composeContainer.querySelector<HTMLTextAreaElement>('textarea[name=to]') || composeContainer.querySelector<HTMLInputElement>('[name=to] input');
+        const to =
+          composeContainer.querySelector<HTMLTextAreaElement>('textarea[name=to]') || composeContainer.querySelector<HTMLInputElement>('[name=to] input');
         if (to) {
           to.value = myEmail;
         } else {

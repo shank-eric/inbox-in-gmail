@@ -6,10 +6,9 @@ import { reloadOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
 
-const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const { HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
-const HEADER_LOGO_LINKS = 'a[title="Gmail"]:not([aria-label]), header[role="banner"] a[aria-label="Gmail"]';
 
 export default {
   async init() {
@@ -26,7 +25,7 @@ export default {
   },
   async updateHeader() {
     // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
-    await observeForElement(document, HEADER_LOGO_LINKS);
+    await observeForElement(document, HEADER_LOGO_LINKS_UNLABELLED);
     const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
     if (gSuiteLogo) {
       addClass(document.body, 'g-suite');
@@ -64,7 +63,7 @@ export default {
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll<HTMLAnchorElement>('a[title="Gmail"], header[role="banner"] a[aria-label="Gmail"]');
+    const titleNodes = document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO_LINKS);
     if (titleNodes) {
       titleNodes.forEach(titleNode => {
         titleNode.href = hash;
