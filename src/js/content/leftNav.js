@@ -116,7 +116,10 @@ export default {
       const navContainer = document.querySelector('[role=navigation]');
       const menuButton = await observeForElement(document, LEFT_MENU_BUTTON);
       const navExpanded = !hasClass(navContainer, 'bhZ');
-      const categoriesExpanded = categories.length > 1;
+      // A collapsed "Categories" header is a lone row with no link. Current Gmail lists each
+      // shown category (Purchases, Social, ...) as its own link row, and clicking one navigates.
+      const collapsedHeader = categories.length === 1 && !categories[0].querySelector('a[href]');
+      const categoriesExpanded = !collapsedHeader;
       if (!categoriesExpanded) {
         if (!navExpanded) {
           menuButton.click(); // expand the nav
