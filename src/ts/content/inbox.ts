@@ -7,6 +7,7 @@ import { getOptions, reloadOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
+import { isActiveInstance } from './instance.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -19,31 +20,43 @@ export default {
     const mainContainer = await observeForElement(document, '.AO');
     const observer = new MutationObserver(async () => {
       observer.disconnect();
-      if (isInInbox()) {
-        let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
-        if (!inbox) {
-          inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
-          if (inbox) {
-            inbox.setAttribute('data-pane', 'inbox');
-            const previewPane = inbox.querySelector(PREVIEW_PANE);
-            if (previewPane) {
-              previewPane.setAttribute('data-pane', 'inbox');
-            }
-          }
-        }
-      } else if (!isInBundle()) {
-        const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
-        if (inbox) {
-          inbox.style.display = 'none';
-        }
+      if (!isActiveInstance()) {
+        return; // a newer copy of the content script owns the page now
       }
-      await reloadOptions();
-      this.moveBundleElement();
-      emailPreview.checkPreview();
-      this.processEmails();
-      observer.observe(mainContainer, { subtree: true, childList: true });
+      try {
+        await this.processPage();
+      } catch (error) {
+        console.error('Inbox for Gmail: list pass failed', error);
+      } finally {
+        // re-arm even after an error, or list processing stops until reload
+        observer.observe(mainContainer, { subtree: true, childList: true });
+      }
     });
     observer.observe(mainContainer, { subtree: true, childList: true });
+  },
+  async processPage() {
+    if (isInInbox()) {
+      let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
+      if (!inbox) {
+        inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
+        if (inbox) {
+          inbox.setAttribute('data-pane', 'inbox');
+          const previewPane = inbox.querySelector(PREVIEW_PANE);
+          if (previewPane) {
+            previewPane.setAttribute('data-pane', 'inbox');
+          }
+        }
+      }
+    } else if (!isInBundle()) {
+      const inbox = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
+      if (inbox) {
+        inbox.style.display = 'none';
+      }
+    }
+    await reloadOptions();
+    this.moveBundleElement();
+    emailPreview.checkPreview();
+    this.processEmails();
   },
   processEmails() {
     const isInInboxFlag = isInInbox();
@@ -63,10 +76,19 @@ export default {
     const labelStats: Record<string, BundleStats> = {};
     const participantEmails = new Set<string | null>();
     let prevDate: Date | undefined;
+    let prevList: HTMLElement | null = null;
 
     // Start from last email on page and head towards first
     for (let i = emailElements.length - 1; i >= 0; i--) {
       const emailElement = emailElements[i];
+      if (!emailElement.isConnected) {
+        continue; // gmail removed the row during this pass
+      }
+      // gmail keeps other views' lists in the DOM, so only compare dates within one list
+      if (emailElement.parentElement !== prevList) {
+        prevList = emailElement.parentElement;
+        prevDate = undefined;
+      }
       const email = new Email(emailElement, prevDate);
       prevDate = email.dateInfo.date;
 
@@ -84,7 +106,7 @@ export default {
 
       // Collect senders, message count and unread stats for each label
       if (emailLabels.length && email.isBundled()) {
-        const firstParticipant = email.isReminder() ? 'Reminder' : email.getParticipants()[0].name;
+        const firstParticipant = email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null);
         emailLabels.forEach(label => {
           const encodedId = encodeBundleId(label);
           if (!labelStats[encodedId]) {
@@ -194,7 +216,8 @@ export default {
             this.bundleObserver.disconnect();
           }
           this.bundleObserver = new MutationObserver(adjustBundleHeight);
-          this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true });
+          // childList too, so the placeholder grows with the bundle's rows
+          this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true, childList: true });
           adjustBundleHeight();
         }
       }

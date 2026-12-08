@@ -6,8 +6,9 @@ import { reloadOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
 
-const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const { HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
+const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 export default {
   async init() {
@@ -23,7 +24,8 @@ export default {
     window.addEventListener('hashchange', this.handleHashChange);
   },
   async updateHeader() {
-    await observeForElement(document, 'a[title="Gmail"]:not([aria-label])');
+    // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
+    await observeForElement(document, HEADER_LOGO_LINKS_UNLABELLED);
     const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
     if (gSuiteLogo) {
       addClass(document.body, 'g-suite');
@@ -61,7 +63,7 @@ export default {
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll<HTMLAnchorElement>('a[title="Gmail"]');
+    const titleNodes = document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO_LINKS);
     if (titleNodes) {
       titleNodes.forEach(titleNode => {
         titleNode.href = hash;
@@ -69,10 +71,14 @@ export default {
     }
   },
   async updateFloatingButtons() {
-    const menuButton = await observeForElement(document, LEFT_MENU_BUTTON);
+    const menuButton = await observeForElement(document, LEFT_MENU_BUTTON, MENU_BUTTON_TIMEOUT_MS);
     const navContainer = document.querySelector('[role=navigation]');
     const navExpanded = !hasClass(navContainer, 'bhZ');
-    if (navExpanded) {
+    if (navExpanded && !menuButton) {
+      console.warn('inbox: main menu button not found, so the floating compose button was not added');
+      return;
+    }
+    if (navExpanded && menuButton) {
       // nav is expanded, which uses a different compose button
       // collapse it to get our compose button
       menuButton.click();
@@ -84,7 +90,7 @@ export default {
     addReminder.className = 'add-reminder';
     addReminder.addEventListener('click', openReminder);
     composeContainer.querySelector('.z0')!.appendChild(addReminder);
-    if (navExpanded) {
+    if (navExpanded && menuButton) {
       // nav was originally expanded, re-open it
       menuButton.click();
     }

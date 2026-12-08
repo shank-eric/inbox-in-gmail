@@ -89,11 +89,23 @@ export const getMyEmailAddress = () => {
   return foundEmail;
 };
 
+// Gmail's buttons and checkboxes act on mousedown and mouseup, not only click
+export const simulateClick = (element: Element) => {
+  ['mousedown', 'mouseup', 'click'].forEach(type => element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window })));
+};
+
+// the classic compose button, then the newer one
+const COMPOSE_BUTTONS = [GMAIL_SELECTORS.COMPOSE_BUTTON_CLASSIC, GMAIL_SELECTORS.COMPOSE_BUTTON_NEW, GMAIL_SELECTORS.COMPOSE_BUTTON_ATTR];
+
 export const openReminder = async () => {
   const myEmail = getMyEmailAddress();
 
-  const composeButton = document.querySelector<HTMLElement>('.T-I.T-I-KE.L3')!;
-  composeButton.click();
+  const composeButton = COMPOSE_BUTTONS.map(selector => document.querySelector(selector)).find(Boolean);
+  if (!composeButton) {
+    console.warn('Inbox for Gmail: compose button not found');
+    return;
+  }
+  simulateClick(composeButton);
 
   const composeContainer = await observeForElement(document, '.AD');
   addClass(composeContainer, 'compose-reminder');
@@ -114,8 +126,13 @@ export const openReminder = async () => {
       }
 
       if (myEmail) {
-        const to = (composeContainer.querySelector<HTMLTextAreaElement>('textarea[name=to]') || composeContainer.querySelector<HTMLInputElement>('[name=to] input'))!;
-        to.value = myEmail;
+        const to =
+          composeContainer.querySelector<HTMLTextAreaElement>('textarea[name=to]') || composeContainer.querySelector<HTMLInputElement>('[name=to] input');
+        if (to) {
+          to.value = myEmail;
+        } else {
+          addClass(composeContainer, 'show-to-address');
+        }
       } else {
         addClass(composeContainer, 'show-to-address');
       }
