@@ -132,6 +132,11 @@ export const buildSelectors = <K extends string>(classObject: Record<K, string>)
 // a detached element may have been re-mounted under the same id
 export const doesElementByIdExist = (el: Element | null | undefined) => !!el && !!document.getElementById(el.getAttribute('id') ?? '');
 
+// skips the write when the value is unchanged, so attribute observers don't fire on a no-op
+export const setAttributeIfChanged = (el: Element, name: string, value: string) => {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+};
+
 export const hasClass = (element: Element | null | undefined, className: string) => element && element.classList && element.classList.contains(className);
 
 export const addClass = (element: Element | null | undefined, className: string | string[]) => {

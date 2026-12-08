@@ -1,7 +1,7 @@
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, encodeBundleId, observeForElement } from '../shared/utils.js';
+import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
@@ -176,7 +176,7 @@ export default {
         }
         // every write below is guarded: the kept bundleObserver watches bundlePane's attributes, so a
         // same-value write would re-run adjustBundleHeight on each pass
-        if (bundlePane.getAttribute('data-pane') !== 'bundle') bundlePane.setAttribute('data-pane', 'bundle');
+        setAttributeIfChanged(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
         if (inboxPane.style.display !== '') inboxPane.style.display = '';
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
