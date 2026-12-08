@@ -1,4 +1,4 @@
-import { addClass, isTypable, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, isInMailList, observeForCondition, observeForElement, removeClass, shouldHandleKey } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import {
@@ -7,6 +7,7 @@ import {
   findNextVisibleRow,
   getMyEmailAddress,
   isBundleWrapper,
+  isMailRoute,
   setSelectedRow,
   visibleRows,
 } from './outlookUtils.js';
@@ -19,8 +20,37 @@ const {
   LIST_SCROLL_CONTAINER,
   EMAIL_ROW,
   PREVIEW_COMPOSE,
+  PREVIEW_PANE,
   EMAIL_ROW_OUTER_CONTAINER,
 } = OUTLOOK_SELECTORS;
+
+const ARROW_KEYS = ['ArrowUp', 'ArrowDown'];
+const NAV_KEYS = [...ARROW_KEYS, 'KeyJ', 'KeyK'];
+
+// a draft (new mail or inline reply) keeps every key, its toolbar, To/Cc and dropdown buttons included
+const DRAFT_AREA = `${PREVIEW_COMPOSE}, [contenteditable="true"]`;
+
+// arrows are ours only on the page or the list: the open message scrolls with them, and the ribbon, command bar
+// and other buttons move focus with them. j/k mean nothing to those, so they move rows from anywhere but a draft
+const isNavTarget = (target: EventTarget | null, keyCode: string) => {
+  if (target === document.body || target === document.documentElement) {
+    return true;
+  }
+  if (!(target instanceof Element) || target.closest(DRAFT_AREA)) {
+    return false;
+  }
+  if (!ARROW_KEYS.includes(keyCode)) {
+    return true;
+  }
+  // the reading pane sits inside LIST_SCROLL_CONTAINER, so it has to be ruled out first
+  if (target.closest(PREVIEW_PANE)) {
+    return false;
+  }
+  return !!target.closest(LIST_SCROLL_CONTAINER) || !!target.closest(EMAIL_ROW) || isInMailList(target, EMAIL_ROW);
+};
+
+// the reminder class only ever sits on an existing reading pane (KeyT), so a new draft just clears it
+const removeReminderClass = () => document.querySelectorAll('.reminder-compose').forEach(el => removeClass(el, 'reminder-compose'));
 
 interface KeyParameters {
   currentRow: HTMLElement | null;
@@ -30,7 +60,6 @@ interface KeyParameters {
   mainContainer: Element | null;
   shiftKey: boolean;
   target: EventTarget | null;
-  removeReminderClass: () => Promise<void>;
 }
 
 export default {
@@ -38,10 +67,12 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    if (!shouldHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
+      return;
+    }
     const currentRow = document.querySelector<HTMLElement>(`${EMAIL_ROW}[data-selected="true"]`);
     const mainContainer = document.querySelector(LIST_SCROLL_CONTAINER);
     const parameters: KeyParameters = {
-      ...this,
       currentRow,
       currentTarget: event.currentTarget,
       event,
@@ -51,14 +82,16 @@ export default {
       target: event.target,
     };
 
-    const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (isTypable(event.target as Element)) {
-      return;
-    }
     if (this.handlers[event.code]) {
       this.handlers[event.code]!(parameters);
-    } else if (navKeys.includes(event.code)) {
-      // outlook's list would also step its selection, in its own order; only ours should move
+    } else if (NAV_KEYS.includes(event.code) && !event.shiftKey) {
+      // Shift+arrow is outlook's range select, so any shifted nav key stays outlook's
+      // no list on screen, or focus elsewhere: outlook keeps the key
+      if (!visibleRows().length || !isNavTarget(event.target, event.code)) {
+        return;
+      }
+      // outlook's list would also step its selection, in its own order; only ours should move.
+      // at the ends of the list navigate is a no-op, but the key stays swallowed so outlook does not step into hidden rows
       event.preventDefault();
       event.stopPropagation();
       this.navigate(parameters);
@@ -75,17 +108,20 @@ export default {
     },
     Escape: ({ currentRow }) => {
       if (emailPreview.previewShowing) {
-        emailPreview.emailClicked(currentRow!);
+        if (currentRow) {
+          emailPreview.emailClicked(currentRow);
+        }
       } else if (currentRow) {
         bundleWrapperFor(currentRow)?.click();
       }
     },
-    KeyC: ({ removeReminderClass }) => removeReminderClass(),
+    KeyC: removeReminderClass,
     KeyT: async ({ event }) => {
       event.preventDefault();
       // while a draft is open outlook swaps the home ribbon (and its new mail button) for the message ribbon
       const composeButton = document.querySelector<HTMLElement>(COMPOSE_NEW_MAIL_BUTTON);
       const myEmail = getMyEmailAddress();
+      // no new-mail button on this view (ribbon collapsed or not loaded), or no known address: nothing to open
       if (!composeButton || !myEmail) {
         return;
       }
@@ -151,26 +187,20 @@ export default {
       setSelectedRow(rowToSelect);
       return;
     }
-    const convId = rowToSelect ? rowToSelect.querySelector('[data-convid]')?.getAttribute('data-convid') : null;
+    const convId = rowToSelect.querySelector('[data-convid]')?.getAttribute('data-convid');
     if (!convId) {
       console.debug('No convId found for rowToSelect', rowToSelect);
       return;
     }
 
-    if (rowToSelect) {
-      setTimeout(async () => {
-        const rowToSelectOuterRow = await observeForElement(document, `[data-convid="${convId}"]`);
-        const outlookSelectedRow = document.querySelector<HTMLElement>(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`);
-        if (rowToSelectOuterRow !== outlookSelectedRow) {
-          rowToSelectOuterRow.click();
-          // if they match, first click would collapse the row, click again to re-expand
-          rowToSelectOuterRow.click();
-        }
-      });
-    }
-  },
-  async removeReminderClass() {
-    const composeWindow = await observeForElement(document, '.preview-compose');
-    removeClass(composeWindow, 'reminder-compose');
+    setTimeout(async () => {
+      const rowToSelectOuterRow = await observeForElement(document, `[data-convid="${convId}"]`);
+      const outlookSelectedRow = document.querySelector<HTMLElement>(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`);
+      if (rowToSelectOuterRow !== outlookSelectedRow) {
+        rowToSelectOuterRow.click();
+        // if they match, first click would collapse the row, click again to re-expand
+        rowToSelectOuterRow.click();
+      }
+    });
   },
 };

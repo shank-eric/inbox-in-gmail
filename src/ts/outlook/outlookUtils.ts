@@ -57,6 +57,8 @@ export const matchesMyEmail = (email: string | null | undefined) => {
 
 export const isSearchResults = () => !!document.querySelector('#searchBoxId-Mail [data-icon-name="ArrowLeftRegular"]');
 export const isInInbox = () => document.location.pathname === '/mail/' || document.location.pathname.match(/mail\/inbox/g);
+// calendar, people, to do and files live outside /mail in the same tab
+export const isMailRoute = () => document.location.pathname.startsWith('/mail');
 
 export const getOutlookSelectedRow = () =>
   document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`)?.closest<HTMLElement>(`.${EMAIL_ROW_CLASS}`);

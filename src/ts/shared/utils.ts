@@ -86,6 +86,73 @@ export const isTypable = (element: Element) => {
   return ['INPUT', 'TEXTAREA'].includes(element.tagName) || role === 'textbox' || contentEditable === 'true';
 };
 
+// gmail chords (g i, g t, * a): the key after a leader belongs to gmail, not to us
+const CHORD_WINDOW_MS = 1500;
+const CHORD_LEADERS = ['g', '*'];
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+let chordStartedAt = 0;
+// widgets that move focus with arrows themselves; the one holding mail rows is the list, which is ours
+const WIDGET_ROLES = [
+  'menu',
+  'menubar',
+  'menuitem',
+  'dialog',
+  'alertdialog',
+  'listbox',
+  'tree',
+  'grid',
+  'combobox',
+  'tablist',
+  'radiogroup',
+  'slider',
+  'spinbutton',
+]
+  .map(role => `[role="${role}"]`)
+  .concat('[aria-modal="true"]')
+  .join(',');
+
+// whether the target sits in a focus-moving widget, and whether that widget is the mail list (it holds the rows)
+const widgetAround = (target: Element, mailRowSelector: string) => {
+  const widget = target.closest?.(WIDGET_ROLES);
+  return { widget, isMailList: !!widget && (!!widget.querySelector(mailRowSelector) || !!widget.closest(mailRowSelector)) };
+};
+
+export const isInMailList = (target: Element, mailRowSelector: string) => widgetAround(target, mailRowSelector).isMailList;
+
+interface KeyGuardOptions {
+  isMailRoute: () => boolean;
+  mailRowSelector: string;
+}
+
+// whether a keydown is one of ours: no ctrl/meta/alt, not typed into a field, not the second key of a chord,
+// on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
+export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
+  const target = event.target as Element;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+    return false;
+  }
+  if (isTypable(target)) {
+    return false;
+  }
+  // a lone Shift (needed for *) must not reset the chord window
+  if (MODIFIER_KEYS.includes(event.key)) {
+    return false;
+  }
+  const inChord = Date.now() - chordStartedAt < CHORD_WINDOW_MS;
+  chordStartedAt = CHORD_LEADERS.includes(event.key) && !inChord ? Date.now() : 0;
+  if (inChord) {
+    return false;
+  }
+  if (!isMailRoute()) {
+    return false;
+  }
+  const { widget, isMailList } = widgetAround(target, mailRowSelector);
+  if (widget && !isMailList) {
+    return false;
+  }
+  return true;
+};
+
 export const pixelsToInt = (pixels: number | string) => (typeof pixels === 'number' ? pixels : parseInt(pixels.replace('px', '')));
 export const addPixels = (...pixels: (number | string)[]) => {
   const pixelInt = pixels.reduce<number>((pixelSum, pixel) => {
