@@ -1,9 +1,10 @@
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber } from '../shared/utils.js';
+import { createRgba, hasClass, replaceClass, observeForElement, observeForRemoval, randomNumber } from '../shared/utils.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
+import { el, replaceChildrenIfChanged } from '../shared/dom.js';
 import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -64,36 +65,34 @@ export default class Bundle {
       'rgba(0, 0, 0, 0) 100%',
     ];
 
-    const backgroundGradient = `background: linear-gradient(90deg, ${gradientColors.join(', ')});`;
+    const backgroundGradient = `linear-gradient(90deg, ${gradientColors.join(', ')})`;
 
-    const bundleWrapper = htmlToElements(`
-        <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${encodedId}" data-date-label="${dateLabel}" data-show-emails="false" style="">
-          <div class="PF xY"></div>
-          <div class="apU xY"></div>
-          <div class="WA xY ${importantMarkerClass}"></div>
-          <div class="qj aEe xY oZ-x3" style="background-color:${labelBGColor};"></div>
-          <div class="yX xY " role="gridcell" tabindex="-1">
-            <div id=":2f" class="yW label-link" style="color: ${textColor}; ${backgroundGradient};">
-              ${title}
-            </div>
-          </div>
-          <div class="xY a4W">
-            <div class="xS">
-              <div class="xT">
-                <span class="y2 bundle-senders"/>
-              </div>
-            </div>
-          </div>
-          <div class="xW xY">
-            <span title="${rawDate}">${dateDisplay}</span>
-          </div>
-          <div class="bq4 xY">
-            <ul class="bqY" role="toolbar">
-              <li class="bqX show-emails" data-tooltip="Show Inbox Emails"></li>
-            </ul>
-          </div>
-        </div>
-    `);
+    const labelLink = el('div', { class: 'yW label-link' }, title);
+    labelLink.style.color = textColor;
+    labelLink.style.background = backgroundGradient;
+    const labelColumn = el('div', { class: 'qj aEe xY oZ-x3' });
+    labelColumn.style.backgroundColor = labelBGColor;
+    const date = el('span', {}, dateDisplay);
+    if (rawDate) {
+      date.title = rawDate;
+    }
+
+    const bundleWrapper = el(
+      'div',
+      { class: `${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}`, 'data-inbox': encodedId, 'data-date-label': String(dateLabel), 'data-show-emails': 'false' },
+      el('div', { class: 'PF xY' }),
+      el('div', { class: 'apU xY' }),
+      el('div', { class: `WA xY ${importantMarkerClass}` }),
+      labelColumn,
+      el('div', { class: 'yX xY ', role: 'gridcell', tabindex: '-1' }, labelLink),
+      el('div', { class: 'xY a4W' }, el('div', { class: 'xS' }, el('div', { class: 'xT' }, el('span', { class: 'y2 bundle-senders' })))),
+      el('div', { class: 'xW xY' }, date),
+      el(
+        'div',
+        { class: 'bq4 xY' },
+        el('ul', { class: 'bqY', role: 'toolbar' }, el('li', { class: 'bqX show-emails', 'data-tooltip': 'Show Inbox Emails' }))
+      )
+    );
 
     bundleWrapper.onclick = e => this.handleBundleClick(e);
 
@@ -150,8 +149,10 @@ export default class Bundle {
   }
 
   addCount() {
-    const replacementHTML = `<span>${this.attrs.title}</span><span class="bundle-count">(${this.attrs.count})</span>`;
-    this.replaceHtml('.label-link', replacementHTML);
+    replaceChildrenIfChanged(this.element!.querySelector('.label-link'), [
+      el('span', {}, this.attrs.title),
+      el('span', { class: 'bundle-count' }, `(${this.attrs.count})`),
+    ]);
   }
 
   addSenders() {
@@ -165,8 +166,8 @@ export default class Bundle {
       return false;
     });
 
-    const replacementHTML = `${uniqueSenders.map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(', ')}`;
-    this.replaceHtml('.bundle-senders', replacementHTML);
+    const senderNodes = uniqueSenders.flatMap((sender, index) => [index > 0 && ', ', el('span', { class: sender.isUnread ? 'strong' : '' }, sender.name ?? '')]);
+    replaceChildrenIfChanged(this.element!.querySelector('.bundle-senders'), senderNodes);
   }
 
   checkUnread() {
@@ -174,13 +175,6 @@ export default class Bundle {
       replaceClass(this.element, UNREAD_EMAIL_ROW, 'yO');
     } else {
       replaceClass(this.element, 'yO', UNREAD_EMAIL_ROW);
-    }
-  }
-
-  replaceHtml(selector: string, html: string) {
-    const el = this.element!.querySelector(selector);
-    if (el && el.innerHTML !== html) {
-      el.innerHTML = html;
     }
   }
 }

@@ -1,5 +1,6 @@
 import { CLASSES } from '../shared/constants.js';
-import { htmlToElements, querySelectorText } from '../shared/utils.js';
+import { querySelectorText } from '../shared/utils.js';
+import { el } from '../shared/dom.js';
 
 export default {
   addEventAttachment(email: HTMLElement) {
@@ -16,18 +17,17 @@ export default {
       time = matches[2].trim();
     }
 
-    const calendarNode = htmlToElements(`
-      <div class="brd ${CLASSES.CALENDAR_ATTACHMENT_CLASS}">
-        <span class="bzB">Attachment</span>
-        <div class="brc" role="listitem" title="${title}">
-          <span class="calendar-image"></span>
-          <span class="brg">
-            <span class="event-title">${title}</span>
-            <span class="event-time">${time}</span>
-          </span>
-        </div>
-      </div>
-    `);
+    const calendarNode = el(
+      'div',
+      { class: `brd ${CLASSES.CALENDAR_ATTACHMENT_CLASS}` },
+      el('span', { class: 'bzB' }, 'Attachment'),
+      el(
+        'div',
+        { class: 'brc', role: 'listitem', title },
+        el('span', { class: 'calendar-image' }),
+        el('span', { class: 'brg' }, el('span', { class: 'event-title' }, title), el('span', { class: 'event-time' }, time))
+      )
+    );
 
     const emailSubjectWrapper = email.querySelectorAll('.a4W');
     if (emailSubjectWrapper) {

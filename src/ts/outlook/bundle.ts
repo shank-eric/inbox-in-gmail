@@ -4,6 +4,7 @@ import emailPreview from './emailPreview.js';
 import { addClass, htmlToElements, removeClass } from '../shared/utils.js';
 
 import { getOptions } from '../shared/options.js';
+import { el, replaceChildrenIfChanged } from '../shared/dom.js';
 import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';
 import type Email from './email.js';
 
@@ -117,12 +118,11 @@ export default class Bundle {
                       tabindex="-1" role="checkbox" aria-checked="false" aria-label="Select a conversation"
                     >
                       <span
-                        role="img" id="avatar-${encodedId}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${title}"
+                        role="img" id="avatar-${encodedId}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc"
                       >
                         <span id="avatar-${encodedId}__initials" class="fui-Avatar__initials rip04v ___456t1b0"
                         style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}"
-                        >
-                        ${abbrev}</span>
+                        ></span>
                       </span>
                       <span class="fui-Checkbox ${ROOT}" aria-hidden="true">
                         <input type="checkbox" tabindex="-1" id="checkbox-${encodedId}" class="fui-Checkbox__input ruo9svu In3UQ ___qlal8r0 f1vgc2s3"/>
@@ -137,9 +137,7 @@ export default class Bundle {
                   <div class="mn28d BevFE XG5Jd mXLG_" style="width: ${columnWidths[0].width}; max-width: ${columnWidths[0].width};">
                     <div class="${EMAIL_PARTICIPANT_CONTAINERS} gy2aJ Ejrkd">
                       <span class="label-link"
-                      style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}">
-                        ${title}
-                      </span>
+                      style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}"></span>
                     </div>
                   </div>
                   <div class="dTBo0 XW8cf XG5Jd Gts_D"
@@ -158,9 +156,7 @@ export default class Bundle {
                     <div class="lulAg">
                       <span
                         class="${EMAIL_DATE} qq2gS _rWRU Ejrkd cbNn0"
-                      >
-                        ${email.getDate()}
-                      </span>
+                      ></span>
                     </div>
                   </div>
                 </div>
@@ -173,6 +169,12 @@ export default class Bundle {
       </div>
     </div>
     `);
+
+    // mail and category text goes in as text, never as parsed HTML
+    bundleWrapper.querySelector('.fui-Avatar')!.setAttribute('aria-label', title);
+    bundleWrapper.querySelector('.fui-Avatar__initials')!.textContent = abbrev;
+    bundleWrapper.querySelector('.label-link')!.textContent = title;
+    bundleWrapper.querySelector(`.${EMAIL_DATE}`)!.textContent = email.getDate();
 
     bundleWrapper.onclick = e => this.handleBundleClick(e);
 
@@ -289,8 +291,11 @@ export default class Bundle {
   }
 
   addCount() {
-    const replacementHTML = `<span>${this.attrs.title}</span> <span class="bundle-count">(${this.attrs.count})</span>`;
-    this.replaceHtml('.label-link', replacementHTML);
+    replaceChildrenIfChanged(this.element!.querySelector('.label-link'), [
+      el('span', {}, this.attrs.title),
+      ' ',
+      el('span', { class: 'bundle-count' }, `(${this.attrs.count})`),
+    ]);
   }
 
   addSenders() {
@@ -304,8 +309,8 @@ export default class Bundle {
       return false;
     });
 
-    const replacementHTML = `${uniqueSenders.map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(',&nbsp;')}`;
-    this.replaceHtml('.bundle-senders', replacementHTML);
+    const senderNodes = uniqueSenders.flatMap((sender, index) => [index > 0 && ',\u00a0', el('span', { class: sender.isUnread ? 'strong' : '' }, sender.name ?? '')]);
+    replaceChildrenIfChanged(this.element!.querySelector('.bundle-senders'), senderNodes);
   }
 
   checkUnread() {
@@ -324,13 +329,6 @@ export default class Bundle {
       addClass(this.element!.parentElement, 'bundle-expanded');
     } else {
       removeClass(this.element!.parentElement, 'bundle-expanded');
-    }
-  }
-
-  replaceHtml(selector: string, html: string) {
-    const el = this.element!.querySelector(selector);
-    if (el && el.innerHTML !== html) {
-      el.innerHTML = html;
     }
   }
 }
