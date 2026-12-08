@@ -2,7 +2,7 @@ import { addClass, hasClass, observeForElement, removeClass } from '../shared/ut
 import { isInBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
-import { reloadOptions } from '../shared/options.js';
+import { reloadOptions, watchOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
 
@@ -13,6 +13,7 @@ const MENU_BUTTON_TIMEOUT_MS = 10000;
 export default {
   async init() {
     await reloadOptions();
+    watchOptions();
     this.updateFloatingButtons();
     this.updateHeader();
     // deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox

@@ -1,9 +1,9 @@
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, encodeBundleId, observeForElement } from '../shared/utils.js';
+import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged, setStyleIfChanged } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
-import { getOptions, reloadOptions } from '../shared/options.js';
+import { getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
@@ -20,15 +20,17 @@ let lastHash: string | null = null;
 
 export default {
   bundleObserver: null as MutationObserver | null,
+  // the elements the kept bundleObserver watches; a new pane, row or placeholder rebuilds it
+  bundleObserved: null as { pane: HTMLElement; row: HTMLElement; placeholder: HTMLElement } | null,
   async observeEmails() {
     const mainContainer = await observeForElement(document, '.AO');
-    const observer = new MutationObserver(async () => {
+    const observer = new MutationObserver(() => {
       observer.disconnect();
       if (!isActiveInstance()) {
         return; // a newer copy of the content script owns the page now
       }
       try {
-        await this.processPage();
+        this.processPage();
       } catch (error) {
         console.error('Inbox for Gmail: list pass failed', error);
       } finally {
@@ -38,7 +40,7 @@ export default {
     });
     observer.observe(mainContainer, { subtree: true, childList: true });
   },
-  async processPage() {
+  processPage() {
     const { hash } = document.location;
     // right after leaving #inbox the inbox pane can still hold role=main, so don't record it then
     const justLeftInbox = lastHash !== null && lastHash !== hash && /#inbox/.test(lastHash);
@@ -69,7 +71,6 @@ export default {
         inbox.style.display = 'none';
       }
     }
-    await reloadOptions();
     this.moveBundleElement();
     emailPreview.checkPreview();
     this.processEmails();
@@ -200,15 +201,14 @@ export default {
         const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
-          if (this.bundleObserver) {
-            this.bundleObserver.disconnect();
-          }
+          this.disconnectBundleObserver();
           openInbox();
           return;
         }
-        bundlePane.setAttribute('data-pane', 'bundle');
+        // guarded writes: the kept observer watches bundlePane's attributes
+        setAttributeIfChanged(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
-        inboxPane.style.display = '';
+        setStyleIfChanged(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
@@ -216,36 +216,47 @@ export default {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
-          bundlePane.style.position = 'absolute';
-          bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
+          setStyleIfChanged(bundlePane, 'position', 'absolute');
+          // insertBefore on a node that is already in place still removes and re-inserts it
+          if (bundleRow.nextSibling !== bundlePlaceholder) {
+            bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
+          }
+          // the open row is position:sticky (.btb, bundle.scss), so measure it unstuck
           bundleRow.style.position = 'initial';
-          bundlePane.style.top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
-          // style setters treat null as ''
+          setStyleIfChanged(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
           bundleRow.style.position = '';
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
-            bundlePane.style.marginTop = `${bundleRow.clientHeight}px`;
-            placeholder.style.height = `${bundlePane.offsetHeight}px`;
+            setStyleIfChanged(bundlePane, 'marginTop', `${bundleRow.clientHeight}px`);
+            setStyleIfChanged(placeholder, 'height', `${bundlePane.offsetHeight}px`);
           };
-          if (this.bundleObserver) {
-            this.bundleObserver.disconnect();
+          const observed = this.bundleObserved;
+          if (!this.bundleObserver || !observed || observed.pane !== bundlePane || observed.row !== bundleRow
+            || observed.placeholder !== placeholder) {
+            this.disconnectBundleObserver();
+            this.bundleObserver = new MutationObserver(adjustBundleHeight);
+            // childList too, so the placeholder grows with the bundle's rows
+            this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true, childList: true });
+            this.bundleObserved = { pane: bundlePane, row: bundleRow, placeholder };
           }
-          this.bundleObserver = new MutationObserver(adjustBundleHeight);
-          // childList too, so the placeholder grows with the bundle's rows
-          this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true, childList: true });
           adjustBundleHeight();
         }
       }
     } else {
-      if (this.bundleObserver) {
-        this.bundleObserver.disconnect();
-      }
+      this.disconnectBundleObserver();
       const bundlePlaceholder = document.querySelector('.bundle-placeholder');
       if (bundlePlaceholder) {
         bundlePlaceholder.remove();
       }
     }
+  },
+  disconnectBundleObserver() {
+    if (this.bundleObserver) {
+      this.bundleObserver.disconnect();
+      this.bundleObserver = null;
+    }
+    this.bundleObserved = null;
   },
   restoreBundle() {
     const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
