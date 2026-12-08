@@ -7,12 +7,12 @@ const { SELECTED_ROW, EMAIL_ROW: EMAIL_ROW_CLASS } = OUTLOOK_CLASSES;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW_OUTER_CONTAINER } = OUTLOOK_SELECTORS;
 
-let foundEmail;
+let foundEmail: string | null | undefined;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const findEmailInLink = () => {
   const brandLink = document.querySelector('#O365_AppName');
   if (brandLink) {
-    const brandUrl = new URL(brandLink.getAttribute('href'));
+    const brandUrl = new URL(brandLink.getAttribute('href')!);
     return brandUrl.searchParams.get('login_hint');
   }
 };
@@ -30,19 +30,19 @@ export const getMyEmailAddress = () => {
   return foundEmail;
 };
 
-const deconstructEmail = email => {
+const deconstructEmail = (email: string) => {
   const [address, fullDomain = ''] = email.split('@');
   const [domain, tld] = fullDomain.split('.');
   return { address, domain, tld };
 };
 
-const matchEmails = (email1, email2) => {
+const matchEmails = (email1: string, email2: string) => {
   const { address: address1, domain: domain1 } = deconstructEmail(email1);
   const { address: address2, domain: domain2 } = deconstructEmail(email2);
   return address1 === address2 && domain1 === domain2;
 };
 
-export const matchesMyEmail = email => {
+export const matchesMyEmail = (email: string | null | undefined) => {
   const myEmail = getMyEmailAddress();
   const { emailAliases } = getOptions();
   if (!myEmail || !email) {
@@ -58,34 +58,36 @@ export const matchesMyEmail = email => {
 export const isSearchResults = () => !!document.querySelector('#searchBoxId-Mail [data-icon-name="ArrowLeftRegular"]');
 export const isInInbox = () => document.location.pathname === '/mail/' || document.location.pathname.match(/mail\/inbox/g);
 
-export const getOutlookSelectedRow = () => document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`)?.closest(`.${EMAIL_ROW_CLASS}`);
+export const getOutlookSelectedRow = () =>
+  document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`)?.closest<HTMLElement>(`.${EMAIL_ROW_CLASS}`);
 
-export const setSelectedRow = row => {
+export const setSelectedRow = (row: Element) => {
   document.querySelectorAll('[data-selected]').forEach(selectedEl => {
-    selectedEl.setAttribute('data-selected', false);
+    selectedEl.setAttribute('data-selected', 'false');
     removeClass(selectedEl.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
   });
-  row.setAttribute('data-selected', true);
-  const outerContainer = row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
+  row.setAttribute('data-selected', 'true');
+  const outerContainer = row.querySelector<HTMLElement>(EMAIL_ROW_OUTER_CONTAINER)!;
   outerContainer.focus();
   addClass(outerContainer, SELECTED_ROW);
 };
 
-export const isBundleWrapper = row => hasClass(row, BUNDLE_WRAPPER_CLASS);
+export const isBundleWrapper = (row: Element | null | undefined) => hasClass(row, BUNDLE_WRAPPER_CLASS);
 // hidden behind a collapsed bundle row
-const isCollapsedEmail = row => row.getAttribute('data-inbox') === 'bundled';
-const isEmailRow = row => hasClass(row, EMAIL_ROW_CLASS) && !isBundleWrapper(row) && !!row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
+const isCollapsedEmail = (row: Element) => row.getAttribute('data-inbox') === 'bundled';
+const isEmailRow = (row: Element) => hasClass(row, EMAIL_ROW_CLASS) && !isBundleWrapper(row) && !!row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
 
 // the bundle row a bundled email belongs to (the first of its labels)
-export const bundleWrapperFor = row => {
+export const bundleWrapperFor = (row: Element) => {
   const [bundleId] = (row.getAttribute('data-bundles') || '').split('||');
-  return bundleId ? document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`) : null;
+  return bundleId ? document.querySelector<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`) : null;
 };
 
 // rows are laid out by flex order, not dom order (outlook appends new mail at the end of the dom)
-export const rowOrder = row => parseFloat(row.parentNode?.style.order) || 0;
-const byOrder = rows => rows.sort((a, b) => rowOrder(a) - rowOrder(b));
-const allRows = () => Array.from(document.querySelectorAll(`.${EMAIL_ROW_CLASS}`));
+// a missing parent gives parseFloat(undefined), NaN, so 0
+export const rowOrder = (row: Element) => parseFloat((row.parentNode as HTMLElement | null)?.style.order as string) || 0;
+const byOrder = (rows: HTMLElement[]) => rows.sort((a, b) => rowOrder(a) - rowOrder(b));
+const allRows = () => Array.from(document.querySelectorAll<HTMLElement>(`.${EMAIL_ROW_CLASS}`));
 
 // every row the user can see, in visual order: loose emails, bundle rows and the emails of expanded bundles
 export const visibleRows = () =>
@@ -93,7 +95,7 @@ export const visibleRows = () =>
 
 // the visible neighbour of a row; a collapsed email navigates from the bundle row hiding it.
 // neighbours are taken by position so rows sharing a flex order are not skipped
-export const findNextVisibleRow = (currentRow, searchNext = true) => {
+export const findNextVisibleRow = (currentRow: HTMLElement, searchNext = true): HTMLElement | undefined => {
   const rows = visibleRows();
   const anchor = (isCollapsedEmail(currentRow) && bundleWrapperFor(currentRow)) || currentRow;
   const index = rows.indexOf(anchor);
@@ -106,7 +108,7 @@ export const findNextVisibleRow = (currentRow, searchNext = true) => {
 };
 
 // the visible email neighbour of a row within the same bundle (or among loose emails)
-const findNeighbourInBundle = (row, searchNext) => {
+const findNeighbourInBundle = (row: Element, searchNext: boolean) => {
   const bundles = row.getAttribute('data-bundles');
   const order = rowOrder(row);
   const rows = byOrder(allRows().filter(r => isEmailRow(r) && !isCollapsedEmail(r) && r.getAttribute('data-bundles') === bundles));
@@ -115,9 +117,9 @@ const findNeighbourInBundle = (row, searchNext) => {
 
 // the row on screen below a loose email (above it at the end of the list): an email or a bundle row.
 // `skip` is left out: a bundle row that goes away with the removed email
-const findVisibleNeighbour = (row, skip) => {
+const findVisibleNeighbour = (row: Element, skip: Element | null) => {
   const rows = visibleRows().filter(r => r !== skip);
-  const index = rows.indexOf(row);
+  const index = rows.indexOf(row as HTMLElement);
   if (index >= 0) {
     return rows[index + 1] || rows[index - 1];
   }
@@ -127,7 +129,7 @@ const findVisibleNeighbour = (row, skip) => {
 
 // a bundled email's bundle row when no other email is left in that bundle (it is removed with the email,
 // e.g. an expanded bundle of one with "bundle single emails" on)
-const emptiedBundleWrapper = removedRow => {
+const emptiedBundleWrapper = (removedRow: Element) => {
   const wrapper = bundleWrapperFor(removedRow);
   if (!wrapper) {
     return null;
@@ -140,7 +142,7 @@ const emptiedBundleWrapper = removedRow => {
 // the row that takes a removed (archived, deleted) row's place: the neighbour within its bundle for a
 // bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick,
 // never the bundle row that empties with it
-export const findReplacementRow = removedRow =>
+export const findReplacementRow = (removedRow: Element) =>
   (removedRow.hasAttribute('data-bundles') && (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
   findVisibleNeighbour(removedRow, removedRow.hasAttribute('data-bundles') ? emptiedBundleWrapper(removedRow) : null);
 
@@ -157,11 +159,11 @@ export const cancelPendingSelect = () => {
 // select a row through outlook (click) without toggling the preview, and mark it as ours.
 // outlook auto-selects its own next item shortly after a removal, so apply now and once more
 // after that has settled; `acceptCurrent` can approve outlook's pick and skip the override
-export const selectRow = (row, acceptCurrent = () => false) => {
+export const selectRow = (row: Element, acceptCurrent: () => boolean = () => false) => {
   const generation = selectGeneration;
   [0, 400].forEach(delay =>
     setTimeout(() => {
-      const outerContainer = row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
+      const outerContainer = row.querySelector<HTMLElement>(EMAIL_ROW_OUTER_CONTAINER);
       if (generation !== selectGeneration || !outerContainer || !outerContainer.isConnected || acceptCurrent()) {
         return;
       }

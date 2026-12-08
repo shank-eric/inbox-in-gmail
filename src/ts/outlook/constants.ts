@@ -62,7 +62,13 @@ export const OUTLOOK_SELECTORS = {
 const CHECKED_CHECKBOX_CLASSES = { ROOT: '', CHECKMARK: '', ICON_TEXT: '' };
 const UNCHECKED_CHECKBOX_CLASSES = { ROOT: '', CHECKMARK: '', ICON_TEXT: '' };
 
-const findClasses = (row, classesObj) => {
+interface CheckboxClasses {
+  ROOT: string;
+  CHECKMARK: string;
+  ICON_TEXT: string;
+}
+
+const findClasses = (row: Element | null, classesObj: CheckboxClasses) => {
   const root = row?.querySelector('.fui-Checkbox');
   const icon = row?.querySelector('.fui-Checkbox__indicator i');
   if (!root || !icon) {
@@ -70,7 +76,7 @@ const findClasses = (row, classesObj) => {
   }
   classesObj.ROOT = root.className;
   classesObj.CHECKMARK = icon.className;
-  classesObj.ICON_TEXT = icon.textContent;
+  classesObj.ICON_TEXT = icon.textContent ?? '';
 };
 
 export const getCheckboxClasses = () => ({ CHECKED_CHECKBOX_CLASSES, UNCHECKED_CHECKBOX_CLASSES });
@@ -92,7 +98,7 @@ export const findCheckboxClasses = async () => {
   }
   document.querySelectorAll(`.${CLASSES.BUNDLE_WRAPPER_CLASS} .fui-Checkbox`).forEach(el => {
     el.className = UNCHECKED_CHECKBOX_CLASSES.ROOT;
-    const icon = el.querySelector('.fui-Checkbox__indicator i');
+    const icon = el.querySelector('.fui-Checkbox__indicator i')!;
     icon.className = UNCHECKED_CHECKBOX_CLASSES.CHECKMARK;
     icon.textContent = UNCHECKED_CHECKBOX_CLASSES.ICON_TEXT;
   });

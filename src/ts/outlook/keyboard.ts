@@ -22,14 +22,25 @@ const {
   EMAIL_ROW_OUTER_CONTAINER,
 } = OUTLOOK_SELECTORS;
 
+interface KeyParameters {
+  currentRow: HTMLElement | null;
+  currentTarget: EventTarget | null;
+  event: KeyboardEvent;
+  keyCode: string;
+  mainContainer: Element | null;
+  shiftKey: boolean;
+  target: EventTarget | null;
+  removeReminderClass: () => Promise<void>;
+}
+
 export default {
   init() {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
   },
-  handleKeyboardEvents(event) {
-    const currentRow = document.querySelector(`${EMAIL_ROW}[data-selected="true"]`);
+  handleKeyboardEvents(event: KeyboardEvent) {
+    const currentRow = document.querySelector<HTMLElement>(`${EMAIL_ROW}[data-selected="true"]`);
     const mainContainer = document.querySelector(LIST_SCROLL_CONTAINER);
-    const parameters = {
+    const parameters: KeyParameters = {
       ...this,
       currentRow,
       currentTarget: event.currentTarget,
@@ -41,11 +52,11 @@ export default {
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (isTypable(event.target)) {
+    if (isTypable(event.target as Element)) {
       return;
     }
     if (this.handlers[event.code]) {
-      this.handlers[event.code](parameters);
+      this.handlers[event.code]!(parameters);
     } else if (navKeys.includes(event.code)) {
       // outlook's list would also step its selection, in its own order; only ours should move
       event.preventDefault();
@@ -64,7 +75,7 @@ export default {
     },
     Escape: ({ currentRow }) => {
       if (emailPreview.previewShowing) {
-        emailPreview.emailClicked(currentRow);
+        emailPreview.emailClicked(currentRow!);
       } else if (currentRow) {
         bundleWrapperFor(currentRow)?.click();
       }
@@ -73,7 +84,7 @@ export default {
     KeyT: async ({ event }) => {
       event.preventDefault();
       // while a draft is open outlook swaps the home ribbon (and its new mail button) for the message ribbon
-      const composeButton = document.querySelector(COMPOSE_NEW_MAIL_BUTTON);
+      const composeButton = document.querySelector<HTMLElement>(COMPOSE_NEW_MAIL_BUTTON);
       const myEmail = getMyEmailAddress();
       if (!composeButton || !myEmail) {
         return;
@@ -85,7 +96,7 @@ export default {
         addClass(composeContainer, 'reminder-compose');
       }
       const reminderDraft = composeContainer && (await observeForElement(composeContainer, PREVIEW_COMPOSE, 5000));
-      const subjectLine = reminderDraft && (await observeForElement(document, COMPOSE_SUBJECT_LINE, 5000));
+      const subjectLine = reminderDraft && (await observeForElement<HTMLInputElement>(document, COMPOSE_SUBJECT_LINE, 5000));
       if (!subjectLine) {
         if (composeContainer) {
           removeClass(composeContainer, 'reminder-compose');
@@ -123,8 +134,8 @@ export default {
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
-  },
-  async navigate({ currentRow, keyCode }) {
+  } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
+  async navigate({ currentRow, keyCode }: KeyParameters) {
     const searchNext = ['ArrowDown', 'KeyJ'].includes(keyCode);
     // nothing selected yet: start from the first row on screen
     const rowToSelect = currentRow ? findNextVisibleRow(currentRow, searchNext) : visibleRows()[0];
@@ -149,7 +160,7 @@ export default {
     if (rowToSelect) {
       setTimeout(async () => {
         const rowToSelectOuterRow = await observeForElement(document, `[data-convid="${convId}"]`);
-        const outlookSelectedRow = document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`);
+        const outlookSelectedRow = document.querySelector<HTMLElement>(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`);
         if (rowToSelectOuterRow !== outlookSelectedRow) {
           rowToSelectOuterRow.click();
           // if they match, first click would collapse the row, click again to re-expand

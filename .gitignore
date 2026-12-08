@@ -7,3 +7,4 @@ build/
 .yarn/*
 !.yarn/releases
 src/css/
+src/js/

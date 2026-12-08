@@ -61,7 +61,7 @@ export default {
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll('a[title="Gmail"]');
+    const titleNodes = document.querySelectorAll<HTMLAnchorElement>('a[title="Gmail"]');
     if (titleNodes) {
       titleNodes.forEach(titleNode => {
         titleNode.href = hash;
@@ -78,12 +78,12 @@ export default {
       menuButton.click();
     }
     const composeContainer = await observeForElement(document, '.aic');
-    const mainContainer = document.querySelector('.bkL');
+    const mainContainer = document.querySelector('.bkL')!;
     mainContainer.appendChild(composeContainer);
     const addReminder = document.createElement('div');
     addReminder.className = 'add-reminder';
     addReminder.addEventListener('click', openReminder);
-    composeContainer.querySelector('.z0').appendChild(addReminder);
+    composeContainer.querySelector('.z0')!.appendChild(addReminder);
     if (navExpanded) {
       // nav was originally expanded, re-open it
       menuButton.click();

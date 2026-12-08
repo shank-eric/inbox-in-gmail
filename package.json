@@ -8,17 +8,29 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css --no-source-map",
-    "js:lint": "eslint './src/**/*.js'",
-    "js:lint:fix": "eslint './src/**/*.js' --fix",
+    "build": "yarn clean && yarn build:css && yarn build:ts",
+    "build:css": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css --no-source-map",
+    "build:ts": "tsc -p .",
+    "clean": "node -e \"fs.rmSync('src/js',{recursive:true,force:true});fs.rmSync('src/css',{recursive:true,force:true})\"",
+    "lint": "eslint 'src/ts/**/*.ts'",
+    "lint:fix": "eslint 'src/ts/**/*.ts' --fix",
     "start": "yarn watch",
-    "watch": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css -w --source-map"
+    "typecheck": "tsc -p . --noEmit",
+    "update": "git pull --ff-only && yarn install && yarn build",
+    "watch": "concurrently -k -n css,ts \"yarn watch:css\" \"yarn watch:ts\"",
+    "watch:css": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css -w --source-map",
+    "watch:ts": "tsc -p . --watch --preserveWatchOutput"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.10",
     "@types/eslint": "^8.2.2",
-    "eslint": "^8.6.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^8.57.1",
     "eslint-config-prettier": "^8.7.0",
     "eslint-plugin-import": "^2.25.4",
-    "sass": "^1.47.0"
+    "sass": "^1.47.0",
+    "typescript": "^5.9.3"
   }
 }

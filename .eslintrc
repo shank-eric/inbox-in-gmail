@@ -1,13 +1,17 @@
 {
+  "root": true,
   "env": {
     "browser": true,
     "es6": true,
     "webextensions": true
   },
+  "parser": "@typescript-eslint/parser",
   "extends": [
+    "plugin:@typescript-eslint/recommended",
     "prettier"
   ],
   "plugins": [
+    "@typescript-eslint",
     "eslint-plugin-import"
   ],
   "parserOptions": {
@@ -15,6 +19,13 @@
     "sourceType": "module"
   },
   "rules": {
+    "@typescript-eslint/no-non-null-assertion": "warn",
+    "@typescript-eslint/no-unused-vars": [
+      "error",
+      {
+        "caughtErrors": "none"
+      }
+    ],
     "arrow-parens": [
       "error",
       "as-needed"
@@ -31,7 +42,7 @@
       250
     ],
     "no-param-reassign": "off",
-    "no-unused-vars": "error",
+    "no-unused-vars": "off",
     "no-plusplus": [
       "off",
       {
@@ -43,5 +54,5 @@
       "error",
       "as-needed"
     ]
-  },
+  }
 }

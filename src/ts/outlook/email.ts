@@ -10,11 +10,15 @@ const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
 const { EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT, EMAIL_DATE, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER } = OUTLOOK_SELECTORS;
 
 export default class Email {
-  constructor(emailEl, emailIndex) {
+  declare emailEl: HTMLElement;
+  declare order: number;
+
+  constructor(emailEl: HTMLElement, emailIndex: number) {
     this.emailEl = emailEl;
     this.order = emailIndex * 100;
-    if (!this.emailEl.parentNode.style.order) {
-      this.emailEl.parentNode.style.order = this.order;
+    const rowContainer = this.emailEl.parentNode as HTMLElement;
+    if (!rowContainer.style.order) {
+      rowContainer.style.order = String(this.order);
     }
 
     const options = getOptions();
@@ -26,7 +30,7 @@ export default class Email {
   }
 
   getLabels() {
-    return Array.from(this.emailEl.querySelectorAll(EMAIL_LABELS)).map(labelContainer => {
+    return Array.from(this.emailEl.querySelectorAll<HTMLElement>(EMAIL_LABELS)).map(labelContainer => {
       // an Unbundled label's span shows its title without the prefix: read the title kept before that rewrite,
       // but only while the span still shows that rewrite (Outlook may reuse the chip for another label)
       const shownText = querySelectorText('span', labelContainer);
@@ -49,13 +53,13 @@ export default class Email {
   }
 
   getParticipants() {
-    const participantNodes = Array.from(this.emailEl.querySelectorAll(EMAIL_PARTICIPANTS));
+    const participantNodes = Array.from(this.emailEl.querySelectorAll<HTMLElement>(EMAIL_PARTICIPANTS));
     const participants = participantNodes.map(node => ({ email: node.getAttribute('title'), name: node.innerText }));
     return participants;
   }
 
   isBundled() {
-    return ['bundled', 'show-bundled'].includes(this.emailEl.getAttribute('data-inbox'));
+    return ['bundled', 'show-bundled'].includes(this.emailEl.getAttribute('data-inbox')!);
   }
 
   isReminder() {
@@ -134,7 +138,7 @@ export default class Email {
       // an expanded email stays visible only while it stays in the same bundle; a moved email follows its new bundle's state
       let showEmail = !bundlesChanged && this.emailEl.getAttribute('data-inbox') === 'show-bundled';
       bundleIds.forEach(bundleId => {
-        this.emailEl.setAttribute(`data-${bundleId}`, true);
+        this.emailEl.setAttribute(`data-${bundleId}`, 'true');
         const bundle = document.querySelector(`[data-inbox="${bundleId}"]`);
         if (bundle && !showEmail) {
           showEmail = bundle.getAttribute('data-show-emails') === 'true';
@@ -146,12 +150,12 @@ export default class Email {
     } else {
       this.emailEl.setAttribute('data-inbox', 'email');
       this.emailEl.removeAttribute('data-bundles');
-      this.emailEl.parentNode.style.order = this.order;
+      (this.emailEl.parentNode as HTMLElement).style.order = String(this.order);
       if (isUnbundled) {
         labels.forEach(label => {
           if (label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL)) {
             // Remove 'Unbundled/' from display in the UI
-            const labelText = label.element.querySelector('span');
+            const labelText = label.element.querySelector<HTMLElement>('span');
             if (labelText) {
               const labelDisplay = label.title.replace(`${CLASSES.UNBUNDLED_PARENT_LABEL}/`, '');
               label.element.setAttribute('data-label-title', label.title);
@@ -161,7 +165,7 @@ export default class Email {
           } else {
             // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL
             label.element.hidden = true;
-            label.element.setAttribute('data-label-hidden', true);
+            label.element.setAttribute('data-label-hidden', 'true');
           }
         });
       }
@@ -174,15 +178,17 @@ export default class Email {
     // if subject is reminder, hide subject in the row and show the body instead
     if (subject) {
       if (subject.toLowerCase() === 'reminder') {
-        subjectEl.outerHTML = '';
+        subjectEl!.outerHTML = '';
         this.emailEl.querySelectorAll('.Zt').forEach(node => (node.outerHTML = ''));
-        this.emailEl.querySelectorAll('.y2').forEach(node => (node.style.color = '#202124'));
+        this.emailEl.querySelectorAll<HTMLElement>('.y2').forEach(node => (node.style.color = '#202124'));
+        // @ts-expect-error copied from gmail's Email, which has isCalendarReminder; unreachable here because
+        // gmail's '.bog span' never matches in outlook, so subject is always ''
       } else if (this.isCalendarReminder()) {
         if (subject.indexOf('Notification: ') >= 0) {
           let newSubject = subject.replace('Notification: ', '');
           newSubject = newSubject.substring(0, newSubject.indexOf('@') - 1);
-          subjectEl.innerText = newSubject;
-          this.emailEl.querySelector('.y2').style.display = 'none';
+          subjectEl!.innerText = newSubject;
+          this.emailEl.querySelector<HTMLElement>('.y2')!.style.display = 'none';
         }
       }
     }
@@ -194,14 +200,15 @@ export default class Email {
     const previewProcessed = this.emailEl.getAttribute('data-preview-enabled');
     if (previewProcessed !== 'true') {
       this.emailEl.addEventListener('click', e => this.emailClicked(e));
-      this.emailEl.setAttribute('data-preview-enabled', true);
+      this.emailEl.setAttribute('data-preview-enabled', 'true');
     }
   }
 
-  async emailClicked(event) {
-    const isButton = queryParentSelector(event.target, 'button');
-    const isCheckbox = queryParentSelector(event.target, '.fui-Checkbox');
-    const isSelector = hasClass(event.target, 'hidden-selector');
+  async emailClicked(event: MouseEvent) {
+    const target = event.target as Element;
+    const isButton = queryParentSelector(target, 'button');
+    const isCheckbox = queryParentSelector(target, '.fui-Checkbox');
+    const isSelector = hasClass(target, 'hidden-selector');
     if (isButton || isCheckbox || isSelector) {
       return;
     }
@@ -212,7 +219,7 @@ export default class Email {
       return;
     }
     cancelPendingSelect();
-    const conversationEmail = queryParentSelector(event.target, EMAIL_ROW);
+    const conversationEmail = queryParentSelector(target, EMAIL_ROW);
     emailPreview.noteUserSelection(conversationEmail || this.emailEl);
     if (conversationEmail) {
       emailPreview.emailClicked(conversationEmail);

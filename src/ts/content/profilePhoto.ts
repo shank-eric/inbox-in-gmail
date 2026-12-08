@@ -1,6 +1,17 @@
 const LOOKUP_PROFILE_URL = 'https://people-pa.clients6.google.com/v2/people/lookup';
 
-const hexString = buffer => {
+interface CachedProfile {
+  senderAddress: string | null;
+  photoURL: string | null;
+}
+
+// the parts of the people lookup response we read
+interface ProfileLookupResponse {
+  matches?: { lookupId: string; personId?: string[] }[];
+  people?: Record<string, { photo?: { url?: string }[] } | undefined>;
+}
+
+const hexString = (buffer: ArrayBuffer) => {
   const byteArray = new Uint8Array(buffer);
   const hexCodes = [...byteArray].map(value => {
     const hexCode = value.toString(16);
@@ -10,39 +21,41 @@ const hexString = buffer => {
   return hexCodes.join('');
 };
 
-const sha1 = async message => {
+const sha1 = async (message: string) => {
   const encoder = new TextEncoder();
   const data = encoder.encode(message);
   const digestValue = await crypto.subtle.digest('SHA-1', data);
   return hexString(digestValue);
 };
 
-const appendQueryParams = (url, queryParams) => {
+const appendQueryParams = (url: URL, queryParams: Record<string, string | (string | null)[]>) => {
   Object.keys(queryParams).forEach(key => {
-    if (Array.isArray(queryParams[key])) {
-      queryParams[key].forEach(queryValue => url.searchParams.append(key, queryValue));
+    const value = queryParams[key];
+    if (Array.isArray(value)) {
+      // URLSearchParams stringifies null the same way
+      value.forEach(queryValue => url.searchParams.append(key, String(queryValue)));
     } else {
-      url.searchParams.append(key, queryParams[key]);
+      url.searchParams.append(key, value);
     }
   });
   return url;
 };
 
-const cachedProfiles = [];
+const cachedProfiles: CachedProfile[] = [];
 const RETRY_BACKOFF_MS = 10 * 60 * 1000;
 let retryAfter = 0;
 
 const profilePhoto = {
-  getCachedProfile(senderAddress) {
+  getCachedProfile(senderAddress: string | null) {
     return cachedProfiles.find(cached => cached.senderAddress === senderAddress);
   },
-  getPhotoUrl(senderAddress) {
+  getPhotoUrl(senderAddress: string | null) {
     const sender = this.getCachedProfile(senderAddress);
     if (sender) {
       return sender.photoURL;
     }
   },
-  buildProfileLookupUrl(senderAddressList) {
+  buildProfileLookupUrl(senderAddressList: (string | null)[]) {
     // Query parameters to be attached to LOOKUP_PROFILE_URL
     const profileLoookupQueryParams = {
       'context.clientVersion.clientType': 'GMAIL_WEB_DOMAIN',
@@ -64,7 +77,7 @@ const profilePhoto = {
 
     return appendQueryParams(new URL(LOOKUP_PROFILE_URL), profileLoookupQueryParams);
   },
-  async getMatches(senderAddressList) {
+  async getMatches(senderAddressList: (string | null)[]): Promise<ProfileLookupResponse | null> {
     const pageCookies = document.cookie.split('; ').map(x => ({ name: x.split('=')[0], value: x.split('=')[1] }));
     const SAPISID = pageCookies.find(x => x.name === 'SAPISID')?.value;
     if (!SAPISID) {
@@ -75,14 +88,14 @@ const profilePhoto = {
     const tokenHash = await sha1(`${timestamp} ${SAPISID} ${origin}`);
     const authorizationHeader = `SAPISIDHASH ${timestamp}_${tokenHash}`;
 
-    const clientDetails = [ 'appVersion', 'platform', 'userAgent' ];
+    const clientDetails = [ 'appVersion', 'platform', 'userAgent' ] as const;
     // eslint-disable-next-line camelcase
     const X_ClientDetails = clientDetails.map(val => `${val}=${encodeURIComponent(navigator[val])}`).join('&');
     // Get user number from /mail/u/{:number}/
     // eslint-disable-next-line camelcase
     const X_Goog_AuthUser = window.location.pathname.split('/')[3];
 
-    const fetchParams = {
+    const fetchParams: RequestInit = {
       method: 'GET',
       headers: {
         Authorization: authorizationHeader,
@@ -108,7 +121,7 @@ const profilePhoto = {
     }
     return response.json();
   },
-  async fetchProfilePhotos(senderAddressList) {
+  async fetchProfilePhotos(senderAddressList: string | null | (string | null)[]) {
     if (!Array.isArray(senderAddressList)) {
       senderAddressList = [senderAddressList];
     }
@@ -118,7 +131,7 @@ const profilePhoto = {
     }
     senderAddressList.forEach(senderAddress => cachedProfiles.push({ senderAddress, photoURL: null }));
 
-    let responseJSON = null;
+    let responseJSON: ProfileLookupResponse | null = null;
     try {
       responseJSON = await this.getMatches(senderAddressList);
     } catch (e) {
@@ -138,10 +151,11 @@ const profilePhoto = {
     }
 
     // Parse result to get an array of { senderAddress, photoURL } pairs
-    if (Array.isArray(responseJSON.matches)) {
-      responseJSON.matches.forEach(match => {
+    const { matches, people } = responseJSON;
+    if (Array.isArray(matches)) {
+      matches.forEach(match => {
         const cachedProfile = this.getCachedProfile(match.lookupId);
-        const url = responseJSON.people?.[match.personId?.[0]]?.photo?.[0]?.url;
+        const url = people?.[match.personId?.[0] ?? 'undefined']?.photo?.[0]?.url;
         if (cachedProfile && url) {
           cachedProfile.photoURL = url;
         }

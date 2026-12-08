@@ -6,8 +6,13 @@ import { addClass, encodeBundleId, hasClass, observeForElement, removeClass } fr
 const { SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
-export const buildAvatar = (avatarWrapperEl, participant) => {
-  let avatarElement = avatarWrapperEl.querySelector(`.${CLASSES.AVATAR_CLASS}`);
+export interface Participant {
+  email: string | null;
+  name: string | null;
+}
+
+export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
+  let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
     avatarElement = document.createElement('div');
     avatarElement.className = CLASSES.AVATAR_CLASS;
@@ -37,13 +42,13 @@ export const buildAvatar = (avatarWrapperEl, participant) => {
   }
 };
 
-let foundEmail;
-const isAnEmail = text => text.indexOf('@') >= 0 && text.indexOf(' ') === -1;
-const findEmailInArray = array => Array.isArray(array) && array.find(item => isAnEmail(item));
+let foundEmail: string | false | undefined;
+const isAnEmail = (text: string) => text.indexOf('@') >= 0 && text.indexOf(' ') === -1;
+const findEmailInArray = (array: string[]) => Array.isArray(array) && array.find(item => isAnEmail(item));
 
-const findEmailInElements = elements => {
-  let emailAddress;
-  Array.from(elements).some(element => {
+const findEmailInElements = (elements: NodeListOf<ChildNode>): string | undefined => {
+  let emailAddress: string | undefined;
+  Array.from(elements as NodeListOf<HTMLElement>).some(element => {
     if (element.innerText && isAnEmail(element.innerText)) {
       emailAddress = element.innerText;
     } else if (element.childNodes) {
@@ -65,7 +70,7 @@ const findEmailInTitle = () => {
 const findEmailInAttribute = () => {
   const signOutLink = document.querySelector('[href^="https://accounts.google.com/SignOutOptions"]');
   if (signOutLink) {
-    const label = signOutLink.getAttribute('aria-label');
+    const label = signOutLink.getAttribute('aria-label')!;
     const labelArray = label.split(' ').map(item => item.replace('(', '').replace(')', '').trim());
     return findEmailInArray(labelArray);
   }
@@ -87,7 +92,7 @@ export const getMyEmailAddress = () => {
 export const openReminder = async () => {
   const myEmail = getMyEmailAddress();
 
-  const composeButton = document.querySelector('.T-I.T-I-KE.L3');
+  const composeButton = document.querySelector<HTMLElement>('.T-I.T-I-KE.L3')!;
   composeButton.click();
 
   const composeContainer = await observeForElement(document, '.AD');
@@ -99,8 +104,8 @@ export const openReminder = async () => {
     // wait for focus to move before setting value
     setTimeout(() => {
       const options = getOptions();
-      const title = composeContainer.querySelector('input[name=subjectbox]');
-      const body = composeContainer.querySelector('div[aria-label="Message Body"]');
+      const title = composeContainer.querySelector<HTMLInputElement>('input[name=subjectbox]')!;
+      const body = composeContainer.querySelector<HTMLElement>('div[aria-label="Message Body"]')!;
       if (options.reminderTreatment === 'all') {
         title.focus();
       } else {
@@ -109,7 +114,7 @@ export const openReminder = async () => {
       }
 
       if (myEmail) {
-        const to = composeContainer.querySelector('textarea[name=to]') || composeContainer.querySelector('[name=to] input');
+        const to = (composeContainer.querySelector<HTMLTextAreaElement>('textarea[name=to]') || composeContainer.querySelector<HTMLInputElement>('[name=to] input'))!;
         to.value = myEmail;
       } else {
         addClass(composeContainer, 'show-to-address');
@@ -119,13 +124,13 @@ export const openReminder = async () => {
   composeContainer.addEventListener('focus', focusListener, true);
 };
 
-export const getThreadId = (emailEl, threadAttr = 'data-thread-id') => {
+export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => {
   const selectedThread = emailEl.querySelector(`[${threadAttr}]`);
   return selectedThread && selectedThread.getAttribute(threadAttr);
 };
 
 export const checkImportantMarkers = () => document.querySelector(`${GMAIL_SELECTORS.EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS}) td.WA.xY`);
-export const getTabs = () => Array.from(document.querySelectorAll('.aKz')).map(el => el.innerText);
+export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('.aKz')).map(el => el.innerText);
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const getCurrentBundle = () => {
@@ -143,7 +148,7 @@ export const setCurrentBundle = () => {
   if (!bundleId) {
     const selectedEmail = document.querySelector(`[role=main] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
     if (selectedEmail && selectedEmail.getAttribute('data-inbox') === 'bundled') {
-      const [newBundle] = selectedEmail.getAttribute('data-bundles').split('||');
+      const [newBundle] = selectedEmail.getAttribute('data-bundles')!.split('||');
       bundleId = newBundle;
     }
   }
@@ -156,7 +161,7 @@ export const setCurrentBundle = () => {
     }
   }
 };
-export const openBundle = bundleId => {
+export const openBundle = (bundleId: string) => {
   window.location.href = `#search/in%3Ainbox+label%3A${bundleId}+-in%3Astarred`;
 };
 export const openInbox = () => {

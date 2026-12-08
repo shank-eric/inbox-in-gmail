@@ -2,7 +2,7 @@ import { CLASSES } from '../shared/constants.js';
 import { htmlToElements, querySelectorText } from '../shared/utils.js';
 
 export default {
-  addEventAttachment(email) {
+  addEventAttachment(email: HTMLElement) {
     if (email.querySelector(`.${CLASSES.CALENDAR_ATTACHMENT_CLASS}`)) {
       return;
     }
@@ -36,7 +36,7 @@ export default {
 
     const action = email.querySelector('.aKS');
     if (action) {
-      const attachmentContentWrapper = calendarNode.querySelector('.brg');
+      const attachmentContentWrapper = calendarNode.querySelector('.brg')!;
       attachmentContentWrapper.appendChild(action);
     }
   }
