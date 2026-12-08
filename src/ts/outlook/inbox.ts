@@ -10,9 +10,22 @@ import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
-const { EMAIL_CONTAINER, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER, HIDDEN_EMAIL_ROW, SELECTED_EMAIL, TIME_ROW } = OUTLOOK_SELECTORS;
+const {
+  EMAIL_CONTAINER,
+  EMAIL_ROW,
+  EMAIL_ROW_INNER_CONTAINER,
+  HIDDEN_EMAIL_ROW,
+  PREVIEW_COMPOSE,
+  PREVIEW_CONVERSATION_CONTAINER,
+  PREVIEW_PANE,
+  SELECTED_EMAIL,
+  SELECTED_EMAILS_MENU_CONTAINER,
+  TIME_ROW,
+} = OUTLOOK_SELECTORS;
 
 export default {
+  // which of compose, the selection menu and a conversation the reading pane shows: what checkPreview acts on
+  paneState: '',
   async observeEmails() {
     findCheckboxClasses();
     const outerContainer = document.querySelector(EMAIL_CONTAINER);
@@ -20,7 +33,10 @@ export default {
     runObserver(
       outerContainer,
       options,
-      async () => {
+      async (records: MutationRecord[]) => {
+        if (!this.needsPass(records)) {
+          return;
+        }
         reloadOptions();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
@@ -34,6 +50,22 @@ export default {
       },
       true
     );
+  },
+  // the observed container holds the reading pane too; a batch only inside the pane (a long thread renders in ~200)
+  // skips the pass unless it changed what checkPreview acts on
+  needsPass(records: MutationRecord[]) {
+    const previewPane = document.querySelector(PREVIEW_PANE);
+    const paneState = previewPane
+      ? [PREVIEW_COMPOSE, SELECTED_EMAILS_MENU_CONTAINER, PREVIEW_CONVERSATION_CONTAINER]
+          .map(selector => (previewPane.querySelector(selector) ? 1 : 0))
+          .join('')
+      : '';
+    const paneChanged = paneState !== this.paneState;
+    this.paneState = paneState;
+    const listChanged = !previewPane || records.some(record => !previewPane.contains(record.target));
+    // a click waits for the conversation before asking for the preview; the pass after that shows it
+    const previewPending = emailPreview.showPreview && !emailPreview.previewShowing;
+    return listChanged || paneChanged || previewPending;
   },
   processEmails() {
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
