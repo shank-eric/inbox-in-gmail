@@ -55,3 +55,17 @@ export const reloadOptions = async () => {
     document.querySelectorAll(`.${CLASSES.BUNDLE_WRAPPER_CLASS}`).forEach(bundleEl => bundleEl.remove());
   }
 };
+
+let watchingOptions = false;
+// keeps the options current when the popup saves them, so callers need no storage read per DOM mutation
+export const watchOptions = () => {
+  if (watchingOptions || !isExtensionContextValid() || !chrome.storage?.onChanged) {
+    return;
+  }
+  watchingOptions = true;
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.options) {
+      reloadOptions();
+    }
+  });
+};

@@ -3,7 +3,7 @@ import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged, setStyleIfChanged } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
-import { getOptions, reloadOptions } from '../shared/options.js';
+import { getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
@@ -19,7 +19,7 @@ export default {
   bundleObserved: null as { pane: HTMLElement; row: HTMLElement; placeholder: HTMLElement } | null,
   async observeEmails() {
     const mainContainer = await observeForElement(document, '.AO');
-    const observer = new MutationObserver(async () => {
+    const observer = new MutationObserver(() => {
       observer.disconnect();
       if (isInInbox()) {
         let inbox = document.querySelector(`${EMAIL_CONTAINER}[role=main][data-pane="inbox"]`);
@@ -39,12 +39,6 @@ export default {
           inbox.style.display = 'none';
         }
       }
-      // reposition the open bundle pane before the async options read, so the page never paints
-      // the bundle row moved with the pane left at its old top (moveBundleElement reads no options).
-      // Layout only: the empty-bundle close waits for the post-await call, so Gmail has a task to refill the pane
-      this.moveBundleElement(true);
-      await reloadOptions();
-      // again after the await: mutations made during it were missed while the observer was disconnected
       this.moveBundleElement();
       emailPreview.checkPreview();
       this.processEmails();
@@ -159,7 +153,7 @@ export default {
       return bundles;
     }, {});
   },
-  moveBundleElement(layoutOnly = false) {
+  moveBundleElement() {
     if (isInBundle()) {
       const inboxPane = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[data-pane="inbox"]`);
       const bundlePanes = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
@@ -169,7 +163,6 @@ export default {
         const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
-          if (layoutOnly) return;
           this.disconnectBundleObserver();
           openInbox();
           return;
@@ -192,10 +185,8 @@ export default {
           }
           // the open row is position:sticky (.btb, bundle.scss), so measure it unstuck
           bundleRow.style.position = 'initial';
-          const top = addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4);
-          // style setters treat null as ''
+          setStyleIfChanged(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
           bundleRow.style.position = '';
-          setStyleIfChanged(bundlePane, 'top', top);
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
