@@ -241,6 +241,9 @@ export default {
     const { height: placeholderHeight } = previewPlaceholder.style;
     const sizeChanged = previewHeight !== placeholderHeight;
     if (sizeChanged) {
+      // the placeholder is the list's scroll range: size it at once so outlook's jump to the first unread message isn't
+      // clamped short (re-inserting it on every pass used to cut its transition short); hidePreviewPane animates again
+      previewPlaceholder.style.transition = 'none';
       previewPlaceholder.style.height = previewHeight;
       previewPane.style.height = previewHeight;
       previewPane.style.width = placeholderWidth;
@@ -383,6 +386,10 @@ export default {
     }
     this.previewShowing = false;
     if (previewPlaceholder) {
+      // a size pass left the transition off
+      if (!instant) {
+        previewPlaceholder.style.transition = '';
+      }
       previewPlaceholder.style.height = '0';
     }
     this.previewObserver?.disconnect();
