@@ -174,8 +174,7 @@ export default {
           openInbox();
           return;
         }
-        // every write below is guarded (setAttributeIfChanged / setStyleIfChanged): the kept bundleObserver watches bundlePane's attributes, so a
-        // same-value write would re-run adjustBundleHeight on each pass
+        // guarded writes: the kept observer watches bundlePane's attributes
         setAttributeIfChanged(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
         setStyleIfChanged(inboxPane, 'display', '');
@@ -200,15 +199,12 @@ export default {
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
-            const marginTop = `${bundleRow.clientHeight}px`;
-            setStyleIfChanged(bundlePane, 'marginTop', marginTop);
-            const height = `${bundlePane.offsetHeight}px`;
-            setStyleIfChanged(placeholder, 'height', height);
+            setStyleIfChanged(bundlePane, 'marginTop', `${bundleRow.clientHeight}px`);
+            setStyleIfChanged(placeholder, 'height', `${bundlePane.offsetHeight}px`);
           };
           const observed = this.bundleObserved;
           if (!this.bundleObserver || !observed || observed.pane !== bundlePane || observed.row !== bundleRow
             || observed.placeholder !== placeholder) {
-            // fix/stale-tab: this kept observer needs its isStopped() check and disconnect on stop (lifecycle.ts)
             this.disconnectBundleObserver();
             this.bundleObserver = new MutationObserver(adjustBundleHeight);
             this.bundleObserver.observe(bundlePane, { subtree: true, attributes: true });
