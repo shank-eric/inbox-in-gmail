@@ -86,6 +86,15 @@ export const GMAIL_SELECTORS = {
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
+  // the tagged inbox pane, whose own rows stay in the DOM under an open bundle's results pane
+  INBOX_PANE: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"]`,
+  INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
+  MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
 };
+
+// bundle rows in the main pane or the inbox pane, optionally narrowed by a suffix such as an attribute
+export const bundleRowSelector = (suffix = '') =>
+  [`${GMAIL_SELECTORS.EMAIL_CONTAINER}[role=main]`, GMAIL_SELECTORS.INBOX_PANE].map(pane => `${pane} .${CLASSES.BUNDLE_WRAPPER_CLASS}${suffix}`).join(', ');
 
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';
