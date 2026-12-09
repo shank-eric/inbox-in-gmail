@@ -1,7 +1,7 @@
 import { DEFAULT_PROFILE_URL, CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
-import { addClass, encodeBundleId, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
 
 const { SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -163,25 +163,26 @@ export const setCurrentBundle = () => {
     removeClass(currentBundle.querySelector('.PF'), 'PE');
   }
 
-  let bundleId = getCurrentBundle();
-  if (!bundleId) {
+  // the URL carries the label's search slug; a selected bundled row carries bundle keys
+  const slug = getCurrentBundle();
+  let selectedBundle: Element | null = null;
+  if (slug) {
+    selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`);
+  } else {
     const selectedEmail = document.querySelector(`[role=main] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
     if (selectedEmail && selectedEmail.getAttribute('data-inbox') === 'bundled') {
-      const [newBundle] = selectedEmail.getAttribute('data-bundles')!.split('||');
-      bundleId = newBundle;
+      const [key] = (selectedEmail.getAttribute('data-bundle-keys') || '').split(' ');
+      if (key) selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${key}"]`);
     }
   }
-  if (bundleId) {
-    const selectedBundle = document.querySelector(`[data-inbox="${encodeBundleId(bundleId)}"]`);
-    if (selectedBundle) {
-      addClass(selectedBundle, 'btb');
-      // add left border
-      addClass(selectedBundle.querySelector('.PF'), 'PE');
-    }
+  if (selectedBundle) {
+    addClass(selectedBundle, 'btb');
+    // add left border
+    addClass(selectedBundle.querySelector('.PF'), 'PE');
   }
 };
-export const openBundle = (bundleId: string) => {
-  window.location.href = `#search/in%3Ainbox+label%3A${bundleId}+-in%3Astarred`;
+export const openBundle = (slug: string) => {
+  window.location.href = `#search/in%3Ainbox+label%3A${slug}+-in%3Astarred`;
 };
 export const openInbox = () => {
   window.location.href = '#inbox';

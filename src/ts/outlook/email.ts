@@ -3,7 +3,7 @@ import { OUTLOOK_CLASSES, OUTLOOK_SELECTORS } from './constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
-import { encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
+import { bundleKey, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS } = CLASSES;
 const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
@@ -43,7 +43,7 @@ export default class Email {
       const { color, borderColor, backgroundColor } = getComputedStyle(labelContainer);
       return {
         title: labelTitle,
-        encodedId: encodeBundleId(labelTitle),
+        key: bundleKey(labelTitle),
         borderColor,
         textColor: color,
         backgroundColor,
@@ -119,37 +119,32 @@ export default class Email {
       }
     });
 
-    const bundleIds = labels.length && !isStarred && !isUnbundled ? labels.map(label => encodeBundleId(label.title)) : [];
-    const bundles = bundleIds.join('||');
-    const previousBundles = this.emailEl.getAttribute('data-bundles') || '';
+    const bundleKeys = labels.length && !isStarred && !isUnbundled ? labels.map(label => label.key) : [];
+    const bundles = bundleKeys.join(' ');
+    const previousBundles = this.emailEl.getAttribute('data-bundle-keys') || '';
     const bundlesChanged = bundles !== previousBundles;
 
-    // the email left a bundle (category removed or changed): drop that bundle's markers so its
-    // stats, checkbox and row ordering stop treating the email as one of theirs
-    previousBundles
-      .split('||')
-      .filter(bundleId => bundleId && !bundleIds.includes(bundleId))
-      .forEach(bundleId => this.emailEl.removeAttribute(`data-${bundleId}`));
+    // the email left a bundle (category removed or changed): data-bundle-keys is rewritten below from the
+    // current categories, so that bundle's stats, checkbox and row ordering stop treating the email as theirs
     if (bundlesChanged) {
       removeClass(this.emailEl, 'bundle-last-email');
     }
 
-    if (bundleIds.length) {
+    if (bundleKeys.length) {
       // an expanded email stays visible only while it stays in the same bundle; a moved email follows its new bundle's state
       let showEmail = !bundlesChanged && this.emailEl.getAttribute('data-inbox') === 'show-bundled';
-      bundleIds.forEach(bundleId => {
-        this.emailEl.setAttribute(`data-${bundleId}`, 'true');
-        const bundle = document.querySelector(`[data-inbox="${bundleId}"]`);
+      bundleKeys.forEach(key => {
+        const bundle = document.querySelector(`[data-inbox="${key}"]`);
         if (bundle && !showEmail) {
           showEmail = bundle.getAttribute('data-show-emails') === 'true';
         }
       });
 
       this.emailEl.setAttribute('data-inbox', showEmail ? 'show-bundled' : 'bundled');
-      this.emailEl.setAttribute('data-bundles', bundles);
+      this.emailEl.setAttribute('data-bundle-keys', bundles);
     } else {
       this.emailEl.setAttribute('data-inbox', 'email');
-      this.emailEl.removeAttribute('data-bundles');
+      this.emailEl.removeAttribute('data-bundle-keys');
       (this.emailEl.parentNode as HTMLElement).style.order = String(this.order);
       if (isUnbundled) {
         labels.forEach(label => {
