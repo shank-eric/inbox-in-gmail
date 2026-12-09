@@ -40,6 +40,9 @@ export const OUTLOOK_CLASSES = {
 
 const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 
+const READING_PANE = '#ReadingPaneContainerId';
+export const TOP_BAR_CLASS = 'top-bar';
+
 export const OUTLOOK_SELECTORS = {
   ...CLASS_SELECTORS,
   COMPOSE_SUBJECT_LINE: `${CLASS_SELECTORS.PREVIEW_COMPOSE} input[aria-label="Subject"]`,
@@ -48,7 +51,7 @@ export const OUTLOOK_SELECTORS = {
   COMPOSE_TO_ADDRESS_CONTAINER: `${CLASS_SELECTORS.PREVIEW_COMPOSE} .fui-Input:has([aria-label="To"])`,
   // the contact outlook suggests for what's typed in To
   COMPOSE_RECIPIENT_SUGGESTION: '#FloatingSuggestionsList [role="option"]',
-  PREVIEW_PANE: `${CLASS_SELECTORS.PREVIEW_CONTAINER} #ReadingPaneContainerId`,
+  PREVIEW_PANE: `${CLASS_SELECTORS.PREVIEW_CONTAINER} ${READING_PANE}`,
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
@@ -118,9 +121,9 @@ export const OUTLOOK_CLEANUP = {
   ORDERED_ROW: '[data-inbox]',
   STICKY_ROWS: '.sticky-email, .sticky-bundle-email',
   STICKY_CLASSES: ['sticky-email', 'sticky-bundle-email'],
-  PREVIEW_PANE: '#ReadingPaneContainerId',
+  PREVIEW_PANE: READING_PANE,
   PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
-  TOP_BAR: '.top-bar',
-  TOP_BAR_CLASS: 'top-bar',
+  TOP_BAR: `.${TOP_BAR_CLASS}`,
+  TOP_BAR_CLASS,
   BODY_CLASSES: ['native-list-fallback'],
 };

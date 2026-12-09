@@ -91,6 +91,6 @@ export const GMAIL_CLEANUP = {
   OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
-  SENDER_NAME: '.zA .y2',
+  SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
   BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
 };
