@@ -51,6 +51,9 @@ export const CLASSES = {
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
+  ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
+  RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
 };
 
 export const GMAIL_CLASSES = {
@@ -67,6 +70,16 @@ export const GMAIL_CLASSES = {
   STAR_STARRED_LEGACY: 'T-KT-Jp',
   STAR_STARRED_LEGACY_ALT: 'N6cuDc',
   UNREAD_EMAIL_ROW: 'zE',
+  LEFT_NAV_ROW: 'aim',
+  LEFT_NAV_LIST: 'TK',
+  LEFT_NAV_ITEM: 'TN',
+  LEFT_NAV_ROW_LABEL: 'TO',
+  LEFT_NAV_ACTIVE: 'nZ',
+  LEFT_NAV_UNREAD_COUNT: 'bsU',
+  LEFT_NAV_LABEL_OPTIONS: 'nL',
+  LEFT_NAV_LABEL_ICON: 'qj',
+  LEFT_NAV_COLLAPSED: 'bhZ',
+  CHAT_SIDE_CONTAINER: 'aeN',
 };
 
 const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
@@ -82,11 +95,33 @@ export const GMAIL_SELECTORS = {
   HEADER_LOGO_LINKS: 'a[title="Gmail"], header[role="banner"] a[aria-label="Gmail"]',
   HEADER_LOGO_LINKS_UNLABELLED: 'a[title="Gmail"]:not([aria-label]), header[role="banner"] a[aria-label="Gmail"]',
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span[email]`,
-  // the main menu is the header's only div role=button with aria-expanded (the others are links)
+  // the main menu button is the header's first button with aria-expanded; .gb_Lc is the older hashed class
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
+  INBOX_ROW: '.aHS-bnt',
+  SNOOZED_ROW: '.aHS-bu1',
+  ARCHIVE_ROW: '.aHS-aHO',
+  DRAFTS_ROW: '.aHS-bnq',
+  SENT_ROW: '.aHS-bnu',
+  SPAM_ROW: '.aHS-bnv',
+  TRASH_ROW: '.aHS-bnx',
+  STARRED_ROW: '.aHS-bnw',
+  IMPORTANT_ROW: '.aHS-bns',
+  LEFT_NAV_ROW_PREFIX: 'aHS-',
+  LEFT_NAV_CONTAINER: '.ajl.aib .wT',
+  CHAT_CONTAINER: 'div[aria-label="Hangouts"][role="complementary"]',
+  NAVIGATION: '[role=navigation]',
+  CATEGORY_ROWS: '.byl.aJZ .aim .TO',
+  CATEGORY_UPDATES: '.aS4',
+  CATEGORY_FORUMS: '.aS3',
+  CATEGORY_PROMOTIONS: '.aS5',
+  CATEGORY_SOCIAL: '.aS6',
+  ANY_CATEGORY_ROW: '.byl.aJZ .aim .TO[class*="aS"]',
   ROW_CHECKBOX: '.aid [role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };
+
+export const ARCHIVE_HASH = '#archive';
+export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
 
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';
