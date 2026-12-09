@@ -166,12 +166,17 @@ export default class Email {
     this.emailEl.setAttribute('data-date-label', dateLabel!);
   }
 
+  // rows bundle on the inbox page, and in the inbox pane that stays under an open bundle's results pane
+  // (isInInbox is false under a bundle's hash, so the pane check is what admits those rows)
+  isBundleable() {
+    return isInInbox() || (isInBundle() && !!this.emailEl.closest(GMAIL_SELECTORS.INBOX_PANE));
+  }
+
   processBundle() {
     const tabs = getTabs();
     const labels = this.getLabels().filter(label => !tabs.includes(label.title));
 
-    // only process bundles on the inbox page
-    if (isInInbox() && !isInBundle()) {
+    if (this.isBundleable()) {
       const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
       // current gmail marks only the unstarred star with aXw (team-inbox's .T-KT:not(.aXw));
       // older markup marked the starred one with T-KT-Jp or N6cuDc instead

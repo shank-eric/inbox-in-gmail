@@ -1,6 +1,6 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
+import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, labelSearchSlug, untickRow } from '../shared/utils.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
@@ -8,7 +8,7 @@ import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_CONTAINER, ROW_CHECKBOX } = GMAIL_SELECTORS;
+const { ROW_CHECKBOX } = GMAIL_SELECTORS;
 
 // per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
 export interface BundleStats {
@@ -23,16 +23,22 @@ export interface BundleStats {
   containsUnread?: boolean;
 }
 
+// the bundle open in the results pane: its row anchors the floating pane, so it must outlive a drop to one mail
+export const isOpenBundle = (slug: string) => {
+  const current = isInBundle() ? getCurrentBundle() : null;
+  return !!current && (current === slug || labelSearchSlug(current) === slug);
+};
+
 export default class Bundle {
   declare attrs: BundleStats;
   declare element: HTMLElement | null | undefined;
 
   constructor(attrs: BundleStats) {
     this.attrs = attrs;
-    this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[role=main] .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.key}"]`);
+    this.element = document.querySelector<HTMLElement>(bundleRowSelector(`[data-inbox="${attrs.key}"]`));
     // a bundle that dropped to one mail (the other was starred out) shows that mail unless bundleOne is on;
     // updateStats skips that case, so the old row would keep its stale count and senders
-    const showEmail = attrs.count === 1 && !getOptions().bundleOne;
+    const showEmail = attrs.count === 1 && !getOptions().bundleOne && !isOpenBundle(attrs.slug);
     if ((attrs.count === 0 || showEmail) && this.element) {
       this.element.remove();
       this.element = showEmail ? this.buildBundleWrapper() : null;
@@ -49,7 +55,7 @@ export default class Bundle {
     const { darkerBg, labelBGColor, rawBGColors, textColor } = label;
     const { dateLabel, dateDisplay, rawDate } = email!.dateInfo;
     const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne;
+    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(slug);
     if (showEmail) {
       document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
@@ -153,7 +159,7 @@ export default class Bundle {
 
   updateStats() {
     const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne;
+    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(this.attrs.slug);
     if (this.attrs.count === 0 || showEmail) {
       return;
     }
