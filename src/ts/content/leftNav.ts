@@ -120,6 +120,11 @@ export default {
       this.gmailHighlightedRows = [];
     }
   },
+  // stale-tab cleanup: the clone goes with OWN_NODES, so give gmail's rows back the highlight we took off
+  restoreGmailHighlight() {
+    this.gmailHighlightedRows.forEach(({ row }) => addClass(row, LEFT_NAV_ACTIVE));
+    this.gmailHighlightedRows = [];
+  },
   observeLabelNav() {
     this.applyLabelColors();
     const observer = new MutationObserver(() => {

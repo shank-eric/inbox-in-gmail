@@ -4,7 +4,7 @@ import keyboard from './keyboard.js';
 import { OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
 import { isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
-import { startContextWatch } from '../shared/lifecycle.js';
+import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { cleanupOutlook } from './lifecycle.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
@@ -25,6 +25,9 @@ async function startMail() {
 }
 
 function onRoute() {
+  if (isStopped()) {
+    return;
+  }
   if (!isMailRoute()) {
     return;
   }
