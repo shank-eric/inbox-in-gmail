@@ -103,3 +103,24 @@ export const findCheckboxClasses = async () => {
     icon.textContent = UNCHECKED_CHECKBOX_CLASSES.ICON_TEXT;
   });
 };
+
+// what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
+export const OUTLOOK_CLEANUP = {
+  BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
+  OWN_NODES: '.preview-placeholder, .thread-snippet, .thread-collapse-toggle',
+  // outlook's own date headers, which we only hid
+  DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
+  DATE_HEADER_PROPS: ['display', 'pointer-events'],
+  LABEL_HIDDEN: '[data-label-hidden]',
+  LABEL_TITLE: '[data-label-title]',
+  LABEL_TEXT: 'span',
+  // rows we gave a flex order (email.ts, bundle.ts)
+  ORDERED_ROW: '[data-inbox]',
+  STICKY_ROWS: '.sticky-email, .sticky-bundle-email',
+  STICKY_CLASSES: ['sticky-email', 'sticky-bundle-email'],
+  PREVIEW_PANE: '#ReadingPaneContainerId',
+  PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
+  TOP_BAR: '.top-bar',
+  TOP_BAR_CLASS: 'top-bar',
+  BODY_CLASSES: ['native-list-fallback'],
+};

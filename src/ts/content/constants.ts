@@ -81,3 +81,16 @@ export const GMAIL_SELECTORS = {
 };
 
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';
+
+// what the stale-tab cleanup (lifecycle.ts) takes back out of gmail's page
+export const GMAIL_CLEANUP = {
+  CALENDAR_NODE: `.${CLASSES.CALENDAR_ATTACHMENT_CLASS}`,
+  // gmail's own RSVP action, which our calendar node holds
+  CALENDAR_RSVP_ACTION: '.aKS',
+  // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
+  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder`,
+  PREVIEW_PANE_CLASSES: ['show-preview'],
+  HEADER_IMAGE: '.aCi img',
+  SENDER_NAME: '.zA .y2',
+  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
+};

@@ -24,3 +24,5 @@ export const CLASSES = {
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
 };
+
+export const RELOAD_BAR_ID = 'inbox-reload-bar';
