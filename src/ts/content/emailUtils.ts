@@ -2,6 +2,7 @@ import { DEFAULT_PROFILE_URL, CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './co
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -112,6 +113,10 @@ export const openReminder = async () => {
 
   const focusListener = () => {
     composeContainer.removeEventListener('focus', focusListener, true);
+    // stopped after an extension reload: leave the compose window as gmail opened it
+    if (isStopped()) {
+      return;
+    }
 
     // wait for focus to move before setting value
     setTimeout(() => {

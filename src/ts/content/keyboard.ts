@@ -2,6 +2,7 @@ import { hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
 import { isInBundle, isMailRoute, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
 import { isActiveInstance } from './instance.js';
+import { isStopped } from '../shared/lifecycle.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 
 const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -24,6 +25,10 @@ export default {
   handleKeyboardEvents(event: KeyboardEvent) {
     if (!isActiveInstance()) {
       return; // a newer copy of the content script handles keys, or Enter would toggle the preview twice
+    }
+    // stopped after an extension reload: our shortcuts act on rows that cleanup removed
+    if (isStopped()) {
+      return;
     }
     if (isTypable(event.target as Element)) {
       return;

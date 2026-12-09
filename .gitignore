@@ -8,3 +8,4 @@ build/
 !.yarn/releases
 src/css/
 src/js/
+src/build-info.json

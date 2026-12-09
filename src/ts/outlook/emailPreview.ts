@@ -2,6 +2,8 @@ import { addClass, doesElementByIdExist, replaceClass, addPixels, hasClass, html
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, rowWrapper, selectRow } from './outlookUtils.js';
+import { isStopped } from '../shared/lifecycle.js';
+import { setPaneStyle } from '../shared/panes.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -111,6 +113,10 @@ export default {
     return document.querySelector<HTMLElement>(PREVIEW_PANE);
   },
   async emailClicked(clickedEmail: Element) {
+    // stopped after an extension reload: let outlook open the email itself, no preview pane
+    if (isStopped()) {
+      return;
+    }
     if (clickedEmail.getAttribute('data-preview-enabled') !== 'true') {
       return;
     }
@@ -213,7 +219,7 @@ export default {
   },
   async adjustPreviewSize(previewPane: HTMLElement, scopes: Element[]) {
     // hidden while a frame was pending; sizing now would leave a gap in the list
-    if (!this.previewShowing) {
+    if (!this.previewShowing || isStopped()) {
       return;
     }
     const previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder')!;
@@ -223,7 +229,7 @@ export default {
       document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
       previewPlaceholder.style.height = '';
       (previewPlaceholder.parentNode!.parentNode as HTMLElement).style.height = '';
-      previewPane.style.height = '';
+      setPaneStyle(previewPane, 'height', '');
       return;
     }
     const firstPass = this.currentEmail!.getAttribute('data-previewing') !== 'true';
@@ -245,8 +251,8 @@ export default {
       // clamped short (re-inserting it on every pass used to cut its transition short); hidePreviewPane animates again
       previewPlaceholder.style.transition = 'none';
       previewPlaceholder.style.height = previewHeight;
-      previewPane.style.height = previewHeight;
-      previewPane.style.width = placeholderWidth;
+      setPaneStyle(previewPane, 'height', previewHeight);
+      setPaneStyle(previewPane, 'width', placeholderWidth);
     }
     // our own writes above need no size pass of their own
     this.previewObserver?.takeRecords();
@@ -350,14 +356,14 @@ export default {
   setPreviewPosition(previewPane: HTMLElement) {
     if (hasClass(previewPane, 'preview-compose')) {
       document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
-      previewPane.style.top = '';
+      setPaneStyle(previewPane, 'top', '');
       return;
     }
     const previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder')!;
     const { offsetTop } = previewPlaceholder;
     const totalTop = addPixels(offsetTop, 45);
     if (previewPane.style.top !== totalTop) {
-      previewPane.style.top = totalTop;
+      setPaneStyle(previewPane, 'top', totalTop);
     }
   },
   // `instant` skips the height transition; `keepRow` stays put on screen as the placeholder collapses
@@ -381,9 +387,9 @@ export default {
     if (previewPane) {
       removeClass(previewPane, 'show-preview');
       // clear inline sizing so the native reading pane isn't constrained while our styling is inactive
-      previewPane.style.height = '';
-      previewPane.style.width = '';
-      previewPane.style.top = '';
+      setPaneStyle(previewPane, 'height', '');
+      setPaneStyle(previewPane, 'width', '');
+      setPaneStyle(previewPane, 'top', '');
     }
     this.previewShowing = false;
     if (previewPlaceholder) {
@@ -397,7 +403,7 @@ export default {
     this.previewObserver = null;
     this.previewObserverTarget = null;
     if (previewPane) {
-      previewPane.style.marginTop = '0';
+      setPaneStyle(previewPane, 'margin-top', '0');
     }
   },
   // called from the row click handler so a selection change that follows a click is expected
@@ -466,6 +472,10 @@ export default {
     }
   },
   async checkPreview() {
+    // stopped after an extension reload: cleanup reset the reading pane, do not reposition it
+    if (isStopped()) {
+      return;
+    }
     const previewPane = this.getPreviewPane();
     if (!previewPane) {
       return;
@@ -475,14 +485,14 @@ export default {
     if (composeContainer) {
       document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
       replaceClass(previewPane, 'preview-compose', 'show-preview');
-      previewPane.style.top = '';
-      previewPane.style.height = '';
+      setPaneStyle(previewPane, 'top', '');
+      setPaneStyle(previewPane, 'height', '');
       return;
     }
     const selectedEmailOptions = previewPane.querySelector(SELECTED_EMAILS_MENU_CONTAINER);
     if (selectedEmailOptions) {
       replaceClass(previewPane, 'show-preview', 'preview-compose');
-      previewPane.style.height = '';
+      setPaneStyle(previewPane, 'height', '');
       this.hidePreviewPane(previewPane);
       return;
     }

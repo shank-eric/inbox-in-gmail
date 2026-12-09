@@ -4,6 +4,7 @@ import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import calendar from './calendar.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 import {
   addClass,
@@ -198,11 +199,15 @@ export default class Email {
         if (isUnbundled) {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
-              // Remove 'Unbundled/' from display in the UI
-              label.element.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!.innerText = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
+              // Remove 'Unbundled/' from display in the UI; the kept title lets cleanup put it back (lifecycle.ts)
+              const labelDisplay = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
+              label.element.setAttribute('data-label-title', label.title);
+              label.element.setAttribute('data-label-display', labelDisplay);
+              label.element.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!.innerText = labelDisplay;
             } else {
-              // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL
+              // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL; marked so cleanup unhides only ours
               label.element.hidden = true;
+              label.element.setAttribute('data-label-hidden', 'true');
             }
           });
         }
@@ -258,6 +263,10 @@ export default class Email {
   }
 
   async emailClicked(event: MouseEvent) {
+    // stopped after an extension reload: let gmail open the email itself
+    if (isStopped()) {
+      return;
+    }
     const target = event.target as HTMLElement;
     this.emailEl.setAttribute('data-selected', 'true');
 

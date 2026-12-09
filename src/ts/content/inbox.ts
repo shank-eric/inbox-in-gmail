@@ -1,13 +1,15 @@
 import Email from './email.js';
 import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setAttributeIfChanged, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
+import { isStopped } from '../shared/lifecycle.js';
+import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -28,6 +30,10 @@ export default {
       observer.disconnect();
       if (!isActiveInstance()) {
         return; // a newer copy of the content script owns the page now
+      }
+      // stopped after an extension reload: write nothing and stay disconnected
+      if (isStopped()) {
+        return;
       }
       try {
         this.processPage();
@@ -52,10 +58,10 @@ export default {
       // right after arriving here the previous view's pane can still hold role=main: skip it and
       // tag on a later pass (the observer only sees childList, so the next row or pane change)
       if (pane && !otherPanes.has(pane)) {
-        pane.setAttribute('data-pane', 'inbox');
+        setPaneAttribute(pane as HTMLElement, 'data-pane', 'inbox');
         const previewPane = pane.querySelector(PREVIEW_PANE);
         if (previewPane) {
-          previewPane.setAttribute('data-pane', 'inbox');
+          setPaneAttribute(previewPane, 'data-pane', 'inbox');
         }
       }
     } else {
@@ -68,7 +74,7 @@ export default {
       // never the role=main pane, so a wrong tag can't blank the view on screen
       const inbox = document.querySelector<HTMLElement>(`${INBOX_PANE}:not([role=main])`);
       if (inbox) {
-        inbox.style.display = 'none';
+        setPaneStyle(inbox, 'display', 'none');
       }
     }
     this.moveBundleElement();
@@ -81,6 +87,10 @@ export default {
     }
   },
   processEmails() {
+    // stopped after an extension reload: our rows and labels were removed, do not add them back
+    if (isStopped()) {
+      return;
+    }
     const isInInboxFlag = isInInbox();
     // with a bundle open the visible results pane is role=main, but the inbox pane under it still needs
     // its rows bundled, or mail that lands meanwhile shows loose and the bundle row goes missing
@@ -207,6 +217,10 @@ export default {
     }, {});
   },
   moveBundleElement() {
+    // stopped after an extension reload: cleanup reset the panes, do not move them again
+    if (isStopped()) {
+      return;
+    }
     if (isInBundle()) {
       const inboxPane = document.querySelector<HTMLElement>(INBOX_PANE);
       const bundlePanes = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}.nH.oy8Mbf:not([data-pane="inbox"])`);
@@ -220,10 +234,10 @@ export default {
           openInbox();
           return;
         }
-        // guarded writes: the kept observer watches bundlePane's attributes
-        setAttributeIfChanged(bundlePane, 'data-pane', 'bundle');
+        // guarded writes: the kept observer watches bundlePane's attributes (setPaneAttribute/setPaneStyle skip an unchanged value)
+        setPaneAttribute(bundlePane, 'data-pane', 'bundle');
         const bundleId = getCurrentBundle();
-        setStyleIfChanged(inboxPane, 'display', '');
+        setPaneStyle(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(bundleId ?? '')}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
@@ -231,19 +245,23 @@ export default {
             bundlePlaceholder = document.createElement('div');
             addClass(bundlePlaceholder, 'bundle-placeholder');
           }
-          setStyleIfChanged(bundlePane, 'position', 'absolute');
+          setPaneStyle(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it
           if (bundleRow.nextSibling !== bundlePlaceholder) {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           }
           // the open row is position:sticky (.btb, bundle.scss), so measure it unstuck
           bundleRow.style.position = 'initial';
-          setStyleIfChanged(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
+          setPaneStyle(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
           bundleRow.style.position = '';
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
-            setStyleIfChanged(bundlePane, 'marginTop', `${bundleRow.clientHeight}px`);
+            if (isStopped()) {
+              this.bundleObserver?.disconnect();
+              return;
+            }
+            setPaneStyle(bundlePane, 'margin-top', `${bundleRow.clientHeight}px`);
             setStyleIfChanged(placeholder, 'height', `${bundlePane.offsetHeight}px`);
           };
           const observed = this.bundleObserved;
@@ -274,13 +292,17 @@ export default {
     this.bundleObserved = null;
   },
   restoreBundle() {
+    // stopped after an extension reload: gmail's search runs on its own panes, leave them alone
+    if (isStopped()) {
+      return;
+    }
     const inboxPane = document.querySelector<HTMLElement>(INBOX_PANE);
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
       inboxPane.parentNode!.appendChild(bundlePane);
-      inboxPane.style.display = 'none';
-      bundlePane.removeAttribute('data-pane');
-      bundlePane.setAttribute('data-navigating', 'true');
+      setPaneStyle(inboxPane, 'display', 'none');
+      setPaneAttribute(bundlePane, 'data-pane', null);
+      setPaneAttribute(bundlePane, 'data-navigating', 'true');
     }
   },
 };

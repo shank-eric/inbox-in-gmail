@@ -5,8 +5,10 @@ import inbox from './inbox.js';
 import { reloadOptions, watchOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { GMAIL_SELECTORS } from './constants.js';
+import { moveCompose } from './composeMove.js';
+import { isStopped } from '../shared/lifecycle.js';
 
-const { HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const { COMPOSE_CONTAINER, HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
@@ -43,6 +45,10 @@ export default {
     }
   },
   handleHashChange() {
+    // stopped after an extension reload: gmail handles the hash, no title or bundle-page class from us
+    if (isStopped()) {
+      return;
+    }
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];
@@ -80,9 +86,9 @@ export default {
       // collapse it to get our compose button
       menuButton.click();
     }
-    const composeContainer = await observeForElement(document, '.aic');
-    const mainContainer = document.querySelector('.bkL')!;
-    mainContainer.appendChild(composeContainer);
+    const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
+    const mainContainer = document.querySelector(MAIN_CONTAINER)!;
+    moveCompose(composeContainer, mainContainer);
     const addReminder = document.createElement('div');
     addReminder.className = 'add-reminder';
     addReminder.addEventListener('click', openReminder);

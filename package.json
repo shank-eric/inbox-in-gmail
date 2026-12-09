@@ -8,10 +8,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "yarn clean && yarn build:css && yarn build:ts",
+    "build": "yarn clean && yarn build:css && yarn build:ts && yarn build:stamp",
     "build:css": "sass src/scss/content/index.scss:src/css/content.css src/scss/options.scss:src/css/options.css src/scss/outlook/index.scss:src/css/outlook.css --no-source-map",
+    "build:stamp": "node scripts/stamp-build.mjs",
     "build:ts": "tsc -p .",
-    "clean": "node -e \"fs.rmSync('src/js',{recursive:true,force:true});fs.rmSync('src/css',{recursive:true,force:true})\"",
+    "clean": "node -e \"fs.rmSync('src/js',{recursive:true,force:true});fs.rmSync('src/css',{recursive:true,force:true});fs.rmSync('src/build-info.json',{force:true})\"",
     "lint": "eslint 'src/ts/**/*.ts'",
     "lint:fix": "eslint 'src/ts/**/*.ts' --fix",
     "start": "yarn watch",

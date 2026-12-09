@@ -8,6 +8,7 @@ import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -44,6 +45,10 @@ export default {
           return;
         }
         reloadOptions();
+        // a dead context stops synchronously inside reloadOptions; nothing below may write after cleanup
+        if (isStopped()) {
+          return;
+        }
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
         document.body.classList.toggle('native-list-fallback', runawayRows);
@@ -87,6 +92,10 @@ export default {
     this.observeEmails();
   },
   processEmails() {
+    // stopped after an extension reload: our rows and date labels were removed, do not add them back
+    if (isStopped()) {
+      return;
+    }
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
     const hiddenEmailSelector = `${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`;
     const emailElements = document.querySelectorAll<HTMLElement>(`${emailSelector},${hiddenEmailSelector}`);

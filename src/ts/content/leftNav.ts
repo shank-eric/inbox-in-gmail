@@ -1,6 +1,7 @@
 import { addClass, hasClass, observeForElement, queryParentSelector, removeClass } from '../shared/utils.js';
 import inbox from './inbox.js';
 import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES } from './constants.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const {
   LEFT_MENU_BUTTON, INBOX_ROW, SNOOZED_ROW, LEFT_NAV_ROW, LEFT_NAV_ITEM, LEFT_NAV_ROW_LABEL, LEFT_NAV_ROW_PREFIX, LEFT_NAV_UNREAD_COUNT,
@@ -37,6 +38,11 @@ export default {
   ],
   init() {
     const observer = new MutationObserver(() => {
+      // stopped after an extension reload: add nothing to gmail's menu
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       // Gmail hasn't drawn the rows yet; the observer fires again. Snoozed isn't awaited: it can sit
       // folded under More, and insertArchiveItem runs again from observeLabelNav once it shows up.
       if (!this.findMenuItem(INBOX_ROW)) {
@@ -44,7 +50,11 @@ export default {
       }
       observer.disconnect();
       this.insertArchiveItem();
-      window.addEventListener('hashchange', () => this.highlightArchiveItem());
+      window.addEventListener('hashchange', () => {
+        if (!isStopped()) {
+          this.highlightArchiveItem();
+        }
+      });
 
       const chatContainer = document.querySelector(CHAT_CONTAINER);
       const leftHandChat = chatContainer && queryParentSelector(chatContainer, CHAT_SIDE_CONTAINER);
@@ -113,6 +123,10 @@ export default {
   observeLabelNav() {
     this.applyLabelColors();
     const observer = new MutationObserver(() => {
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       this.insertArchiveItem();
       this.applyLabelColors();
       this.setupClickEventForNodes();
@@ -176,6 +190,10 @@ export default {
   },
   // Gmail highlights its own rows; highlightArchiveItem handles the copy
   activateMenuItem() {
+    // stopped after an extension reload: gmail highlights its own nav item
+    if (isStopped()) {
+      return;
+    }
     inbox.restoreBundle();
   },
   findMenuItem(itemSelector: string) {
