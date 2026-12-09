@@ -62,6 +62,10 @@ export const GMAIL_CLASSES = {
   EMAIL_PARTICIPANT_CONTAINERS: 'yW',
   EMAIL_SUBJECT: 'y6',
   EMAIL_ROW: 'zA',
+  // star button: current gmail marks only the unstarred one (aXw); older markup marked the starred one instead
+  STAR_UNSTARRED: 'aXw',
+  STAR_STARRED_LEGACY: 'T-KT-Jp',
+  STAR_STARRED_LEGACY_ALT: 'N6cuDc',
   UNREAD_EMAIL_ROW: 'zE',
 };
 
@@ -69,9 +73,17 @@ const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${val
 
 export const GMAIL_SELECTORS = {
   ...CLASS_SELECTORS,
+  // the compose button: the classic one, then the newer ones
+  COMPOSE_BUTTON_CLASSIC: '.T-I.T-I-KE.L3',
+  COMPOSE_BUTTON_NEW: '.Yh.akV',
+  COMPOSE_BUTTON_ATTR: '[gh="cm"]',
   EMAIL_DATE: `${CLASS_SELECTORS.EMAIL_DATE_CONTAINER} span`,
+  // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
+  HEADER_LOGO_LINKS: 'a[title="Gmail"], header[role="banner"] a[aria-label="Gmail"]',
+  HEADER_LOGO_LINKS_UNLABELLED: 'a[title="Gmail"]:not([aria-label]), header[role="banner"] a[aria-label="Gmail"]',
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span[email]`,
-  LEFT_MENU_BUTTON: '.gb_Lc[aria-expanded]',
+  // the main menu is the header's only div role=button with aria-expanded (the others are links)
+  LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };

@@ -8,12 +8,18 @@ const { EMAIL_CONTAINER, EMAIL_ROW } = GMAIL_SELECTORS;
 export default {
   addDateLabels() {
     let lastLabel: string | null = null;
+    let lastList: HTMLElement | null = null;
     this.cleanupDateLabels();
     const emailContainer = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
     if (emailContainer) {
       const emailElements = emailContainer.querySelectorAll<HTMLElement>(`${EMAIL_ROW}:not([data-inbox="bundled"])`);
       emailElements.forEach(emailEl => {
         const dateLabel = emailEl.getAttribute('data-date-label');
+        // start the label run again in each list
+        if (emailEl.parentElement !== lastList) {
+          lastList = emailEl.parentElement;
+          lastLabel = null;
+        }
 
         // Add date label if it's a new label
         if (dateLabel !== lastLabel) {
@@ -24,6 +30,9 @@ export default {
     }
   },
   addDateLabel(email: HTMLElement, label: string | null) {
+    if (!email.parentElement) {
+      return; // gmail removed the row during this pass
+    }
     const previousSibling = email.previousSibling as HTMLElement | null;
     if (previousSibling && previousSibling.className === TIME_ROW) {
       if (previousSibling.innerText === label) {
@@ -39,7 +48,7 @@ export default {
     // innerText treats null as ''
     time.innerText = label ?? '';
     timeRow.appendChild(time);
-    email.parentElement!.insertBefore(timeRow, email);
+    email.parentElement.insertBefore(timeRow, email);
   },
   buildDateLabel(date: Date | null | undefined) {
     const now = new Date();
@@ -47,14 +56,17 @@ export default {
       return null;
     }
 
+    // whole calendar days between local midnights, so yesterday works across month and year ends and DST
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+    if (daysAgo === 0) {
+      return DATE_LABELS.TODAY;
+    }
+    if (daysAgo === 1) {
+      return DATE_LABELS.YESTERDAY;
+    }
     if (now.getFullYear() === date.getFullYear()) {
       if (now.getMonth() === date.getMonth()) {
-        if (now.getDate() === date.getDate()) {
-          return DATE_LABELS.TODAY;
-        }
-        if (now.getDate() - 1 === date.getDate()) {
-          return DATE_LABELS.YESTERDAY;
-        }
         return DATE_LABELS.THIS_MONTH;
       }
       return MONTHS[date.getMonth()];

@@ -3,6 +3,9 @@ import navigation from './navigation.js';
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
+import { claimInstance } from './instance.js';
+
+claimInstance();
 
 async function checkForDarkMode() {
   const backgroundEl = await observeForElement(document, '.wl');
@@ -16,7 +19,8 @@ async function checkForDarkMode() {
 
 function isPopupEmail() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('ui') === '2';
+  // ui=2 popout, view=cm compose window (gmail rewrites it to tf=cm), view=pt print, view=om show original
+  return params.get('ui') === '2' || ['cm', 'pt', 'om'].includes(params.get('view') ?? '') || params.get('tf') === 'cm';
 }
 
 function initInboxReborn() {

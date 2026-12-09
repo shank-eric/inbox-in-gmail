@@ -9,7 +9,7 @@ import { addClass, encodeBundleId, querySelectorText, querySelectorWithText, has
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
 const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
-const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
+const { STAR_STARRED_LEGACY, STAR_STARRED_LEGACY_ALT, STAR_UNSTARRED, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT } = GMAIL_SELECTORS;
 
 export interface EmailDateInfo {
@@ -163,19 +163,32 @@ export default class Email {
     // only process bundles on the inbox page
     if (isInInbox() && !isInBundle()) {
       const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
-      const isStarred = hasClass(starContainer, 'T-KT-Jp');
+      // current gmail marks only the unstarred star with aXw (team-inbox's .T-KT:not(.aXw));
+      // older markup marked the starred one with T-KT-Jp or N6cuDc instead
+      const isStarred =
+        (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) ||
+        hasClass(starContainer, STAR_STARRED_LEGACY) ||
+        hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
+      const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
+      const currentIds = shouldBundle ? labels.map(label => encodeBundleId(label.title)) : [];
 
-      if (labels.length && !isStarred && !isUnbundled) {
+      // drop data-<id> for labels gmail removed, so bundle selectors don't match this row
+      (this.emailEl.getAttribute('data-bundles') || '').split('||').forEach(id => {
+        if (id && !currentIds.includes(id)) this.emailEl.removeAttribute(`data-${id}`);
+      });
+
+      if (shouldBundle) {
         if (this.emailEl.getAttribute('data-inbox') !== 'show-bundled') {
           this.emailEl.setAttribute('data-inbox', 'bundled');
         }
         labels.forEach(label => {
           this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, 'true');
         });
-        this.emailEl.setAttribute('data-bundles', labels.map(label => encodeBundleId(label.title)).join('||'));
+        this.emailEl.setAttribute('data-bundles', currentIds.join('||'));
       } else {
         this.emailEl.setAttribute('data-inbox', 'email');
+        this.emailEl.removeAttribute('data-bundles');
         if (isUnbundled) {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {

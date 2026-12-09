@@ -1,6 +1,7 @@
-import { hasClass, isTypable } from '../shared/utils.js';
-import { isInBundle, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
+import { hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
+import { isInBundle, isMailRoute, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
+import { isActiveInstance } from './instance.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 
 const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -13,6 +14,7 @@ interface KeyParameters {
   keyCode: string;
   mainContainer: Element | null;
   shiftKey: boolean;
+  target: EventTarget | null;
 }
 
 export default {
@@ -20,6 +22,17 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    if (!isActiveInstance()) {
+      return; // a newer copy of the content script handles keys, or Enter would toggle the preview twice
+    }
+    if (isTypable(event.target as Element)) {
+      return;
+    }
+    // runs after gmail's own keys too (x, chords, menus), so it stays outside the guard
+    if (!shouldHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
+      setCurrentBundle();
+      return;
+    }
     const currentRow = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
     const currentBundle = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}.${BUNDLE_WRAPPER_CLASS}`);
     const mainContainer = document.querySelector('.AO');
@@ -29,12 +42,10 @@ export default {
       keyCode: event.code,
       mainContainer,
       shiftKey: event.shiftKey,
+      target: event.target,
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (isTypable(event.target as Element)) {
-      return;
-    }
     if (this.handlers[event.code]) {
       this.handlers[event.code]!(parameters);
     } else if (navKeys.includes(event.code)) {
@@ -44,11 +55,16 @@ export default {
     setCurrentBundle();
   },
   handlers: {
-    Enter: ({ currentRow, currentBundle }) => {
-      if (currentRow!.getAttribute('data-inbox') === 'bundled') {
-        currentBundle!.click();
+    Enter: ({ currentRow, currentBundle, target }) => {
+      // a focused button or link (reply, toolbar, label menu) keeps its own enter
+      const onList = target === document.body || (target instanceof Element && !!target.closest(EMAIL_ROW));
+      if (!onList || !currentRow) {
+        return;
+      }
+      if (currentRow.getAttribute('data-inbox') === 'bundled') {
+        currentBundle?.click();
       } else {
-        currentRow!.click();
+        currentRow.click();
       }
     },
     Escape: ({ currentRow }) => {
@@ -58,13 +74,17 @@ export default {
         openInbox();
       }
     },
-    Quote: ({ mainContainer, shiftKey }) => mainContainer!.scrollBy(0, shiftKey ? -250 : -25),
-    Semicolon: ({ mainContainer, shiftKey }) => mainContainer!.scrollBy(0, shiftKey ? 250 : 25),
+    Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
+    Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     KeyT: openReminder,
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   navigate({ currentRow, keyCode }: KeyParameters) {
-    if (currentRow!.getAttribute('data-inbox') === 'bundled') {
+    // no selected row (an open thread, or the list not drawn yet): nothing to move from
+    if (!currentRow) {
+      return;
+    }
+    if (currentRow.getAttribute('data-inbox') === 'bundled') {
       const nextRow = this.findNextVisibleRow(keyCode);
 
       let emailToSelect: Element | null | undefined;
@@ -93,7 +113,7 @@ export default {
       }
       // setAttribute stringifies null, so this has always written "null"
       document.querySelectorAll('[data-selected=true]').forEach(el => el.setAttribute('data-selected', 'null'));
-      currentRow!.setAttribute('data-selected', 'true');
+      currentRow.setAttribute('data-selected', 'true');
     }
   },
   findNextVisibleRow(keyCode: string) {
@@ -104,30 +124,32 @@ export default {
     // - if there's nothing visible after the previous email, stay focused on that one
     const previousEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]:not(.${BUNDLE_WRAPPER_CLASS})`);
     const previousBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-selected="true"]`);
+    // nothing selected outside a bundle wrapper, so there is no row to step from
+    if (!previousEmail) {
+      return null;
+    }
 
     const searchNext = keyCode === 'ArrowDown' || keyCode === 'KeyJ';
     const navigator = searchNext ? 'nextSibling' : 'previousSibling';
 
-    let nextRow = previousEmail![navigator] as Element | null;
+    let nextRow = previousEmail[navigator] as Element | null;
     // skip rows that we shouldn't focus on
     // - non emails (date labels, preview pane, etc)
     // - bundled emails
     // - the bundle row from the previously selected email
     let isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
-    let isEmailBundled = nextRow!.getAttribute('data-inbox') === 'bundled';
-    let isPreviousBundle = previousEmail!.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
+    let isEmailBundled = nextRow?.getAttribute('data-inbox') === 'bundled';
+    let isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
     while (nextRow && (!isEmailRow || isEmailBundled || isPreviousBundle)) {
       nextRow = nextRow[navigator] as Element | null;
       if (nextRow) {
         isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
         isEmailBundled = nextRow.getAttribute('data-inbox') === 'bundled';
-        isPreviousBundle = previousEmail!.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
+        isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
       }
     }
     if (nextRow) {
-      if (previousEmail) {
-        previousEmail.setAttribute('data-selected', 'null');
-      }
+      previousEmail.setAttribute('data-selected', 'null');
       if (previousBundle) {
         previousBundle.setAttribute('data-selected', 'null');
       }

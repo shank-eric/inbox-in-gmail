@@ -56,8 +56,30 @@
     line-height: 32px;
   }
 
-  &:hover .avatar {
-    display: none;
+  // Avatar/checkbox hover swap trades visibility on a fixed footprint, not display: the checkbox is narrower than the
+  // avatar, so a display swap reflowed the row under the pointer on hover and clicks could miss (team-inbox #112).
+  // The checkbox sits absolutely over the avatar's slot.
+  .oZ-x3:has(> .avatar) {
+    position: relative;
+
+    > .T-Jo {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      transform: translateY(-50%);
+      visibility: hidden;
+    }
+  }
+
+  &:hover .oZ-x3:has(> .avatar) > .T-Jo,
+  .oZ-x3:has(> .avatar) > .T-Jo[aria-checked='true'],
+  .oZ-x3:has(> .avatar) > .T-Jo.T-Jo-Jp {
+    visibility: visible;
+  }
+
+  &:hover .avatar,
+  .T-Jo[aria-checked='true'] + .avatar {
+    visibility: hidden;
   }
 
   //checkbox-column
@@ -76,7 +98,7 @@
         display: inline;
 
         + .avatar {
-          display: none;
+          visibility: hidden;
         }
       }
     }

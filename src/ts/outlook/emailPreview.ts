@@ -1,17 +1,7 @@
-import {
-  addClass,
-  doesElementByIdExist,
-  replaceClass,
-  addPixels,
-  hasClass,
-  htmlToElements,
-  observeForElement,
-  removeClass,
-  runObserver,
-} from '../shared/utils.js';
+import { addClass, doesElementByIdExist, replaceClass, addPixels, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, selectRow } from './outlookUtils.js';
+import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, rowWrapper, selectRow } from './outlookUtils.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
@@ -20,18 +10,21 @@ const SELECTION_HOLD_MS = 600;
 const PREVIEW_PANE_CLICK_TIMEOUT_MS = 5000;
 // the placeholder's height transition, defined once in email-preview.scss
 const previewResizeMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inbox-reborn-preview-resize')) || 0;
+// the elements matching selector in or under each scope
+const findIn = <E extends Element = HTMLElement>(scopes: Element[], selector: string) =>
+  scopes.flatMap(scope => [...(scope.matches(selector) ? [scope as E] : []), ...scope.querySelectorAll<E>(selector)]);
 // outlook's dark message mode swaps an email's own backgrounds for a mid grey (inline !important, original kept in
 // data-ogsb / data-ogab) that dark reader can't darken; give dark reader the originals back
-const restoreMessageBackgrounds = (previewPane: Element) => {
+const restoreMessageBackgrounds = (scopes: Element[]) => {
   if (document.documentElement.getAttribute('data-darkreader-scheme') !== 'dark') {
     return;
   }
-  previewPane.querySelectorAll<HTMLElement>('[data-ogsb]').forEach(el => {
+  findIn<HTMLElement>(scopes, '[data-ogsb]').forEach(el => {
     if (el.style.getPropertyPriority('background-color') === 'important') {
       el.style.setProperty('background-color', el.getAttribute('data-ogsb'));
     }
   });
-  previewPane.querySelectorAll('[data-ogab]').forEach(el => {
+  findIn(scopes, '[data-ogab]').forEach(el => {
     if (el.getAttribute('bgcolor') !== el.getAttribute('data-ogab')) {
       el.setAttribute('bgcolor', el.getAttribute('data-ogab')!);
     }
@@ -53,8 +46,15 @@ const messageText = (body: Node) => {
   return text.slice(0, 200);
 };
 // a text line under each sender, shown by css while the body is hidden; outlook re-renders headers, so re-add on every pass
-const addMessageSnippets = (previewPane: Element) => {
-  previewPane.querySelectorAll(OUTLOOK_SELECTORS.PREVIEW_MESSAGE_HEADER).forEach(header => {
+const addMessageSnippets = (scopes: Element[]) => {
+  const headers = findIn(scopes, OUTLOOK_SELECTORS.PREVIEW_MESSAGE_HEADER);
+  scopes.forEach(scope => {
+    const header = scope.closest(OUTLOOK_SELECTORS.PREVIEW_MESSAGE_HEADER);
+    if (header) {
+      headers.push(header as HTMLElement);
+    }
+  });
+  headers.forEach(header => {
     if (header.querySelector('.thread-snippet')) {
       return;
     }
@@ -95,6 +95,10 @@ export default {
   showPreview: false,
   previewShowing: false,
   previewObserver: null as MutationObserver | null,
+  previewObserverTarget: null as HTMLElement | null,
+  previewSizeFrame: 0,
+  // what changed in the pane since the last size pass: the messages a batch touched, or null for the whole pane
+  previewSizeScopes: null as Set<Element> | null,
   async hidePreview() {
     this.showPreview = false;
     const previewPane = this.getPreviewPane();
@@ -114,7 +118,8 @@ export default {
     if (!previewPane) {
       return;
     }
-    const clickedEmailContainer = clickedEmail?.querySelector('[data-convid]');
+    // from the wrapper: on some layouts the row itself carries data-convid, and querySelector skips the element it's called on
+    const clickedEmailContainer = (rowWrapper(clickedEmail) ?? clickedEmail).querySelector('[data-convid]');
     const clickedCurrentEmail = clickedEmail && this.currentEmail && this.currentEmail === clickedEmailContainer;
     if (clickedCurrentEmail) {
       if (this.previewShowing) {
@@ -139,7 +144,11 @@ export default {
     if (!previewPlaceholder) {
       previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
     }
-    const parentContainer = this.currentEmail!.parentNode!.parentNode as HTMLElement;
+    const parentContainer = rowWrapper(this.currentEmail!)!;
+    // already under the row: moving it again costs a layout read and re-renders the list (showPreviewPane positions the pane)
+    if (parentContainer.nextSibling === previewPlaceholder && previewPlaceholder.style.order === parentContainer.style.order) {
+      return;
+    }
     // moving the placeholder from above the clicked row to below it removes that much space above
     // the viewport; compensate so the row stays put (by flex order: a pinned row's rect misleads)
     const placeholderHeight = previewPlaceholder.getBoundingClientRect().height;
@@ -156,82 +165,122 @@ export default {
   },
   showPreviewPane(previewPane: HTMLElement) {
     this.movePreviewPane(previewPane);
-    const previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder')!;
     if (!this.previewShowing) {
       addClass(previewPane, 'show-preview');
       this.previewShowing = true;
     }
-
-    const adjustPreviewSize = async () => {
-      // hidden while a mutation was pending; sizing now would leave a gap in the list
-      if (!this.previewShowing) {
-        return;
-      }
-      // every pass: message bodies render (and re-render on a new message) after the pane opens
-      restoreMessageBackgrounds(previewPane);
-      if (hasClass(previewPane, 'preview-compose')) {
-        document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
-        previewPlaceholder.style.height = '';
-        (previewPlaceholder.parentNode!.parentNode as HTMLElement).style.height = '';
-        previewPane.style.height = '';
-        return;
-      }
-      const firstPass = this.currentEmail!.getAttribute('data-previewing') !== 'true';
-      // each thread opens collapsed to the focused (newest) message; reset before measuring and labelling
+    this.observePreviewSize(previewPane);
+    this.setPreviewPosition(previewPane);
+  },
+  // size the pane at most once a frame, however many batches a thread renders in; each show sizes the whole pane,
+  // later batches only the messages they touched
+  observePreviewSize(previewPane: HTMLElement) {
+    if (this.previewObserverTarget !== previewPane) {
+      this.previewObserver?.disconnect();
+      this.previewObserver = new MutationObserver(records => this.queuePreviewSize(previewPane, records));
+      this.previewObserver.observe(previewPane, { subtree: true, childList: true, attributes: true });
+      this.previewObserverTarget = previewPane;
+    }
+    this.queuePreviewSize(previewPane, null);
+  },
+  queuePreviewSize(previewPane: HTMLElement, records: MutationRecord[] | null) {
+    const scopes = this.previewSizeScopes;
+    if (!records) {
+      this.previewSizeScopes = null;
+    } else if (scopes) {
+      records.forEach(record => {
+        if (record.type === 'childList') {
+          // the whole message, so a body that renders after its header still gets its snippet
+          record.addedNodes.forEach(node => {
+            const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+            if (el) {
+              scopes.add(el.closest(PREVIEW_THREAD_ROW) || el);
+            }
+          });
+        } else if ((record.target as Element).matches('[data-ogsb], [data-ogab]')) {
+          scopes.add(record.target as Element);
+        }
+      });
+    }
+    if (!this.previewSizeFrame) {
+      this.previewSizeFrame = requestAnimationFrame(() => {
+        this.previewSizeFrame = 0;
+        const changed = this.previewSizeScopes;
+        this.previewSizeScopes = new Set();
+        this.adjustPreviewSize(previewPane, changed ? Array.from(changed).filter(el => previewPane.contains(el)) : [previewPane]);
+      });
+    }
+  },
+  async adjustPreviewSize(previewPane: HTMLElement, scopes: Element[]) {
+    // hidden while a frame was pending; sizing now would leave a gap in the list
+    if (!this.previewShowing) {
+      return;
+    }
+    const previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder')!;
+    // message bodies render (and re-render on a new message) after the pane opens
+    restoreMessageBackgrounds(scopes);
+    if (hasClass(previewPane, 'preview-compose')) {
+      document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
+      previewPlaceholder.style.height = '';
+      (previewPlaceholder.parentNode!.parentNode as HTMLElement).style.height = '';
+      previewPane.style.height = '';
+      return;
+    }
+    const firstPass = this.currentEmail!.getAttribute('data-previewing') !== 'true';
+    // each thread opens collapsed to the focused (newest) message; reset before measuring and labelling
+    if (firstPass) {
+      removeClass(previewPane, 'thread-expanded');
+    }
+    this.updateCollapseButton(previewPane);
+    addMessageSnippets(scopes);
+    // thread + subject header; the copilot summary banner is hidden by css
+    const previewEls = Array.from(previewPane.querySelectorAll<HTMLElement>(`${PREVIEW_WRAPPER} > div,${PREVIEW_CALENDAR_CONFLICT_CONTAINER}`));
+    const previewHeight = addPixels(...previewEls.map(el => el.offsetHeight), 12);
+    // width is controlled by the window size, not by the email preview
+    const placeholderWidth = getComputedStyle(previewPlaceholder).width;
+    const { height: placeholderHeight } = previewPlaceholder.style;
+    const sizeChanged = previewHeight !== placeholderHeight;
+    if (sizeChanged) {
+      // the placeholder is the list's scroll range: size it at once so outlook's jump to the first unread message isn't
+      // clamped short (re-inserting it on every pass used to cut its transition short); hidePreviewPane animates again
+      previewPlaceholder.style.transition = 'none';
+      previewPlaceholder.style.height = previewHeight;
+      previewPane.style.height = previewHeight;
+      previewPane.style.width = placeholderWidth;
+    }
+    // our own writes above need no size pass of their own
+    this.previewObserver?.takeRecords();
+    if (firstPass || sizeChanged) {
       if (firstPass) {
-        removeClass(previewPane, 'thread-expanded');
-      }
-      this.updateCollapseButton(previewPane);
-      addMessageSnippets(previewPane);
-      // thread + subject header; the copilot summary banner is hidden by css
-      const previewEls = Array.from(previewPane.querySelectorAll<HTMLElement>(`${PREVIEW_WRAPPER} > div,${PREVIEW_CALENDAR_CONFLICT_CONTAINER}`));
-      const previewHeight = addPixels(...previewEls.map(el => el.offsetHeight), 12);
-      // width is controlled by the window size, not by the email preview
-      const placeholderWidth = getComputedStyle(previewPlaceholder).width;
-      const { height: placeholderHeight } = previewPlaceholder.style;
-      const sizeChanged = previewHeight !== placeholderHeight;
-      if (sizeChanged) {
-        previewPlaceholder.style.height = previewHeight;
-        previewPane.style.height = previewHeight;
-        previewPane.style.width = placeholderWidth;
-      }
-      if (firstPass || sizeChanged) {
-        if (firstPass) {
-          document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
-          this.currentEmail!.setAttribute('data-previewing', 'true');
-          document.querySelectorAll('.sticky-email').forEach(el => removeClass(el, 'sticky-email'));
-          document.querySelectorAll('.sticky-bundle-email').forEach(el => removeClass(el, 'sticky-bundle-email'));
-          const isBundled = (this.currentEmail!.parentNode as Element).getAttribute('data-inbox') === 'show-bundled';
-          addClass(this.currentEmail!.parentNode!.parentNode as Element, isBundled ? 'sticky-bundle-email' : 'sticky-email');
-          // pin the email under its bundle row
-          const bundleRow = isBundled ? document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-show-emails="true"]`) : null;
-          const bundleRowHeight = bundleRow ? bundleRow.getBoundingClientRect().height : 0;
-          if (bundleRow) {
-            (this.currentEmail!.parentNode!.parentNode as HTMLElement).style.setProperty('top', `${bundleRowHeight}px`, 'important');
-          }
-          this.pinnedHeight = bundleRowHeight + this.currentEmail!.getBoundingClientRect().height;
-          this.previewOpenedAt = Date.now();
-          await observeForElement(previewPane, `${PREVIEW_THREAD_ROW} #focused`);
-          // hidden while waiting for the message to render
-          if (!this.previewShowing) {
-            return;
-          }
-          restoreMessageBackgrounds(previewPane);
-          this.scrollMessageIntoView(this.openMessage(previewPane), previewPane);
-        } else if (Date.now() - this.previewOpenedAt < 2000) {
-          // the body usually renders after the first size pass; follow it
-          const openMessage = this.openMessage(previewPane);
-          if (openMessage) {
-            this.scrollMessageIntoView(openMessage, previewPane);
-          }
+        document.querySelectorAll('[data-previewing="true"]').forEach(el => el.setAttribute('data-previewing', 'false'));
+        this.currentEmail!.setAttribute('data-previewing', 'true');
+        document.querySelectorAll('.sticky-email').forEach(el => removeClass(el, 'sticky-email'));
+        document.querySelectorAll('.sticky-bundle-email').forEach(el => removeClass(el, 'sticky-bundle-email'));
+        const isBundled = this.currentEmail!.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'show-bundled';
+        addClass(rowWrapper(this.currentEmail!), isBundled ? 'sticky-bundle-email' : 'sticky-email');
+        // pin the email under its bundle row
+        const bundleRow = isBundled ? document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-show-emails="true"]`) : null;
+        const bundleRowHeight = bundleRow ? bundleRow.getBoundingClientRect().height : 0;
+        if (bundleRow) {
+          rowWrapper(this.currentEmail!)?.style.setProperty('top', `${bundleRowHeight}px`, 'important');
+        }
+        this.pinnedHeight = bundleRowHeight + this.currentEmail!.getBoundingClientRect().height;
+        this.previewOpenedAt = Date.now();
+        await observeForElement(previewPane, `${PREVIEW_THREAD_ROW} #focused`);
+        // hidden while waiting for the message to render
+        if (!this.previewShowing) {
+          return;
+        }
+        restoreMessageBackgrounds([previewPane]);
+        this.scrollMessageIntoView(this.openMessage(previewPane), previewPane);
+      } else if (Date.now() - this.previewOpenedAt < 2000) {
+        // the body usually renders after the first size pass; follow it
+        const openMessage = this.openMessage(previewPane);
+        if (openMessage) {
+          this.scrollMessageIntoView(openMessage, previewPane);
         }
       }
-      this.previewObserver!.observe(previewPane, { subtree: true, attributes: true });
-    };
-    this.previewObserver = runObserver(previewPane, { subtree: true, attributes: true }, adjustPreviewSize, false, this.previewObserver);
-    adjustPreviewSize();
-
-    this.setPreviewPosition(previewPane);
+    }
   },
   // the message whose body css shows: the focused one (newest on open, top or bottom by outlook's order setting)
   openMessage(previewPane: Element) {
@@ -288,9 +337,10 @@ export default {
     } else if (bottom > visibleBottom) {
       delta = bottom - visibleBottom;
     }
-    // never scroll the conversation's subject header (the top of the pane) under the pinned rows
+    // never scroll the conversation's subject header (the top of the pane) under the pinned rows just to show the
+    // pane's end; a real message row (the first unread, which outlook focuses) is scrolled to even on a long thread
     const headerRoom = previewPane.getBoundingClientRect().top - visibleTop;
-    if (delta > 0 && headerRoom < delta) {
+    if (target === previewPane && delta > 0 && headerRoom < delta) {
       delta = Math.max(0, headerRoom);
     }
     if (Math.abs(delta) > 1) {
@@ -337,11 +387,15 @@ export default {
     }
     this.previewShowing = false;
     if (previewPlaceholder) {
+      // a size pass left the transition off
+      if (!instant) {
+        previewPlaceholder.style.transition = '';
+      }
       previewPlaceholder.style.height = '0';
     }
-    if (this.previewObserver) {
-      this.previewObserver.disconnect();
-    }
+    this.previewObserver?.disconnect();
+    this.previewObserver = null;
+    this.previewObserverTarget = null;
     if (previewPane) {
       previewPane.style.marginTop = '0';
     }
@@ -440,8 +494,8 @@ export default {
     const selectedEmails = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER} [aria-selected="true"]:not(.${BUNDLE_WRAPPER_CLASS}):not(button)`);
     if (selectedEmails.length === 1 && !nothingSelected) {
       const selectedEmail = selectedEmails[0];
-      const selectedEmailIsBundled = selectedEmail && (selectedEmail.parentNode as Element).getAttribute('data-inbox') === 'bundled';
-      const previewBundledEmail = selectedEmail && (selectedEmail.parentNode as Element).getAttribute('data-inbox') === 'show-bundled';
+      const selectedEmailIsBundled = selectedEmail?.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'bundled';
+      const previewBundledEmail = selectedEmail?.closest(EMAIL_ROW)?.getAttribute('data-inbox') === 'show-bundled';
       const currentEmailChanged = this.currentEmail !== selectedEmail;
       if (currentEmailChanged && this.isUnexpectedSelection(selectedEmail)) {
         // hold; handleRemovedEmail takes over if the row is removed, else the change is accepted

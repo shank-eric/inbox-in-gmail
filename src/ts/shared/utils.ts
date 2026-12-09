@@ -40,17 +40,17 @@ export const observeForRemoval = (el: ParentNode | null | undefined, selector: s
 export const runObserver = (
   element: Node | null | undefined,
   options: MutationObserverInit,
-  callback: () => unknown,
+  callback: (records: MutationRecord[]) => unknown,
   runContinously: boolean,
   existingObserver?: MutationObserver | null
 ) => {
   if (existingObserver) {
     existingObserver.disconnect();
   }
-  const observer = new MutationObserver(async () => {
+  const observer = new MutationObserver(async records => {
     observer.disconnect();
     try {
-      await callback();
+      await callback(records);
     } catch (error) {
       console.error(error);
     } finally {
@@ -84,6 +84,73 @@ export const isTypable = (element: Element) => {
   const role = element.getAttribute && element.getAttribute('role');
   const contentEditable = element.getAttribute && element.getAttribute('contenteditable');
   return ['INPUT', 'TEXTAREA'].includes(element.tagName) || role === 'textbox' || contentEditable === 'true';
+};
+
+// gmail chords (g i, g t, * a): the key after a leader belongs to gmail, not to us
+const CHORD_WINDOW_MS = 1500;
+const CHORD_LEADERS = ['g', '*'];
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+let chordStartedAt = 0;
+// widgets that move focus with arrows themselves; the one holding mail rows is the list, which is ours
+const WIDGET_ROLES = [
+  'menu',
+  'menubar',
+  'menuitem',
+  'dialog',
+  'alertdialog',
+  'listbox',
+  'tree',
+  'grid',
+  'combobox',
+  'tablist',
+  'radiogroup',
+  'slider',
+  'spinbutton',
+]
+  .map(role => `[role="${role}"]`)
+  .concat('[aria-modal="true"]')
+  .join(',');
+
+// whether the target sits in a focus-moving widget, and whether that widget is the mail list (it holds the rows)
+const widgetAround = (target: Element, mailRowSelector: string) => {
+  const widget = target.closest?.(WIDGET_ROLES);
+  return { widget, isMailList: !!widget && (!!widget.querySelector(mailRowSelector) || !!widget.closest(mailRowSelector)) };
+};
+
+export const isInMailList = (target: Element, mailRowSelector: string) => widgetAround(target, mailRowSelector).isMailList;
+
+interface KeyGuardOptions {
+  isMailRoute: () => boolean;
+  mailRowSelector: string;
+}
+
+// whether a keydown is one of ours: no ctrl/meta/alt, not typed into a field, not the second key of a chord,
+// on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
+export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
+  const target = event.target as Element;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+    return false;
+  }
+  if (isTypable(target)) {
+    return false;
+  }
+  // a lone Shift (needed for *) must not reset the chord window
+  if (MODIFIER_KEYS.includes(event.key)) {
+    return false;
+  }
+  const inChord = Date.now() - chordStartedAt < CHORD_WINDOW_MS;
+  chordStartedAt = CHORD_LEADERS.includes(event.key) && !inChord ? Date.now() : 0;
+  if (inChord) {
+    return false;
+  }
+  if (!isMailRoute()) {
+    return false;
+  }
+  const { widget, isMailList } = widgetAround(target, mailRowSelector);
+  if (widget && !isMailList) {
+    return false;
+  }
+  return true;
 };
 
 export const pixelsToInt = (pixels: number | string) => (typeof pixels === 'number' ? pixels : parseInt(pixels.replace('px', '')));
@@ -131,6 +198,18 @@ export const buildSelectors = <K extends string>(classObject: Record<K, string>)
 // ---- Classes ---- \\
 // a detached element may have been re-mounted under the same id
 export const doesElementByIdExist = (el: Element | null | undefined) => !!el && !!document.getElementById(el.getAttribute('id') ?? '');
+
+// skips the write when the value is unchanged, so attribute observers don't fire on a no-op
+export const setAttributeIfChanged = (el: Element, name: string, value: string) => {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+};
+
+type StyleProp = { [K in keyof CSSStyleDeclaration]: CSSStyleDeclaration[K] extends string ? K : never }[keyof CSSStyleDeclaration];
+
+// same for inline styles: skips the write when the value is unchanged
+export const setStyleIfChanged = (el: HTMLElement, prop: StyleProp, value: string) => {
+  if (el.style[prop] !== value) el.style[prop] = value;
+};
 
 export const hasClass = (element: Element | null | undefined, className: string) => element && element.classList && element.classList.contains(className);
 

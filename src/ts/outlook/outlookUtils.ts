@@ -56,7 +56,13 @@ export const matchesMyEmail = (email: string | null | undefined) => {
 };
 
 export const isSearchResults = () => !!document.querySelector('#searchBoxId-Mail [data-icon-name="ArrowLeftRegular"]');
-export const isInInbox = () => document.location.pathname === '/mail/' || document.location.pathname.match(/mail\/inbox/g);
+// mail is outlook's default app, so the bare host (/) is mail too.
+// calendar, people, to do and files live outside /mail in the same tab
+export const isMailPath = (pathname: string) => /^\/(mail(\/|$)|$)/.test(pathname);
+// the inbox, an opened inbox message (/mail/inbox/id/<id>) and a secondary mailbox's (/mail/0/...)
+export const isInboxPath = (pathname: string) => /^\/(mail(\/\d+)?(\/(inbox(\/.*)?)?)?)?$/.test(pathname);
+export const isInInbox = () => isInboxPath(document.location.pathname);
+export const isMailRoute = () => isMailPath(document.location.pathname);
 
 export const getOutlookSelectedRow = () =>
   document.querySelector(`${EMAIL_ROW_OUTER_CONTAINER}[aria-selected="true"]`)?.closest<HTMLElement>(`.${EMAIL_ROW_CLASS}`);
@@ -82,6 +88,9 @@ export const bundleWrapperFor = (row: Element) => {
   const [bundleId] = (row.getAttribute('data-bundles') || '').split('||');
   return bundleId ? document.querySelector<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`) : null;
 };
+
+// the element around a row that carries its flex order; found from the row, not by counting parents from the convid node
+export const rowWrapper = (el: Element) => el.closest(`.${EMAIL_ROW_CLASS}`)?.parentElement ?? null;
 
 // rows are laid out by flex order, not dom order (outlook appends new mail at the end of the dom)
 // a missing parent gives parseFloat(undefined), NaN, so 0
