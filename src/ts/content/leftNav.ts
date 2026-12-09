@@ -7,7 +7,7 @@ const {
   LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, CHAT_CONTAINER, CHAT_SIDE_CONTAINER, NAVIGATION,
   CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
 } = GMAIL_SELECTORS;
-const { LEFT_NAV_ACTIVE, LEFT_NAV_COLLAPSED, LEFT_NAV_LIST } = GMAIL_CLASSES;
+const { LEFT_NAV_ACTIVE, LEFT_NAV_ACTIVE_EXTRA, LEFT_NAV_ROW_ACTIVE, LEFT_NAV_COLLAPSED, LEFT_NAV_LIST } = GMAIL_CLASSES;
 const { ARCHIVE_ITEM_CLASS, LEFT_HAND_CHAT_CLASS, RIGHT_HAND_CHAT_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
@@ -90,23 +90,30 @@ export default {
     this.findMenuItem(INBOX_ROW)?.parentNode?.appendChild(item);
     this.highlightArchiveItem();
   },
-  // #archive isn't a Gmail route, so Gmail leaves its last row highlighted: take that highlight off while
+  // On #all Gmail highlights its own All Mail row, not our clone: take that highlight off while
   // Archive is active and give it back only when leaving to that row's own route. Anywhere else (another row,
   // a search, settings) the saved highlight is dropped: Gmail highlights the new row itself, or none at all
   gmailHighlightedRows: [] as { row: Element; route: string }[],
   highlightArchiveItem() {
-    const archiveRow = document.querySelector(`.${ARCHIVE_ITEM_CLASS} ${LEFT_NAV_ROW_LABEL}`);
+    const archiveItem = document.querySelector(`.${ARCHIVE_ITEM_CLASS}`);
+    const archiveRow = archiveItem?.querySelector(LEFT_NAV_ROW_LABEL);
+    // Gmail's selected look comes from the label's active classes (nZ, aiq) and its row's active class
+    const setActive = (label: Element | null | undefined, active: boolean) => {
+      (active ? addClass : removeClass)(label, LEFT_NAV_ACTIVE);
+      (active ? addClass : removeClass)(label, LEFT_NAV_ACTIVE_EXTRA);
+      (active ? addClass : removeClass)(label?.parentElement, LEFT_NAV_ROW_ACTIVE);
+    };
     const route = routeOf(window.location.hash);
     if (route === ARCHIVE_HASH) {
-      addClass(archiveRow, LEFT_NAV_ACTIVE);
+      setActive(archiveRow, true);
       document.querySelectorAll(GMAIL_HIGHLIGHTED_ROW).forEach(row => {
         const link = row.querySelector('a');
         this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
-        removeClass(row, LEFT_NAV_ACTIVE);
+        setActive(row, false);
       });
     } else {
-      removeClass(archiveRow, LEFT_NAV_ACTIVE);
-      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => addClass(row, LEFT_NAV_ACTIVE));
+      setActive(archiveRow, false);
+      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => setActive(row, true));
       this.gmailHighlightedRows = [];
     }
   },

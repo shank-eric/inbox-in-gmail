@@ -52,6 +52,7 @@ export const CLASSES = {
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  HEADER_LOGO_CLASS: 'header-logo',
   LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
   RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
 };
@@ -68,9 +69,11 @@ export const GMAIL_CLASSES = {
   UNREAD_EMAIL_ROW: 'zE',
   LEFT_NAV_ROW: 'aim',
   LEFT_NAV_LIST: 'TK',
+  LEFT_NAV_ROW_ACTIVE: 'ain',
   LEFT_NAV_ITEM: 'TN',
   LEFT_NAV_ROW_LABEL: 'TO',
   LEFT_NAV_ACTIVE: 'nZ',
+  LEFT_NAV_ACTIVE_EXTRA: 'aiq',
   LEFT_NAV_UNREAD_COUNT: 'bsU',
   LEFT_NAV_LABEL_OPTIONS: 'nL',
   LEFT_NAV_LABEL_ICON: 'qj',
@@ -85,6 +88,8 @@ export const GMAIL_SELECTORS = {
   EMAIL_DATE: `${CLASS_SELECTORS.EMAIL_DATE_CONTAINER} span`,
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span[email]`,
   // the main menu button is the header's first button with aria-expanded; .gb_Lc is the older hashed class
+  // Gmail's logo link has no title or id now; it's the only header link that points at a hash route
+  HEADER_LOGO: 'header[role="banner"] a[href^="#"]',
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
   INBOX_ROW: '.aHS-bnt',
@@ -109,7 +114,7 @@ export const GMAIL_SELECTORS = {
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };
 
-export const ARCHIVE_HASH = '#archive';
+export const ARCHIVE_HASH = '#all';
 export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
 
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';

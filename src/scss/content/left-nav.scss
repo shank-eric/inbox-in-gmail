@@ -51,7 +51,7 @@
                   font-weight: normal;
                 }
 
-                [href="#archive"] {
+                [href="#all"] {
                   background-image: url('chrome-extension://__MSG_@@extension_id__/images/ic_done_clr_24dp_r4_2x.png') !important;
                 }
               }
@@ -83,14 +83,6 @@
             order: 100;
           }
 
-          > .aim:has(.aHS-bnt),
-          > .aim:has(.aHS-bu1),
-          > .archive-menu-item {
-            .TO .TN {
-              height: 50px;
-            }
-          }
-
           > .aim:has(.aHS-bnt) {
             order: 0;
           }
@@ -101,9 +93,6 @@
 
           > .archive-menu-item {
             order: 2;
-            margin-bottom: 8px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgb(221, 221, 221);
           }
         }
       }
