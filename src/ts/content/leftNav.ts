@@ -1,19 +1,20 @@
 import { addClass, hasClass, observeForElement, queryParentSelector, removeClass } from '../shared/utils.js';
 import inbox from './inbox.js';
-import { GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES } from './constants.js';
 
-const { LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
+const {
+  LEFT_MENU_BUTTON, INBOX_ROW, SNOOZED_ROW, LEFT_NAV_ROW, LEFT_NAV_ITEM, LEFT_NAV_ROW_LABEL, LEFT_NAV_ROW_PREFIX, LEFT_NAV_UNREAD_COUNT,
+  LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, CHAT_CONTAINER, CHAT_SIDE_CONTAINER, NAVIGATION,
+  CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
+} = GMAIL_SELECTORS;
+const { LEFT_NAV_ACTIVE, LEFT_NAV_COLLAPSED } = GMAIL_CLASSES;
+const { ARCHIVE_ITEM_CLASS, LEFT_HAND_CHAT_CLASS, RIGHT_HAND_CHAT_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
 // and Gmail redraws rows that move. Our order comes from CSS (left-nav.scss), and Archive is a copy
 // of the Snoozed row that only sets the hash.
-const INBOX_ROW = '.aHS-bnt';
-const SNOOZED_ROW = '.aHS-bu1';
-const ARCHIVE_ITEM_CLASS = 'archive-menu-item';
-const ARCHIVE_HASH = '#archive';
-const GMAIL_HIGHLIGHTED_ROW = `.TK .aim:not(.${ARCHIVE_ITEM_CLASS}) .TO.nZ`;
-const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+const GMAIL_HIGHLIGHTED_ROW = `.TK ${LEFT_NAV_ROW}:not(.${ARCHIVE_ITEM_CLASS}) ${LEFT_NAV_ROW_LABEL}.${LEFT_NAV_ACTIVE}`;
 
 // '#inbox/abc?compose=new' -> '#inbox'. Label and category rows keep their name, so each is its own route:
 // '#label/Foo/abc' -> '#label/Foo', '#category/social?x' -> '#category/social'
@@ -26,13 +27,13 @@ export default {
   menuItems: [
     { label: 'inbox', selector: INBOX_ROW },
     { label: 'snoozed', selector: SNOOZED_ROW },
-    { label: 'archive', selector: '.aHS-aHO' },
-    { label: 'drafts', selector: '.aHS-bnq' },
-    { label: 'sent', selector: '.aHS-bnu' },
-    { label: 'spam', selector: '.aHS-bnv' },
-    { label: 'trash', selector: '.aHS-bnx' },
-    { label: 'starred', selector: '.aHS-bnw' },
-    { label: 'important', selector: '.aHS-bns' },
+    { label: 'archive', selector: GMAIL_SELECTORS.ARCHIVE_ROW },
+    { label: 'drafts', selector: GMAIL_SELECTORS.DRAFTS_ROW },
+    { label: 'sent', selector: GMAIL_SELECTORS.SENT_ROW },
+    { label: 'spam', selector: GMAIL_SELECTORS.SPAM_ROW },
+    { label: 'trash', selector: GMAIL_SELECTORS.TRASH_ROW },
+    { label: 'starred', selector: GMAIL_SELECTORS.STARRED_ROW },
+    { label: 'important', selector: GMAIL_SELECTORS.IMPORTANT_ROW },
   ],
   init() {
     const observer = new MutationObserver(() => {
@@ -45,9 +46,9 @@ export default {
       this.insertArchiveItem();
       window.addEventListener('hashchange', () => this.highlightArchiveItem());
 
-      const chatContainer = document.querySelector('div[aria-label="Hangouts"][role="complementary"]');
-      const leftHandChat = chatContainer && queryParentSelector(chatContainer, '.aeN');
-      addClass(document.body, leftHandChat ? 'left-hand-chat' : 'right-hand-chat');
+      const chatContainer = document.querySelector(CHAT_CONTAINER);
+      const leftHandChat = chatContainer && queryParentSelector(chatContainer, CHAT_SIDE_CONTAINER);
+      addClass(document.body, leftHandChat ? LEFT_HAND_CHAT_CLASS : RIGHT_HAND_CHAT_CLASS);
       this.setupClickEventForNodes();
       this.observeLabelNav();
       this.checkShownCategories();
@@ -63,9 +64,9 @@ export default {
     }
     const item = template.cloneNode(true) as HTMLElement;
     item.querySelectorAll('*').forEach(el => GMAIL_WIRING_ATTRIBUTES.forEach(attr => el.removeAttribute(attr)));
-    item.querySelectorAll('.bsU, .nL').forEach(el => el.remove()); // unread count, label options
-    item.querySelectorAll('.TN').forEach(el => {
-      [...el.classList].filter(cls => cls.startsWith('aHS-')).forEach(cls => el.classList.remove(cls));
+    item.querySelectorAll(`${LEFT_NAV_UNREAD_COUNT}, ${LEFT_NAV_LABEL_OPTIONS}`).forEach(el => el.remove()); // unread count, label options
+    item.querySelectorAll(LEFT_NAV_ITEM).forEach(el => {
+      [...el.classList].filter(cls => cls.startsWith(LEFT_NAV_ROW_PREFIX)).forEach(cls => el.classList.remove(cls));
     });
     addClass(item, ARCHIVE_ITEM_CLASS);
     const link = item.querySelector('a');
@@ -89,18 +90,18 @@ export default {
   // a search, settings) the saved highlight is dropped: Gmail highlights the new row itself, or none at all
   gmailHighlightedRows: [] as { row: Element; route: string }[],
   highlightArchiveItem() {
-    const archiveRow = document.querySelector(`.${ARCHIVE_ITEM_CLASS} .TO`);
+    const archiveRow = document.querySelector(`.${ARCHIVE_ITEM_CLASS} ${LEFT_NAV_ROW_LABEL}`);
     const route = routeOf(window.location.hash);
     if (route === ARCHIVE_HASH) {
-      addClass(archiveRow, 'nZ');
+      addClass(archiveRow, LEFT_NAV_ACTIVE);
       document.querySelectorAll(GMAIL_HIGHLIGHTED_ROW).forEach(row => {
         const link = row.querySelector('a');
         this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
-        removeClass(row, 'nZ');
+        removeClass(row, LEFT_NAV_ACTIVE);
       });
     } else {
-      removeClass(archiveRow, 'nZ');
-      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => addClass(row, 'nZ'));
+      removeClass(archiveRow, LEFT_NAV_ACTIVE);
+      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => addClass(row, LEFT_NAV_ACTIVE));
       this.gmailHighlightedRows = [];
     }
   },
@@ -111,11 +112,11 @@ export default {
       this.applyLabelColors();
       this.setupClickEventForNodes();
     });
-    const leftNavContainer = document.querySelector('.ajl.aib .wT');
+    const leftNavContainer = document.querySelector(LEFT_NAV_CONTAINER);
     observer.observe(leftNavContainer!, { subtree: true, childList: true });
   },
   applyLabelColors() {
-    document.querySelectorAll<HTMLElement>('.qj').forEach(labelIcon => {
+    document.querySelectorAll<HTMLElement>(LEFT_NAV_LABEL_ICON).forEach(labelIcon => {
       if (labelIcon.style.borderColor) {
         const color = labelIcon.style.borderColor;
         const text = labelIcon.parentNode!.querySelector('a')!;
@@ -124,27 +125,27 @@ export default {
     });
   },
   setupClickEventForNodes() {
-    const leftNavItems = document.querySelectorAll('.TN');
+    const leftNavItems = document.querySelectorAll(LEFT_NAV_ITEM);
     leftNavItems.forEach(item => item.addEventListener('click', this.activateMenuItem));
   },
   async checkShownCategories() {
     const categorySelectors = {
-      Updates: '.aS4',
-      Forums: '.aS3',
-      Promotions: '.aS5',
-      Social: '.aS6',
+      Updates: CATEGORY_UPDATES,
+      Forums: CATEGORY_FORUMS,
+      Promotions: CATEGORY_PROMOTIONS,
+      Social: CATEGORY_SOCIAL,
     };
     const body = document.querySelector('body')!;
-    const categories = document.querySelectorAll<HTMLElement>('.byl.aJZ .aim .TO');
+    const categories = document.querySelectorAll<HTMLElement>(CATEGORY_ROWS);
     if (categories.length === 0) {
       Object.keys(categorySelectors).forEach(categoryName => {
         body.setAttribute(`data-${categoryName}`, 'false');
       });
     } else {
-      const navContainer = document.querySelector('[role=navigation]');
+      const navContainer = document.querySelector(NAVIGATION);
       // gmail renames the menu button's class, so give up after a while instead of waiting forever
       const menuButton = await observeForElement(document, LEFT_MENU_BUTTON, MENU_BUTTON_TIMEOUT_MS);
-      const navExpanded = !hasClass(navContainer, 'bhZ');
+      const navExpanded = !hasClass(navContainer, LEFT_NAV_COLLAPSED);
       // A collapsed "Categories" header is a lone row with no link. Current Gmail lists each
       // shown category (Purchases, Social, ...) as its own link row, and clicking one navigates.
       const collapsedHeader = categories.length === 1 && !categories[0].querySelector('a[href]');
@@ -154,10 +155,10 @@ export default {
           menuButton?.click(); // expand the nav
         }
         categories[0].click(); // expand the categories
-        await observeForElement(document, '.byl.aJZ .aim .TO[class*="aS"]');
+        await observeForElement(document, ANY_CATEGORY_ROW);
       }
       Object.entries(categorySelectors).forEach(([categoryName, categorySelector]) => {
-        const categoryShown = !!this.findMenuItem(`.byl.aJZ .aim .TO${categorySelector}`);
+        const categoryShown = !!this.findMenuItem(`${CATEGORY_ROWS}${categorySelector}`);
         body.setAttribute(`data-${categoryName}`, String(categoryShown));
       });
       if (!categoriesExpanded) {
@@ -173,6 +174,6 @@ export default {
     inbox.restoreBundle();
   },
   findMenuItem(itemSelector: string) {
-    return queryParentSelector(document.querySelector(itemSelector), '.aim');
+    return queryParentSelector(document.querySelector(itemSelector), LEFT_NAV_ROW);
   },
 };
