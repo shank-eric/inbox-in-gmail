@@ -1,6 +1,11 @@
 type Falsy = false | null | undefined | 0 | '';
 
 // ---- HTML Elements ---- \\
+// Unticks a row's checkbox when it's ticked, so a toolbar action doesn't hit mail the user can no longer see
+export const untickRow = (row: Element, checkboxSelector: string) => {
+  row.querySelector<HTMLElement>(`${checkboxSelector}[aria-checked="true"]`)?.click();
+};
+
 // with a timeout the promise resolves null once it passes without the condition being met
 export function observeForCondition<T>(el: Node | null | undefined, condition: () => T | Falsy): Promise<T>;
 export function observeForCondition<T>(el: Node | null | undefined, condition: () => T | Falsy, timeout: number): Promise<T | null>;

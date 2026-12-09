@@ -1,4 +1,4 @@
-import { addClass, encodeBundleId, observeForCondition, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, encodeBundleId, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
@@ -18,6 +18,7 @@ const {
   PREVIEW_COMPOSE,
   PREVIEW_CONVERSATION_CONTAINER,
   PREVIEW_PANE,
+  ROW_CHECKBOX,
   SELECTED_EMAIL,
   SELECTED_EMAILS_MENU_CONTAINER,
   TIME_ROW,
@@ -89,6 +90,8 @@ export default {
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
     const hiddenEmailSelector = `${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`;
     const emailElements = document.querySelectorAll<HTMLElement>(`${emailSelector},${hiddenEmailSelector}`);
+    // rows on show before this pass; any of them a bundle hides below gets unticked
+    const shownRows = Array.from(emailElements).filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     let selectedEmail = document.querySelector(`${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(SELECTED_EMAIL);
@@ -161,6 +164,11 @@ export default {
         const bundle = new Bundle(stats);
         bundle.updateStats(stats);
       });
+
+      // a ticked email moved into a collapsed bundle is hidden now, and the bundle's checkbox only shows ticked when every
+      // email in it is: untick it so a toolbar action doesn't hit mail the user can't see. Emails ticked while hidden
+      // (the bundle's own checkbox, select all) and emails the user hides by collapsing a bundle stay ticked.
+      shownRows.filter(row => row.getAttribute('data-inbox') === 'bundled').forEach(row => untickRow(row, ROW_CHECKBOX));
 
       const emailBundles = this.getBundledLabels();
       Object.entries(emailBundles).forEach(([label, el]) => {

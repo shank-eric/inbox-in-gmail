@@ -1,7 +1,7 @@
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged, setStyleIfChanged } from '../shared/utils.js';
+import { addClass, addPixels, encodeBundleId, observeForElement, setAttributeIfChanged, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
@@ -9,7 +9,7 @@ import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 
-const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
 // document.querySelectorAll('.v1') -- gmail's loading indicator
@@ -78,6 +78,8 @@ export default {
   processEmails() {
     const isInInboxFlag = isInInbox();
     const emailElements = document.querySelectorAll<HTMLElement>(`${EMAIL_CONTAINER}[role=main] ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`);
+    // rows on show before this pass; any of them a bundle hides below gets unticked
+    const shownRows = Array.from(emailElements).filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(`[role="main"] ${SELECTED_EMAIL}`);
@@ -162,6 +164,10 @@ export default {
         const bundle = new Bundle(stats);
         bundle.updateStats();
       });
+
+      // a ticked row moved into a bundle is hidden now: untick it so a toolbar action doesn't hit mail the user can't see
+      // (rows ticked while already hidden, e.g. by select all, stay ticked)
+      shownRows.filter(row => row.getAttribute('data-inbox') === 'bundled').forEach(row => untickRow(row, ROW_CHECKBOX));
 
       const emailBundles = this.getBundledLabels();
       Object.entries(emailBundles).forEach(([label, el]) => {

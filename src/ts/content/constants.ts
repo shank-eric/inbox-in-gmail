@@ -85,6 +85,7 @@ export const GMAIL_SELECTORS = {
   // the main menu is the header's only div role=button with aria-expanded (the others are links)
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   PREVIEW_PANE: '.Nu.S3.aZ6',
+  ROW_CHECKBOX: '.aid [role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };
 
