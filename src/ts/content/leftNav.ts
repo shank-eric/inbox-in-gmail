@@ -27,7 +27,6 @@ export default {
   menuItems: [
     { label: 'inbox', selector: INBOX_ROW },
     { label: 'snoozed', selector: SNOOZED_ROW },
-    { label: 'archive', selector: GMAIL_SELECTORS.ARCHIVE_ROW },
     { label: 'drafts', selector: GMAIL_SELECTORS.DRAFTS_ROW },
     { label: 'sent', selector: GMAIL_SELECTORS.SENT_ROW },
     { label: 'spam', selector: GMAIL_SELECTORS.SPAM_ROW },
@@ -105,10 +104,16 @@ export default {
     };
     const route = routeOf(window.location.hash);
     if (route === ARCHIVE_HASH) {
-      setActive(archiveRow, true);
+      // runs from the nav observer too, so touch classes only when something is off: our own toggles
+      // would otherwise queue mutations that run this again
+      if (archiveRow && !hasClass(archiveRow, LEFT_NAV_ACTIVE)) {
+        setActive(archiveRow, true);
+      }
       document.querySelectorAll(GMAIL_HIGHLIGHTED_ROW).forEach(row => {
         const link = row.querySelector('a');
-        this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
+        if (!this.gmailHighlightedRows.some(saved => saved.row === row)) {
+          this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
+        }
         setActive(row, false);
       });
     } else {
@@ -123,9 +128,14 @@ export default {
       this.insertArchiveItem();
       this.applyLabelColors();
       this.setupClickEventForNodes();
+      // Gmail re-marks its own row (opening on #all, a nav redraw) after our hashchange pass
+      if (routeOf(window.location.hash) === ARCHIVE_HASH) {
+        this.highlightArchiveItem();
+      }
     });
     const leftNavContainer = document.querySelector(LEFT_NAV_CONTAINER);
-    observer.observe(leftNavContainer!, { subtree: true, childList: true });
+    // class changes too: Gmail can add nZ/aiq to a row without redrawing it
+    observer.observe(leftNavContainer!, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   },
   applyLabelColors() {
     document.querySelectorAll<HTMLElement>(LEFT_NAV_LABEL_ICON).forEach(labelIcon => {

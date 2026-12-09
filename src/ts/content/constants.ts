@@ -94,7 +94,6 @@ export const GMAIL_SELECTORS = {
   PREVIEW_PANE: '.Nu.S3.aZ6',
   INBOX_ROW: '.aHS-bnt',
   SNOOZED_ROW: '.aHS-bu1',
-  ARCHIVE_ROW: '.aHS-aHO',
   DRAFTS_ROW: '.aHS-bnq',
   SENT_ROW: '.aHS-bnu',
   SPAM_ROW: '.aHS-bnv',
