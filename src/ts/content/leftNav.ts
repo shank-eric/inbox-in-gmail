@@ -7,14 +7,14 @@ const {
   LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, CHAT_CONTAINER, CHAT_SIDE_CONTAINER, NAVIGATION,
   CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
 } = GMAIL_SELECTORS;
-const { LEFT_NAV_ACTIVE, LEFT_NAV_COLLAPSED } = GMAIL_CLASSES;
+const { LEFT_NAV_ACTIVE, LEFT_NAV_COLLAPSED, LEFT_NAV_LIST } = GMAIL_CLASSES;
 const { ARCHIVE_ITEM_CLASS, LEFT_HAND_CHAT_CLASS, RIGHT_HAND_CHAT_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
 // and Gmail redraws rows that move. Our order comes from CSS (left-nav.scss), and Archive is a copy
 // of the Snoozed row that only sets the hash.
-const GMAIL_HIGHLIGHTED_ROW = `.TK ${LEFT_NAV_ROW}:not(.${ARCHIVE_ITEM_CLASS}) ${LEFT_NAV_ROW_LABEL}.${LEFT_NAV_ACTIVE}`;
+const GMAIL_HIGHLIGHTED_ROW = `.${LEFT_NAV_LIST} ${LEFT_NAV_ROW}:not(.${ARCHIVE_ITEM_CLASS}) ${LEFT_NAV_ROW_LABEL}.${LEFT_NAV_ACTIVE}`;
 
 // '#inbox/abc?compose=new' -> '#inbox'. Label and category rows keep their name, so each is its own route:
 // '#label/Foo/abc' -> '#label/Foo', '#category/social?x' -> '#category/social'
@@ -75,6 +75,11 @@ export default {
       link.textContent = 'Archive';
       link.removeAttribute('aria-label');
     }
+    // the template's hover text and collapsed-nav tooltip say Snoozed/Inbox
+    item.querySelectorAll('[title], [data-tooltip]').forEach(el => {
+      el.setAttribute('title', 'Archive');
+      el.setAttribute('data-tooltip', 'Archive');
+    });
     item.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
