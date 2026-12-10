@@ -116,61 +116,57 @@ html[data-darkreader-scheme='dark'] body[data-page='archive'] .aeN .ajl.aib .wT 
   }
 }
 
-// Order: Inbox, Starred, Snoozed, Archive, a divider, Drafts, Sent, then the rest in Gmail's order. Gmail keeps these
-// rows in two groups (.byl > .TK), so the first two groups stop drawing a box (display: contents) and their rows
-// become items of .n3, which orders them with CSS order. CSS order rather than moving rows: Gmail loses its click
-// handlers on rows that move. Rows are found by their link, never by label. Each group's old padding and bottom
-// border (.TK above) are redrawn on the rows that now end a block, so the divider is the same line.
+// Order: Inbox, Snoozed, Archive, a divider, Starred, Drafts, Sent, a divider, then the rest in Gmail's order. Gmail
+// keeps its rows in separate groups (.byl > .TK), Purchases alone in the last one, so every group stops drawing a box
+// (display: contents) and its rows become items of .n3, which orders them with CSS order. CSS order rather than
+// moving rows: Gmail loses its click handlers on rows that move. Rows are found by their link, never by label.
+// The groups' padding and bottom border (.TK above) are gone with the boxes, so the two dividers are redrawn on the
+// rows that end a block, with the same line.
 .aeN .ajl.aib .wT .n3 {
   &:has(> .byl .aim a[href$='#inbox']) {
     display: flex;
     flex-direction: column;
-  }
 
-  > .byl:has(.aim a[href$='#inbox']),
-  > .byl:has(.aim a[href$='#starred']) {
-    display: contents;
-
-    > .TK {
+    > .byl {
       display: contents;
 
-      > .aim {
-        order: 100;
+      > .TK {
+        display: contents;
 
-        &:has(a[href$='#inbox']) {
-          order: 0;
-          padding-top: 8px;
-        }
+        > .aim {
+          order: 100;
 
-        &:has(a[href$='#starred']) {
-          order: 1;
-        }
+          &:has(a[href$='#inbox']) {
+            order: 0;
+            padding-top: 8px;
+          }
 
-        &:has(a[href$='#snoozed']) {
-          order: 2;
-        }
+          &:has(a[href$='#snoozed']) {
+            order: 1;
+          }
 
-        &.archive-menu-item {
-          order: 3;
-          padding-bottom: 8px;
-          border-bottom: 1px solid rgb(221, 221, 221);
-        }
+          &.archive-menu-item {
+            order: 2;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgb(221, 221, 221);
+          }
 
-        &:has(a[href$='#drafts']) {
-          order: 4;
-          padding-top: 8px;
-        }
+          &:has(a[href$='#starred']) {
+            order: 3;
+            padding-top: 8px;
+          }
 
-        &:has(a[href$='#sent']) {
-          order: 5;
-          padding-bottom: 8px;
-          border-bottom: 1px solid rgb(221, 221, 221);
+          &:has(a[href$='#drafts']) {
+            order: 4;
+          }
+
+          &:has(a[href$='#sent']) {
+            order: 5;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgb(221, 221, 221);
+          }
         }
       }
     }
-  }
-
-  > .byl:not(:has(.aim a[href$='#inbox'])):not(:has(.aim a[href$='#starred'])) {
-    order: 100;
   }
 }
