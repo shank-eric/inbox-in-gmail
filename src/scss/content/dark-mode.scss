@@ -67,3 +67,35 @@ html[data-darkreader-scheme='dark'] {
     }
   }
 }
+
+// Row selection checkbox (.T-Jo, a white gstatic sprite on a 11px box): Dark Reader inverts the white image to black,
+// checked or not. Draw it from literal colors instead and drop the image.
+html[data-darkreader-scheme='dark'] .zA .T-Jo {
+  filter: none !important;
+  background-image: none !important;
+  background-color: transparent !important;
+  border: 2px solid #9aa0a6 !important;
+  border-radius: 2px !important;
+  box-sizing: border-box;
+  position: relative;
+  width: 16px !important;
+  height: 16px !important;
+
+  &[aria-checked='true'],
+  &.T-Jo-Jp {
+    background-color: #8ab4f8 !important;
+    border-color: #8ab4f8 !important;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 0;
+      width: 4px;
+      height: 8px;
+      border: solid #202124;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+}
