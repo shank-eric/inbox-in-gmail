@@ -81,8 +81,8 @@ export default {
     emailPreview.checkPreview();
     this.processEmails();
     if (isInBundle()) {
-      // processEmails may just have rebuilt the open bundle's row (gmail re-rendered the inbox pane),
-      // and that insert starts no new pass, so place the results pane under it now
+      // processEmails may rebuild or re-bundle rows in the inbox pane (gmail re-rendered it, or new mail landed
+      // above the open row), and that starts no new pass, so place the results pane under the row now
       this.moveBundleElement();
     }
   },
@@ -250,10 +250,13 @@ export default {
           if (bundleRow.nextSibling !== bundlePlaceholder) {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           }
-          // the open row is position:sticky (.btb, bundle.scss), so measure it unstuck
-          bundleRow.style.position = 'initial';
-          setPaneStyle(bundlePane, 'top', addPixels(bundleRow.offsetTop, bundleRow.clientHeight, 4));
-          bundleRow.style.position = '';
+          // the open row is position:sticky (.btb, bundle.scss), so its own offsetTop moves with the scroll. The
+          // placeholder is its non-sticky next sibling (same offsetParent), so its offsetTop is the row's unstuck
+          // bottom edge plus the row's margin-bottom; take back the border (offsetHeight - clientHeight) and that
+          // margin to get the old unstuck offsetTop + clientHeight. Read-only: no write, so no forced relayout.
+          const borderHeight = bundleRow.offsetHeight - bundleRow.clientHeight;
+          const marginBottom = parseFloat(getComputedStyle(bundleRow).marginBottom) || 0;
+          setPaneStyle(bundlePane, 'top', addPixels(bundlePlaceholder.offsetTop, -borderHeight, -Math.round(marginBottom), 4));
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
