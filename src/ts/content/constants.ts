@@ -68,7 +68,6 @@ export const GMAIL_CLASSES = {
   EMAIL_ROW: 'zA',
   UNREAD_EMAIL_ROW: 'zE',
   LEFT_NAV_ROW: 'aim',
-  LEFT_NAV_LIST: 'TK',
   LEFT_NAV_ROW_ACTIVE: 'ain',
   LEFT_NAV_ITEM: 'TN',
   LEFT_NAV_ROW_LABEL: 'TO',

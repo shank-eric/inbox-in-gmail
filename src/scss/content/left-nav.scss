@@ -111,3 +111,23 @@
 html[data-darkreader-scheme='dark'] .aeN .TK .aHS-bnt .qj::before {
   filter: none !important;
 }
+
+// Gmail's own All Mail row (the same #all route as our Archive clone) is only in the nav while More is
+// expanded: hide it, the clone stands in for it
+.aeN .TK > .aim:not(.archive-menu-item):has(a[href$='#all']) {
+  display: none;
+}
+
+// On the Archive page the clone gets the look Gmail gives a selected row (.TO.nZ with bold .n0/.nU), with values
+// copied from a selected row's computed styles. The clone's own selected classes are stripped when it is made.
+// The text rule is as specific as the 'font-weight: normal' rule above, which would otherwise win
+body[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
+  background-color: rgba(255, 255, 255, 0.3);
+  box-shadow: transparent 0 0 0 1px inset;
+
+  .TN .nU,
+  .TN .nU .n0 {
+    color: rgb(238, 238, 238);
+    font-weight: 700;
+  }
+}
