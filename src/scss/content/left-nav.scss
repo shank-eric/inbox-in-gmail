@@ -50,10 +50,6 @@
                 .n0 {
                   font-weight: normal;
                 }
-
-                [href="#all"] {
-                  background-image: url('chrome-extension://__MSG_@@extension_id__/images/ic_done_clr_24dp_r4_2x.png') !important;
-                }
               }
 
               //item-counts
@@ -98,4 +94,20 @@
       }
     }
   }
+}
+
+// Gmail draws each row's icon on the row's .qj div (a white png background), not on the link. The Archive clone's
+// .qj has none, so give it the done check, in the same family as the other rows. Scoped to the clone so Gmail's
+// own All Mail row keeps its icon
+.aeN .TK > .archive-menu-item .qj {
+  background-image: url('https://www.gstatic.com/images/icons/material/system_gm/1x/done_white_20dp.png');
+  background-position: 50% center;
+  background-repeat: no-repeat;
+  background-size: 20px auto;
+}
+
+// The active Inbox row (Gmail's .aHS-bnt) overlays a second icon on .qj::before, and Dark Reader inverts that
+// white png to black on the dark nav, with !important. Take the filter off so it stays white like the other rows
+html[data-darkreader-scheme='dark'] .aeN .TK .aHS-bnt .qj::before {
+  filter: none !important;
 }
