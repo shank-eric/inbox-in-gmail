@@ -112,7 +112,8 @@ export const GMAIL_SELECTORS = {
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
 };
 
-export const ARCHIVE_HASH = '#all';
+// Gmail's search for mail not in the inbox: the Archive page
+export const ARCHIVE_HASH = '#search/-in%3Ainbox';
 export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
 
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';

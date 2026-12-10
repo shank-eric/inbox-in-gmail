@@ -1,5 +1,5 @@
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
-import { isInBundle, isInInbox, openInbox, openReminder } from './emailUtils.js';
+import { isInArchive, isInBundle, isInInbox, openInbox, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { reloadOptions } from '../shared/options.js';
@@ -56,7 +56,8 @@ export default {
       addClass(document.body, BUNDLE_PAGE_CLASS);
     } else {
       removeClass(document.body, BUNDLE_PAGE_CLASS);
-      if (hash === ARCHIVE_HASH) {
+      if (isInArchive()) {
+        hash = ARCHIVE_HASH;
         title = 'archive';
       } else if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
         hash = '#inbox';

@@ -68,29 +68,6 @@
             }
           }
         }
-
-        // Inbox, Snoozed and Archive on top, the rest in Gmail's order. Done with CSS order
-        // rather than by moving rows: Gmail loses its click handlers on rows that move.
-        &:has(> .aim .aHS-bnt) {
-          display: flex;
-          flex-direction: column;
-
-          > * {
-            order: 100;
-          }
-
-          > .aim:has(.aHS-bnt) {
-            order: 0;
-          }
-
-          > .aim:has(.aHS-bu1) {
-            order: 1;
-          }
-
-          > .archive-menu-item {
-            order: 2;
-          }
-        }
       }
     }
   }
@@ -112,14 +89,8 @@ html[data-darkreader-scheme='dark'] .aeN .TK .aHS-bnt .qj::before {
   filter: none !important;
 }
 
-// Gmail's own All Mail row (the same #all route as our Archive clone) is only in the nav while More is
-// expanded: hide it, the clone stands in for it
-.aeN .TK > .aim:not(.archive-menu-item):has(a[href$='#all']) {
-  display: none;
-}
-
 // On the Archive page the clone gets the look Gmail gives a selected row (.TO.nZ with bold .n0/.nU), with values
-// copied from a selected row's computed styles. The clone's own selected classes are stripped when it is made.
+// copied from a selected row's computed styles (Inbox selected, in the test profile). The clone's own selected classes are stripped when it is made.
 // The text rule is as specific as the 'font-weight: normal' rule above, which would otherwise win.
 // Light theme uses Gmail's own selected colors; the Dark Reader values are literal and only apply under its dark scheme
 body[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
@@ -134,10 +105,72 @@ body[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
 }
 
 html[data-darkreader-scheme='dark'] body[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 255, 255, 0.05);
 
-  .TN .nU,
+  .TN .nU {
+    color: rgb(221, 218, 214);
+  }
+
   .TN .nU .n0 {
-    color: rgb(238, 238, 238);
+    color: rgb(232, 230, 227);
+  }
+}
+
+// Order: Inbox, Starred, Snoozed, Archive, a divider, Drafts, Sent, then the rest in Gmail's order. Gmail keeps these
+// rows in two groups (.byl > .TK), so the first two groups stop drawing a box (display: contents) and their rows
+// become items of .n3, which orders them with CSS order. CSS order rather than moving rows: Gmail loses its click
+// handlers on rows that move. Rows are found by their link, never by label. Each group's old padding and bottom
+// border (.TK above) are redrawn on the rows that now end a block, so the divider is the same line.
+.aeN .ajl.aib .wT .n3 {
+  &:has(> .byl .aim a[href$='#inbox']) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  > .byl:has(.aim a[href$='#inbox']),
+  > .byl:has(.aim a[href$='#starred']) {
+    display: contents;
+
+    > .TK {
+      display: contents;
+
+      > .aim {
+        order: 100;
+
+        &:has(a[href$='#inbox']) {
+          order: 0;
+          padding-top: 8px;
+        }
+
+        &:has(a[href$='#starred']) {
+          order: 1;
+        }
+
+        &:has(a[href$='#snoozed']) {
+          order: 2;
+        }
+
+        &.archive-menu-item {
+          order: 3;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgb(221, 221, 221);
+        }
+
+        &:has(a[href$='#drafts']) {
+          order: 4;
+          padding-top: 8px;
+        }
+
+        &:has(a[href$='#sent']) {
+          order: 5;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgb(221, 221, 221);
+        }
+      }
+    }
+  }
+
+  > .byl:not(:has(.aim a[href$='#inbox'])):not(:has(.aim a[href$='#starred'])) {
+    order: 100;
   }
 }

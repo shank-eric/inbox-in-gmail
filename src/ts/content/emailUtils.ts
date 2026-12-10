@@ -132,6 +132,8 @@ export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => 
 export const checkImportantMarkers = () => document.querySelector(`${GMAIL_SELECTORS.EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS}) td.WA.xY`);
 export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('.aKz')).map(el => el.innerText);
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
+// only that exact search (or a thread opened from it): other searches are not Archive
+export const isInArchive = () => /^#search\/-in(%3A|:)inbox(\/|\?|$)/i.test(document.location.hash);
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const getCurrentBundle = () => {
   const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);
