@@ -16,8 +16,9 @@ export default {
     await reloadOptions();
     this.updateFloatingButtons();
     this.updateHeader();
-    if (!isInInbox()) {
-      // always make sure we start on the main inbox page so we can find the right email container
+    if (!isInInbox() && !isInArchive()) {
+      // always make sure we start on the main inbox page so we can find the right email container;
+      // a load straight onto Archive stays there, so it never builds the inbox layout first
       openInbox();
     } else {
       this.handleHashChange();
