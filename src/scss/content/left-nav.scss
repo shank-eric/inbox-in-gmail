@@ -131,6 +131,14 @@ html[data-darkreader-scheme='dark'] body[data-page='archive'] .aeN .ajl.aib .wT 
     padding-bottom: 8px;
     border-bottom: 1px solid rgb(221, 221, 221);
 
+    // Anything else Gmail puts among the rows (the More/Less toggle) goes after the ordered ones, never between
+    // Inbox and Snoozed; the rules below are more specific, so they win
+    > :not(.byl),
+    > .byl > :not(.TK),
+    > .byl > .TK > * {
+      order: 100;
+    }
+
     > .byl {
       display: contents;
 
