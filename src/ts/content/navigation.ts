@@ -1,17 +1,33 @@
-import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
-import { isInArchive, isInBundle, openReminder } from './emailUtils.js';
+import { addClass, hasClass, labelSearchSlug, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
+import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
-import { reloadOptions, watchOptions } from '../shared/options.js';
+import { getOptions, reloadOptions, watchOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { isStopped } from '../shared/lifecycle.js';
 
-const { COMPOSE_CONTAINER, HEADER_LOGO, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
-const { BUNDLE_PAGE_CLASS } = CLASSES;
+const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
+const { BUNDLE_PAGE_CLASS, BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { HEADER_LOGO_CLASS } = ContentClasses;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
+const BUNDLE_ROW_TIMEOUT_MS = 15000;
+
+// only a slug the extension builds (openBundle): a label's search slug, which survives the decode/encode round trip
+const isExtensionBundleHash = (slug: string) => {
+  try {
+    return labelSearchSlug(decodeURIComponent(slug)) === slug;
+  } catch {
+    return false;
+  }
+};
+
+// a bundle at one mail has no row: its mail is shown loose (show-bundled) carrying the label chip
+const hasLoneBundleMail = (slug: string) =>
+  Array.from(document.querySelectorAll(`${INBOX_PANE} [data-inbox="show-bundled"]`)).some(row =>
+    Array.from(row.querySelectorAll(EMAIL_LABELS)).some(label => labelSearchSlug(label.getAttribute('title') ?? '') === slug)
+  );
 
 export default {
   async init() {
@@ -19,9 +35,36 @@ export default {
     watchOptions();
     this.updateFloatingButtons();
     this.updateHeader();
-    // deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox
+    // other deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox
+    this.reopenBundleOnLoad();
     this.handleHashChange();
     window.addEventListener('hashchange', this.handleHashChange);
+  },
+  // a load straight onto a bundle has no inbox pane or bundle row under the results (Gmail never showed
+  // the inbox), so it renders as a plain search page. Load the inbox first, then open the bundle the way a click does.
+  async reopenBundleOnLoad() {
+    const slug = getCurrentBundle();
+    if (!slug || !isExtensionBundleHash(slug) || getOptions().emailBundling !== 'enabled') {
+      return;
+    }
+    const originalHash = window.location.hash;
+    window.location.replace('#inbox');
+    // a bundle shows as a row, or as its lone mail (show-bundled) when it dropped to one mail
+    const found = await observeForCondition(
+      document,
+      () => document.querySelector(`${INBOX_PANE} .${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`) || hasLoneBundleMail(slug),
+      BUNDLE_ROW_TIMEOUT_MS
+    );
+    if (isStopped() || !isInInbox()) {
+      return;
+    }
+    if (found) {
+      // opening the bundle makes isOpenBundle true, so a one-mail bundle gets its row back
+      openBundle(slug);
+    } else if (window.location.hash === '#inbox') {
+      // no bundle row ever appeared (emptied, or the user's own search): give the reloaded URL back
+      window.location.replace(originalHash);
+    }
   },
   async updateHeader() {
     await observeForElement(document, HEADER_LOGO);
