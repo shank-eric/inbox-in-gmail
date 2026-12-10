@@ -1,15 +1,16 @@
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
-import { isInBundle, openReminder } from './emailUtils.js';
+import { isInArchive, isInBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { reloadOptions, watchOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { isStopped } from '../shared/lifecycle.js';
 
-const { COMPOSE_CONTAINER, HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
+const { COMPOSE_CONTAINER, HEADER_LOGO, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_PAGE_CLASS } = CLASSES;
+const { HEADER_LOGO_CLASS } = ContentClasses;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 export default {
@@ -23,8 +24,7 @@ export default {
     window.addEventListener('hashchange', this.handleHashChange);
   },
   async updateHeader() {
-    // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
-    await observeForElement(document, HEADER_LOGO_LINKS_UNLABELLED);
+    await observeForElement(document, HEADER_LOGO);
     const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
     if (gSuiteLogo) {
       addClass(document.body, 'g-suite');
@@ -59,19 +59,21 @@ export default {
       addClass(document.body, BUNDLE_PAGE_CLASS);
     } else {
       removeClass(document.body, BUNDLE_PAGE_CLASS);
-      if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
+      if (isInArchive()) {
+        hash = ARCHIVE_HASH;
+        title = 'archive';
+      } else if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
         hash = '#inbox';
         title = 'gmail';
       }
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO_LINKS);
-    if (titleNodes) {
-      titleNodes.forEach(titleNode => {
-        titleNode.href = hash;
-      });
-    }
+    // the class is what header.scss styles; the href picks which title it shows
+    document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO).forEach(titleNode => {
+      addClass(titleNode, HEADER_LOGO_CLASS);
+      titleNode.href = hash;
+    });
   },
   async updateFloatingButtons() {
     const menuButton = await observeForElement(document, LEFT_MENU_BUTTON, MENU_BUTTON_TIMEOUT_MS);

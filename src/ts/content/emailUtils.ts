@@ -156,6 +156,8 @@ export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
 // mail views are #inbox, #label/..., #search/..., bundles; settings and the chat/meet panes are not ours
 export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(document.location.hash);
+// Gmail's #archive view, a thread opened from it (#archive/<id>) or a later page (#archive/p2); searches and labels are not Archive
+export const isInArchive = () => /^#archive(\/|\?|$)/i.test(document.location.hash);
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const getCurrentBundle = () => {
   const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);

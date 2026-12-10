@@ -1,7 +1,6 @@
 // Gmail's part of the stale-tab cleanup (see shared/lifecycle.ts).
 
 import { restoreCompose } from './composeMove.js';
-import leftNav from './leftNav.js';
 import { GMAIL_CLEANUP, GMAIL_SELECTORS } from './constants.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
@@ -18,7 +17,6 @@ export const cleanupGmail = () => {
     calendarNode.remove();
   });
   removeAll(OWN_NODES);
-  leftNav.restoreGmailHighlight();
   // the panes' display, position and data-pane go back through restorePanes (shared/lifecycle.ts)
   removeClasses(PREVIEW_PANE, PREVIEW_PANE_CLASSES);
   clearStyles(HEADER_IMAGE, ['display']);

@@ -8,27 +8,18 @@ const {
   LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, CHAT_CONTAINER, CHAT_SIDE_CONTAINER, NAVIGATION,
   CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
 } = GMAIL_SELECTORS;
-const { LEFT_NAV_ACTIVE, LEFT_NAV_COLLAPSED, LEFT_NAV_LIST } = GMAIL_CLASSES;
+const { LEFT_NAV_ACTIVE, LEFT_NAV_ACTIVE_EXTRA, LEFT_NAV_ROW_ACTIVE, LEFT_NAV_COLLAPSED } = GMAIL_CLASSES;
 const { ARCHIVE_ITEM_CLASS, LEFT_HAND_CHAT_CLASS, RIGHT_HAND_CHAT_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
-// and Gmail redraws rows that move. Our order comes from CSS (left-nav.scss), and Archive is a copy
-// of the Snoozed row that only sets the hash.
-const GMAIL_HIGHLIGHTED_ROW = `.${LEFT_NAV_LIST} ${LEFT_NAV_ROW}:not(.${ARCHIVE_ITEM_CLASS}) ${LEFT_NAV_ROW_LABEL}.${LEFT_NAV_ACTIVE}`;
-
-// '#inbox/abc?compose=new' -> '#inbox'. Label and category rows keep their name, so each is its own route:
-// '#label/Foo/abc' -> '#label/Foo', '#category/social?x' -> '#category/social'
-const routeOf = (hash: string) => {
-  const [page, name] = hash.split('?')[0].split('/');
-  return (page === '#label' || page === '#category') && name ? `${page}/${name}` : page;
-};
+// and Gmail redraws rows that move. Our order and the Archive highlight come from CSS (left-nav.scss),
+// and Archive is a copy of the Snoozed row that only sets the hash.
 
 export default {
   menuItems: [
     { label: 'inbox', selector: INBOX_ROW },
     { label: 'snoozed', selector: SNOOZED_ROW },
-    { label: 'archive', selector: GMAIL_SELECTORS.ARCHIVE_ROW },
     { label: 'drafts', selector: GMAIL_SELECTORS.DRAFTS_ROW },
     { label: 'sent', selector: GMAIL_SELECTORS.SENT_ROW },
     { label: 'spam', selector: GMAIL_SELECTORS.SPAM_ROW },
@@ -50,11 +41,6 @@ export default {
       }
       observer.disconnect();
       this.insertArchiveItem();
-      window.addEventListener('hashchange', () => {
-        if (!isStopped()) {
-          this.highlightArchiveItem();
-        }
-      });
 
       const chatContainer = document.querySelector(CHAT_CONTAINER);
       const leftHandChat = chatContainer && queryParentSelector(chatContainer, CHAT_SIDE_CONTAINER);
@@ -78,6 +64,12 @@ export default {
     item.querySelectorAll(LEFT_NAV_ITEM).forEach(el => {
       [...el.classList].filter(cls => cls.startsWith(LEFT_NAV_ROW_PREFIX)).forEach(cls => el.classList.remove(cls));
     });
+    // the template may be the selected row: the highlight comes from CSS on the Archive page only
+    item.querySelectorAll(LEFT_NAV_ROW_LABEL).forEach(el => {
+      removeClass(el, LEFT_NAV_ACTIVE);
+      removeClass(el, LEFT_NAV_ACTIVE_EXTRA);
+    });
+    removeClass(item, LEFT_NAV_ROW_ACTIVE);
     addClass(item, ARCHIVE_ITEM_CLASS);
     const link = item.querySelector('a');
     if (link) {
@@ -98,32 +90,6 @@ export default {
     // appended rather than placed after Snoozed, so Gmail's own rows keep their positions. Goes next to Inbox,
     // not the template: a Snoozed row folded under More sits in More's hidden container
     this.findMenuItem(INBOX_ROW)?.parentNode?.appendChild(item);
-    this.highlightArchiveItem();
-  },
-  // #archive isn't a Gmail route, so Gmail leaves its last row highlighted: take that highlight off while
-  // Archive is active and give it back only when leaving to that row's own route. Anywhere else (another row,
-  // a search, settings) the saved highlight is dropped: Gmail highlights the new row itself, or none at all
-  gmailHighlightedRows: [] as { row: Element; route: string }[],
-  highlightArchiveItem() {
-    const archiveRow = document.querySelector(`.${ARCHIVE_ITEM_CLASS} ${LEFT_NAV_ROW_LABEL}`);
-    const route = routeOf(window.location.hash);
-    if (route === ARCHIVE_HASH) {
-      addClass(archiveRow, LEFT_NAV_ACTIVE);
-      document.querySelectorAll(GMAIL_HIGHLIGHTED_ROW).forEach(row => {
-        const link = row.querySelector('a');
-        this.gmailHighlightedRows.push({ row, route: link ? routeOf(link.hash) : '' });
-        removeClass(row, LEFT_NAV_ACTIVE);
-      });
-    } else {
-      removeClass(archiveRow, LEFT_NAV_ACTIVE);
-      this.gmailHighlightedRows.filter(saved => saved.route && saved.route === route).forEach(({ row }) => addClass(row, LEFT_NAV_ACTIVE));
-      this.gmailHighlightedRows = [];
-    }
-  },
-  // stale-tab cleanup: the clone goes with OWN_NODES, so give gmail's rows back the highlight we took off
-  restoreGmailHighlight() {
-    this.gmailHighlightedRows.forEach(({ row }) => addClass(row, LEFT_NAV_ACTIVE));
-    this.gmailHighlightedRows = [];
   },
   observeLabelNav() {
     this.applyLabelColors();
@@ -193,7 +159,7 @@ export default {
       }
     }
   },
-  // Gmail highlights its own rows; highlightArchiveItem handles the copy
+  // Gmail highlights its own rows; left-nav.scss highlights the Archive copy
   activateMenuItem() {
     // stopped after an extension reload: gmail highlights its own nav item
     if (isStopped()) {
