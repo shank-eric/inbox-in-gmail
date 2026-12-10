@@ -111,7 +111,8 @@ html[data-darkreader-scheme='dark'] body[data-page='archive'] .aeN .ajl.aib .wT 
     color: rgb(221, 218, 214);
   }
 
-  .TN .nU .n0 {
+  .TN .nU .n0,
+  .qj {
     color: rgb(232, 230, 227);
   }
 }
@@ -126,6 +127,9 @@ html[data-darkreader-scheme='dark'] body[data-page='archive'] .aeN .ajl.aib .wT 
   &:has(> .byl .aim a[href$='#inbox']) {
     display: flex;
     flex-direction: column;
+    // Purchases' group drew this line (.TK above); it ends the ordered rows now, below whichever row is last
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgb(221, 221, 221);
 
     > .byl {
       display: contents;
