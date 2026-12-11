@@ -5,7 +5,7 @@ import { GMAIL_CLEANUP, GMAIL_SELECTORS } from './constants.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
 const { EMAIL_LABEL_TEXTS, LABEL_HIDDEN, LABEL_TITLE, PREVIEW_PANE } = GMAIL_SELECTORS;
-const { CALENDAR_NODE, CALENDAR_RSVP_ACTION, OWN_NODES, PREVIEW_PANE_CLASSES, HEADER_IMAGE, SENDER_NAME, BODY_CLASSES } = GMAIL_CLEANUP;
+const { CALENDAR_NODE, CALENDAR_RSVP_ACTION, OWN_NODES, PREVIEW_PANE_CLASSES, HEADER_IMAGE, SENDER_NAME, BODY_CLASSES, BODY_ATTRIBUTES } = GMAIL_CLEANUP;
 
 export const cleanupGmail = () => {
   // our calendar node holds gmail's own RSVP action (calendar.ts:40); hand it back before removing ours
@@ -26,4 +26,5 @@ export const cleanupGmail = () => {
   // the compose container we moved into gmail's main layout row (navigation.ts)
   restoreCompose();
   removeClasses('body', BODY_CLASSES);
+  BODY_ATTRIBUTES.forEach(attribute => document.body.removeAttribute(attribute));
 };

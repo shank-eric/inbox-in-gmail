@@ -5,7 +5,7 @@ import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, set
 import dateLabels from './dateLabels.js';
 import { isSweepView } from './sweep.js';
 import { getOptions } from '../shared/options.js';
-import { CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
+import { CLASSES, GMAIL_SELECTORS, SWEEP_ATTRIBUTE, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
@@ -198,7 +198,7 @@ export default {
       setCurrentBundle();
     }
 
-    document.body.classList.toggle('sweep-enabled', isSweepView());
+    document.body.toggleAttribute(SWEEP_ATTRIBUTE, isSweepView());
     dateLabels.addDateLabels();
 
     const imgData = options.emptyInboxImage || '';

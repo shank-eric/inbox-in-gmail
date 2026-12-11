@@ -92,6 +92,6 @@
 }
 
 // archive only takes mail out of the inbox and its bundles
-body:not(.sweep-enabled) .zA.bundle-wrapper .bundle-sweep {
+body:not([data-inbox-sweep]) .zA.bundle-wrapper .bundle-sweep {
   visibility: hidden;
 }
