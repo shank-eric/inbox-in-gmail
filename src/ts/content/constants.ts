@@ -1,4 +1,5 @@
 import { objectMap } from '../shared/utils.js';
+import { OPTION_ATTRIBUTES } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -41,8 +42,6 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  AVATAR_OPTION_CLASS: 'show-avatar-enabled',
-  BUNDLING_OPTION_CLASS: 'email-bundling-enabled',
   BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
@@ -152,4 +151,5 @@ export const GMAIL_CLEANUP = {
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
   BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
+  BODY_ATTRIBUTES: [OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
 };

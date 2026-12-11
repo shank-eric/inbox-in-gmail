@@ -1,5 +1,5 @@
-import { CLASSES } from './constants.js';
-import { addClass, removeClass } from './utils.js';
+import { CLASSES, OPTION_ATTRIBUTES } from './constants.js';
+import { removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
 
@@ -8,32 +8,39 @@ let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 let stored: StoredOptions = { synced: {} };
 export const getOptions = () => options;
 
-// Option classes on body drive the css. Gmail can rewrite body's class while it boots, so the list passes call this again;
-// addClass/removeClass skip classes already in place, so a repeat call changes nothing and queues no mutation.
-export const applyBodyClasses = () => {
-  if (!document.body) {
+// set or take off a body attribute; a repeat call with the same state changes nothing and queues no mutation
+const setBodyAttribute = (name: string, on: boolean) => {
+  if (document.body.hasAttribute(name) === on) {
     return;
   }
-  if (options.showAvatar === 'enabled') {
-    addClass(document.body, CLASSES.AVATAR_OPTION_CLASS);
-  } else if (options.showAvatar === 'disabled') {
-    removeClass(document.body, CLASSES.AVATAR_OPTION_CLASS);
-  }
-  if (options.emailBundling === 'enabled') {
-    addClass(document.body, CLASSES.BUNDLING_OPTION_CLASS);
-  } else if (options.emailBundling === 'disabled') {
-    removeClass(document.body, CLASSES.BUNDLING_OPTION_CLASS);
+  if (on) {
+    document.body.setAttribute(name, '');
+  } else {
+    document.body.removeAttribute(name);
   }
 };
 
-// apply the body classes; tear down avatars and bundles only when that option just turned off
+// Option attributes on body drive the css. Gmail can rewrite body's attributes while it boots, so the list passes call this again.
+export const applyBodyAttributes = () => {
+  if (!document.body) {
+    return;
+  }
+  if (options.showAvatar === 'enabled' || options.showAvatar === 'disabled') {
+    setBodyAttribute(OPTION_ATTRIBUTES.AVATARS, options.showAvatar === 'enabled');
+  }
+  if (options.emailBundling === 'enabled' || options.emailBundling === 'disabled') {
+    setBodyAttribute(OPTION_ATTRIBUTES.BUNDLING, options.emailBundling === 'enabled');
+  }
+};
+
+// apply the body attributes; tear down avatars and bundles only when that option just turned off
 const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (!document.body) {
     // content scripts start at document_start, before <body> exists
     document.addEventListener('DOMContentLoaded', () => applyOptions(null), { once: true });
     return;
   }
-  applyBodyClasses();
+  applyBodyAttributes();
   if (!previous) {
     return;
   }

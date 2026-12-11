@@ -1,5 +1,5 @@
 import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
-import { applyBodyClasses, getOptions } from '../shared/options.js';
+import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
@@ -48,7 +48,7 @@ export default {
         if (checkContext()) {
           return;
         }
-        applyBodyClasses();
+        applyBodyAttributes();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
         document.body.classList.toggle('native-list-fallback', runawayRows);

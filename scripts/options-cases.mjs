@@ -215,7 +215,7 @@ await test('review 2 finding 2 (two tabs): a popup save landing during another t
 await test('review 2 finding 2 (second machine): sync empty before Chrome delivers it, then the synced settings arrive and win', async () => {
   const s = fresh();
   s.local.data.options = OLD_LOCAL;
-  globalThis.document = { body: { classList: { contains: () => false, add() {}, remove() {} } }, addEventListener() {}, querySelectorAll: () => [] };
+  globalThis.document = { body: { hasAttribute: () => false, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, querySelectorAll: () => [] };
   const m = await load('shared/options.js');
   await m.loadOptions();
   assert.equal(m.getOptions().emailAliases, 'old@home.com', 'old local settings until sync arrives');
@@ -232,7 +232,7 @@ await test('content side: a setting removed from sync falls back to old local, t
   s.local.data.options = { showAvatar: 'disabled' };
   s.sync.data.showAvatar = 'enabled';
   s.sync.data.emailBundling = 'disabled';
-  globalThis.document = { body: { classList: { contains: () => false, add() {}, remove() {} } }, addEventListener() {}, querySelectorAll: () => [] };
+  globalThis.document = { body: { hasAttribute: () => false, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, querySelectorAll: () => [] };
   const m = await load('shared/options.js');
   await m.loadOptions();
   assert.equal(m.getOptions().showAvatar, 'enabled');
@@ -300,35 +300,39 @@ await test('popup: after a failed read the aliases box does not save over the re
   assert.equal(page.ids['#email-aliases-error'].hidden, false, 'error visible');
 });
 
-await test('round 1 finding 1: applyBodyClasses restores a clobbered bundling class, no-op when present', async () => {
+await test('round 1 finding 1: applyBodyAttributes restores a clobbered bundling attribute, no-op when present', async () => {
   fresh();
-  const classes = new Set();
+  const attrs = new Set();
   let writes = 0;
   globalThis.document = {
-    body: { classList: { contains: c => classes.has(c), add: c => (writes++, classes.add(c)), remove: c => (writes++, classes.delete(c)) } },
+    body: {
+      hasAttribute: n => attrs.has(n),
+      setAttribute: n => (writes++, attrs.add(n)),
+      removeAttribute: n => (writes++, attrs.delete(n)),
+    },
     addEventListener() {},
     querySelectorAll: () => [],
   };
-  const { CLASSES } = await load('shared/constants.js');
+  const { OPTION_ATTRIBUTES } = await load('shared/constants.js');
   const m = await load('shared/options.js');
   await m.loadOptions();
-  assert.ok(classes.has(CLASSES.BUNDLING_OPTION_CLASS));
-  classes.clear();
-  m.applyBodyClasses();
-  assert.ok(classes.has(CLASSES.BUNDLING_OPTION_CLASS));
-  assert.ok(classes.has(CLASSES.AVATAR_OPTION_CLASS));
+  assert.ok(attrs.has(OPTION_ATTRIBUTES.BUNDLING));
+  attrs.clear();
+  m.applyBodyAttributes();
+  assert.ok(attrs.has(OPTION_ATTRIBUTES.BUNDLING));
+  assert.ok(attrs.has(OPTION_ATTRIBUTES.AVATARS));
   const before = writes;
-  m.applyBodyClasses();
+  m.applyBodyAttributes();
   assert.equal(writes, before, 'repeat call writes nothing');
 });
 
-await test('review 3 finding 1: loadOptions on a dead context writes no body classes after the cleanup', async () => {
+await test('review 3 finding 1: loadOptions on a dead context writes no body attributes after the cleanup', async () => {
   fresh();
   delete chrome.runtime.id;
-  const classes = new Set();
+  const attrs = new Set();
   const el = () => ({ style: {}, append() {}, addEventListener() {} });
   globalThis.document = {
-    body: { classList: { contains: c => classes.has(c), add: c => classes.add(c), remove: c => classes.delete(c) }, appendChild() {} },
+    body: { hasAttribute: n => attrs.has(n), setAttribute: n => attrs.add(n), removeAttribute: n => attrs.delete(n), appendChild() {} },
     addEventListener() {},
     querySelectorAll: () => [],
     getElementById: () => null,
@@ -339,7 +343,7 @@ await test('review 3 finding 1: loadOptions on a dead context writes no body cla
   const m = await load('shared/options.js');
   await m.loadOptions();
   assert.equal(life.isStopped(), true, 'the dead context stopped the script');
-  assert.equal(classes.size, 0, 'no body classes written');
+  assert.equal(attrs.size, 0, 'no body attributes written');
   assert.deepEqual(listeners, [], 'no storage listener added');
 });
 
