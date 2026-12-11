@@ -1,7 +1,8 @@
 import { DEFAULT_PROFILE_URL, CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
-import { addClass, encodeBundleId, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -112,6 +113,10 @@ export const openReminder = async () => {
 
   const focusListener = () => {
     composeContainer.removeEventListener('focus', focusListener, true);
+    // stopped after an extension reload: leave the compose window as gmail opened it
+    if (isStopped()) {
+      return;
+    }
 
     // wait for focus to move before setting value
     setTimeout(() => {
@@ -151,6 +156,8 @@ export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
 // mail views are #inbox, #label/..., #search/..., bundles; settings and the chat/meet panes are not ours
 export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(document.location.hash);
+// Gmail's #archive view, a thread opened from it (#archive/<id>) or a later page (#archive/p2); searches and labels are not Archive
+export const isInArchive = () => /^#archive(\/|\?|$)/i.test(document.location.hash);
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const getCurrentBundle = () => {
   const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);
@@ -163,25 +170,26 @@ export const setCurrentBundle = () => {
     removeClass(currentBundle.querySelector('.PF'), 'PE');
   }
 
-  let bundleId = getCurrentBundle();
-  if (!bundleId) {
+  // the URL carries the label's search slug; a selected bundled row carries bundle keys
+  const slug = getCurrentBundle();
+  let selectedBundle: Element | null = null;
+  if (slug) {
+    selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`);
+  } else {
     const selectedEmail = document.querySelector(`[role=main] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
     if (selectedEmail && selectedEmail.getAttribute('data-inbox') === 'bundled') {
-      const [newBundle] = selectedEmail.getAttribute('data-bundles')!.split('||');
-      bundleId = newBundle;
+      const [key] = (selectedEmail.getAttribute('data-bundle-keys') || '').split(' ');
+      if (key) selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${key}"]`);
     }
   }
-  if (bundleId) {
-    const selectedBundle = document.querySelector(`[data-inbox="${encodeBundleId(bundleId)}"]`);
-    if (selectedBundle) {
-      addClass(selectedBundle, 'btb');
-      // add left border
-      addClass(selectedBundle.querySelector('.PF'), 'PE');
-    }
+  if (selectedBundle) {
+    addClass(selectedBundle, 'btb');
+    // add left border
+    addClass(selectedBundle.querySelector('.PF'), 'PE');
   }
 };
-export const openBundle = (bundleId: string) => {
-  window.location.href = `#search/in%3Ainbox+label%3A${bundleId}+-in%3Astarred`;
+export const openBundle = (slug: string) => {
+  window.location.href = `#search/in%3Ainbox+label%3A${slug}+-in%3Astarred`;
 };
 export const openInbox = () => {
   window.location.href = '#inbox';

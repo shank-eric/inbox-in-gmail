@@ -1,6 +1,13 @@
+import { isStopped } from './lifecycle.js';
+
 type Falsy = false | null | undefined | 0 | '';
 
 // ---- HTML Elements ---- \\
+// Unticks a row's checkbox when it's ticked, so a toolbar action doesn't hit mail the user can no longer see
+export const untickRow = (row: Element, checkboxSelector: string) => {
+  row.querySelector<HTMLElement>(`${checkboxSelector}[aria-checked="true"]`)?.click();
+};
+
 // with a timeout the promise resolves null once it passes without the condition being met
 export function observeForCondition<T>(el: Node | null | undefined, condition: () => T | Falsy): Promise<T>;
 export function observeForCondition<T>(el: Node | null | undefined, condition: () => T | Falsy, timeout: number): Promise<T | null>;
@@ -12,6 +19,11 @@ export function observeForCondition<T>(el: Node | null | undefined, condition: (
       return;
     }
     const observer = new MutationObserver(() => {
+      // stopped after an extension reload: leave the promise pending so awaiting chains stall
+      if (isStopped()) {
+        observer.disconnect();
+        return;
+      }
       satisfied = condition();
       if (satisfied) {
         observer.disconnect();
@@ -49,12 +61,15 @@ export const runObserver = (
   }
   const observer = new MutationObserver(async records => {
     observer.disconnect();
+    if (isStopped()) {
+      return;
+    }
     try {
       await callback(records);
     } catch (error) {
       console.error(error);
     } finally {
-      if (runContinously && element) {
+      if (runContinously && element && !isStopped()) {
         observer.observe(element, options);
       }
     }
@@ -172,7 +187,21 @@ export const isInViewport = (element: Element) => {
   );
 };
 
-export const encodeBundleId = (bundleId: string) => encodeURIComponent(bundleId.replace(/[/\\& ]/g, '-'));
+// Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
+export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));
+
+const fnv1a32 = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+};
+
+// DOM-safe bundle key for a label: 'bk' + base36 hash of the exact title, so it is a valid attribute value,
+// ~= token and element id with no escaping, and the 'bk' prefix can never spell a data-inbox state value.
+export const bundleKey = (labelTitle: string) => `bk${fnv1a32(labelTitle).toString(36)}`;
 
 export const queryParentSelector = (el: Element | null | undefined, selector: string) => {
   if (!el) {

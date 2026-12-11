@@ -50,10 +50,6 @@
                 .n0 {
                   font-weight: normal;
                 }
-
-                [href="#archive"] {
-                  background-image: url('chrome-extension://__MSG_@@extension_id__/images/ic_done_clr_24dp_r4_2x.png') !important;
-                }
               }
 
               //item-counts
@@ -73,10 +69,95 @@
           }
         }
 
-        &.main-menu .aim .TO .TN {
-          height: 50px;
+        // On the Archive page the clone gets the look Gmail gives a selected row (.TO.nZ with bold .n0/.nU), with values
+        // copied from a selected row's computed styles (Inbox selected, in the test profile). The clone's own selected classes are stripped when it is made.
+        // The text rule is as specific as the 'font-weight: normal' rule above, which would otherwise win.
+        // Light theme uses Gmail's own selected colors; the Dark Reader values are in dark-mode.scss
+        body[data-page='archive'] & > .archive-menu-item .TO {
+          background-color: #d3e3fd;
+          box-shadow: transparent 0 0 0 1px inset;
+
+          .TN .nU,
+          .TN .nU .n0 {
+            color: #001d35;
+            font-weight: 700;
+          }
+        }
+      }
+
+      // Order: Inbox, Snoozed, Archive, a divider, Starred, Drafts, Sent, a divider, then the rest in Gmail's order. Gmail
+      // keeps its rows in separate groups (.byl > .TK), Purchases alone in the last one, so every group stops drawing a box
+      // (display: contents) and its rows become items of .n3, which orders them with CSS order. CSS order rather than
+      // moving rows: Gmail loses its click handlers on rows that move. Rows are found by their link, never by label.
+      // The groups' padding and bottom border (.TK above) are gone with the boxes, so the two dividers are redrawn on the
+      // rows that end a block, with the same line.
+      &:has(> .byl .aim a[href$='#inbox']) {
+        display: flex;
+        flex-direction: column;
+        // Purchases' group drew this line (.TK above); it ends the ordered rows now, below whichever row is last
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgb(221, 221, 221);
+
+        // Anything else Gmail puts among the rows (the More/Less toggle) goes after the ordered ones, never between
+        // Inbox and Snoozed; the rules below are more specific, so they win
+        > :not(.byl),
+        > .byl > :not(.TK),
+        > .byl > .TK > * {
+          order: 100;
+        }
+
+        > .byl {
+          display: contents;
+
+          > .TK {
+            display: contents;
+
+            > .aim {
+              order: 100;
+
+              &:has(a[href$='#inbox']) {
+                order: 0;
+                padding-top: 8px;
+              }
+
+              &:has(a[href$='#snoozed']) {
+                order: 1;
+              }
+
+              &.archive-menu-item {
+                order: 2;
+                padding-bottom: 8px;
+                border-bottom: 1px solid rgb(221, 221, 221);
+              }
+
+              &:has(a[href$='#starred']) {
+                order: 3;
+                padding-top: 8px;
+              }
+
+              &:has(a[href$='#drafts']) {
+                order: 4;
+              }
+
+              &:has(a[href$='#sent']) {
+                order: 5;
+                padding-bottom: 8px;
+                border-bottom: 1px solid rgb(221, 221, 221);
+              }
+            }
+          }
         }
       }
     }
+  }
+
+  // Gmail draws each row's icon on the row's .qj div (a white png background), not on the link. The Archive clone's
+  // .qj has none, so give it the done check, in the same family as the other rows. Scoped to the clone so Gmail's
+  // own All Mail row keeps its icon
+  .TK > .archive-menu-item .qj {
+    background-image: url('https://www.gstatic.com/images/icons/material/system_gm/1x/done_white_20dp.png');
+    background-position: 50% center;
+    background-repeat: no-repeat;
+    background-size: 20px auto;
   }
 }

@@ -13,7 +13,7 @@
 }
 
 // email-preview
-.Mq3cC {
+[data-app-section="MailReadCompose"] {
   //preview elements have margin-left: 8px and margin-right: 19px
   //make this preview container wider so that the right margin looks like it's 8px
   position: static;
@@ -237,7 +237,8 @@
   }
 
   // preview container
-  .MtujV {
+  // attribute form keeps the old class specificity
+  [id="ConversationReadingPaneContainer"] {
     height: auto;
     background-color: var(--themeLighter);
     box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 4px;
@@ -247,7 +248,7 @@
       height: auto;
 
       // conversation container
-      .Q8TCC {
+      [data-app-section="ConversationContainer"] {
         overflow: visible;
         height: auto;
 

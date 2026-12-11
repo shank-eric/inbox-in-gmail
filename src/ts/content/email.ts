@@ -4,8 +4,18 @@ import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import calendar from './calendar.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 
-import { addClass, encodeBundleId, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, observeForRemoval } from '../shared/utils.js';
+import {
+  addClass,
+  bundleKey,
+  labelSearchSlug,
+  querySelectorText,
+  querySelectorWithText,
+  hasClass,
+  queryParentSelector,
+  observeForRemoval,
+} from '../shared/utils.js';
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
 const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
@@ -48,7 +58,8 @@ export default class Email {
 
       return {
         title: labelTitle,
-        encodedId: encodeBundleId(labelTitle),
+        key: bundleKey(labelTitle),
+        slug: labelSearchSlug(labelTitle),
         textColor: labelText.style.color,
         darkerBg,
         rawBGColors,
@@ -156,12 +167,17 @@ export default class Email {
     this.emailEl.setAttribute('data-date-label', dateLabel!);
   }
 
+  // rows bundle on the inbox page, and in the inbox pane that stays under an open bundle's results pane
+  // (isInInbox is false under a bundle's hash, so the pane check is what admits those rows)
+  isBundleable() {
+    return isInInbox() || (isInBundle() && !!this.emailEl.closest(GMAIL_SELECTORS.INBOX_PANE));
+  }
+
   processBundle() {
     const tabs = getTabs();
     const labels = this.getLabels().filter(label => !tabs.includes(label.title));
 
-    // only process bundles on the inbox page
-    if (isInInbox() && !isInBundle()) {
+    if (this.isBundleable()) {
       const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
       // current gmail marks only the unstarred star with aXw (team-inbox's .T-KT:not(.aXw));
       // older markup marked the starred one with T-KT-Jp or N6cuDc instead
@@ -171,32 +187,27 @@ export default class Email {
         hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
       const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
-      const currentIds = shouldBundle ? labels.map(label => encodeBundleId(label.title)) : [];
-
-      // drop data-<id> for labels gmail removed, so bundle selectors don't match this row
-      (this.emailEl.getAttribute('data-bundles') || '').split('||').forEach(id => {
-        if (id && !currentIds.includes(id)) this.emailEl.removeAttribute(`data-${id}`);
-      });
-
       if (shouldBundle) {
         if (this.emailEl.getAttribute('data-inbox') !== 'show-bundled') {
           this.emailEl.setAttribute('data-inbox', 'bundled');
         }
-        labels.forEach(label => {
-          this.emailEl.setAttribute(`data-${encodeBundleId(label.title)}`, 'true');
-        });
-        this.emailEl.setAttribute('data-bundles', currentIds.join('||'));
+        // one list attribute rewritten from the current labels, so a label gmail dropped can't keep matching
+        this.emailEl.setAttribute('data-bundle-keys', labels.map(label => label.key).join(' '));
       } else {
         this.emailEl.setAttribute('data-inbox', 'email');
-        this.emailEl.removeAttribute('data-bundles');
+        this.emailEl.removeAttribute('data-bundle-keys');
         if (isUnbundled) {
           labels.forEach(label => {
             if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
-              // Remove 'Unbundled/' from display in the UI
-              label.element.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!.innerText = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
+              // Remove 'Unbundled/' from display in the UI; the kept title lets cleanup put it back (lifecycle.ts)
+              const labelDisplay = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
+              label.element.setAttribute('data-label-title', label.title);
+              label.element.setAttribute('data-label-display', labelDisplay);
+              label.element.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!.innerText = labelDisplay;
             } else {
-              // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL
+              // Hide labels that aren't nested under UNBUNDLED_PARENT_LABEL; marked so cleanup unhides only ours
               label.element.hidden = true;
+              label.element.setAttribute('data-label-hidden', 'true');
             }
           });
         }
@@ -252,6 +263,10 @@ export default class Email {
   }
 
   async emailClicked(event: MouseEvent) {
+    // stopped after an extension reload: let gmail open the email itself
+    if (isStopped()) {
+      return;
+    }
     const target = event.target as HTMLElement;
     this.emailEl.setAttribute('data-selected', 'true');
 

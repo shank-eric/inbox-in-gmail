@@ -65,7 +65,7 @@
     color: #fff;
   }
 
-  a[title='Gmail'] {
+  a.header-logo {
     width: 120px;
     overflow: hidden;
     text-decoration: none;
@@ -79,7 +79,8 @@
       padding-left: 7px;
     }
 
-    img {
+    img,
+    span {
       display: none;
     }
 
@@ -117,10 +118,6 @@
 
     &[href='#scheduled']::after {
       content: 'Scheduled';
-    }
-
-    &[href='#all']::after {
-      content: 'All Mail';
     }
 
     &[href='#spam']::after {

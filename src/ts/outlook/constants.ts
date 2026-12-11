@@ -20,10 +20,7 @@ export const OUTLOOK_CLASSES = {
   HIDDEN_EMAIL_ROW: 'l9cM7',
   // list + preview wrapper; our scroll container
   LIST_SCROLL_CONTAINER: 'G8_Dc',
-  PREVIEW_WRAPPER: 'Q8TCC',
-  PREVIEW_CONTAINER: 'Mq3cC',
   PREVIEW_COMPOSE: 'FXtdL',
-  PREVIEW_CONVERSATION_CONTAINER: 'MtujV',
   // one message in the open thread
   PREVIEW_THREAD_ROW: 'BS0OK',
   // sender + to/cc of an expanded message
@@ -40,17 +37,26 @@ export const OUTLOOK_CLASSES = {
 
 const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 
+// outlook's own section / id hooks, picked over its hashed classes (Q8TCC, Mq3cC, MtujV) on the 12/5 selector check
+const PREVIEW_CONTAINER = '[data-app-section="MailReadCompose"]';
+const READING_PANE = '#ReadingPaneContainerId';
+export const TOP_BAR_CLASS = 'top-bar';
+
 export const OUTLOOK_SELECTORS = {
   ...CLASS_SELECTORS,
+  PREVIEW_WRAPPER: '[data-app-section="ConversationContainer"]',
+  PREVIEW_CONTAINER,
+  PREVIEW_CONVERSATION_CONTAINER: '#ConversationReadingPaneContainer',
   COMPOSE_SUBJECT_LINE: `${CLASS_SELECTORS.PREVIEW_COMPOSE} input[aria-label="Subject"]`,
   COMPOSE_NEW_MAIL_BUTTON: 'button[data-unique-id=Ribbon-588]',
   // "To" row: button + recipient editor
   COMPOSE_TO_ADDRESS_CONTAINER: `${CLASS_SELECTORS.PREVIEW_COMPOSE} .fui-Input:has([aria-label="To"])`,
   // the contact outlook suggests for what's typed in To
   COMPOSE_RECIPIENT_SUGGESTION: '#FloatingSuggestionsList [role="option"]',
-  PREVIEW_PANE: `${CLASS_SELECTORS.PREVIEW_CONTAINER} #ReadingPaneContainerId`,
+  PREVIEW_PANE: `${PREVIEW_CONTAINER} ${READING_PANE}`,
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
+  ROW_CHECKBOX: '[role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .ESO13 span, .LCQlV span, .uSUBc span`,
   EMAIL_LABELS: `${CLASS_SELECTORS.EMAIL_LABEL_CONTAINERS} ${CLASS_SELECTORS.EMAIL_LABEL_TEXTS}`,
@@ -102,4 +108,25 @@ export const findCheckboxClasses = async () => {
     icon.className = UNCHECKED_CHECKBOX_CLASSES.CHECKMARK;
     icon.textContent = UNCHECKED_CHECKBOX_CLASSES.ICON_TEXT;
   });
+};
+
+// what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
+export const OUTLOOK_CLEANUP = {
+  BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
+  OWN_NODES: '.preview-placeholder, .thread-snippet, .thread-collapse-toggle',
+  // outlook's own date headers, which we only hid
+  DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
+  DATE_HEADER_PROPS: ['display', 'pointer-events'],
+  LABEL_HIDDEN: '[data-label-hidden]',
+  LABEL_TITLE: '[data-label-title]',
+  LABEL_TEXT: 'span',
+  // rows we gave a flex order (email.ts, bundle.ts)
+  ORDERED_ROW: '[data-inbox]',
+  STICKY_ROWS: '.sticky-email, .sticky-bundle-email',
+  STICKY_CLASSES: ['sticky-email', 'sticky-bundle-email'],
+  PREVIEW_PANE: READING_PANE,
+  PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
+  TOP_BAR: `.${TOP_BAR_CLASS}`,
+  TOP_BAR_CLASS,
+  BODY_CLASSES: ['native-list-fallback'],
 };

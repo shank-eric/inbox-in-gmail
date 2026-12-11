@@ -1,14 +1,33 @@
-import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
-import { isInBundle, openReminder } from './emailUtils.js';
+import { addClass, hasClass, labelSearchSlug, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
+import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
-import { reloadOptions, watchOptions } from '../shared/options.js';
+import { getOptions, reloadOptions, watchOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
+import { moveCompose } from './composeMove.js';
+import { isStopped } from '../shared/lifecycle.js';
 
-const { HEADER_LOGO_LINKS, HEADER_LOGO_LINKS_UNLABELLED, LEFT_MENU_BUTTON } = GMAIL_SELECTORS;
-const { BUNDLE_PAGE_CLASS } = CLASSES;
+const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
+const { BUNDLE_PAGE_CLASS, BUNDLE_WRAPPER_CLASS } = CLASSES;
+const { HEADER_LOGO_CLASS } = ContentClasses;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
+const BUNDLE_ROW_TIMEOUT_MS = 15000;
+
+// only a slug the extension builds (openBundle): a label's search slug, which survives the decode/encode round trip
+const isExtensionBundleHash = (slug: string) => {
+  try {
+    return labelSearchSlug(decodeURIComponent(slug)) === slug;
+  } catch {
+    return false;
+  }
+};
+
+// a bundle at one mail has no row: its mail is shown loose (show-bundled) carrying the label chip
+const hasLoneBundleMail = (slug: string) =>
+  Array.from(document.querySelectorAll(`${INBOX_PANE} [data-inbox="show-bundled"]`)).some(row =>
+    Array.from(row.querySelectorAll(EMAIL_LABELS)).some(label => labelSearchSlug(label.getAttribute('title') ?? '') === slug)
+  );
 
 export default {
   async init() {
@@ -16,13 +35,39 @@ export default {
     watchOptions();
     this.updateFloatingButtons();
     this.updateHeader();
-    // deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox
+    // other deep links stay put: inbox.processPage tags the inbox pane the first time the hash is #inbox
+    this.reopenBundleOnLoad();
     this.handleHashChange();
     window.addEventListener('hashchange', this.handleHashChange);
   },
+  // a load straight onto a bundle has no inbox pane or bundle row under the results (Gmail never showed
+  // the inbox), so it renders as a plain search page. Load the inbox first, then open the bundle the way a click does.
+  async reopenBundleOnLoad() {
+    const slug = getCurrentBundle();
+    if (!slug || !isExtensionBundleHash(slug) || getOptions().emailBundling !== 'enabled') {
+      return;
+    }
+    const originalHash = window.location.hash;
+    window.location.replace('#inbox');
+    // a bundle shows as a row, or as its lone mail (show-bundled) when it dropped to one mail
+    const found = await observeForCondition(
+      document,
+      () => document.querySelector(`${INBOX_PANE} .${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`) || hasLoneBundleMail(slug),
+      BUNDLE_ROW_TIMEOUT_MS
+    );
+    if (isStopped() || !isInInbox()) {
+      return;
+    }
+    if (found) {
+      // opening the bundle makes isOpenBundle true, so a one-mail bundle gets its row back
+      openBundle(slug);
+    } else if (window.location.hash === '#inbox') {
+      // no bundle row ever appeared (emptied, or the user's own search): give the reloaded URL back
+      window.location.replace(originalHash);
+    }
+  },
   async updateHeader() {
-    // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
-    await observeForElement(document, HEADER_LOGO_LINKS_UNLABELLED);
+    await observeForElement(document, HEADER_LOGO);
     const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
     if (gSuiteLogo) {
       addClass(document.body, 'g-suite');
@@ -43,6 +88,10 @@ export default {
     }
   },
   handleHashChange() {
+    // stopped after an extension reload: gmail handles the hash, no title or bundle-page class from us
+    if (isStopped()) {
+      return;
+    }
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];
@@ -53,19 +102,21 @@ export default {
       addClass(document.body, BUNDLE_PAGE_CLASS);
     } else {
       removeClass(document.body, BUNDLE_PAGE_CLASS);
-      if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
+      if (isInArchive()) {
+        hash = ARCHIVE_HASH;
+        title = 'archive';
+      } else if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
         hash = '#inbox';
         title = 'gmail';
       }
     }
     document.body.setAttribute('data-page', title);
 
-    const titleNodes = document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO_LINKS);
-    if (titleNodes) {
-      titleNodes.forEach(titleNode => {
-        titleNode.href = hash;
-      });
-    }
+    // the class is what header.scss styles; the href picks which title it shows
+    document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO).forEach(titleNode => {
+      addClass(titleNode, HEADER_LOGO_CLASS);
+      titleNode.href = hash;
+    });
   },
   async updateFloatingButtons() {
     const menuButton = await observeForElement(document, LEFT_MENU_BUTTON, MENU_BUTTON_TIMEOUT_MS);
@@ -80,9 +131,9 @@ export default {
       // collapse it to get our compose button
       menuButton.click();
     }
-    const composeContainer = await observeForElement(document, '.aic');
-    const mainContainer = document.querySelector('.bkL')!;
-    mainContainer.appendChild(composeContainer);
+    const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
+    const mainContainer = document.querySelector(MAIN_CONTAINER)!;
+    moveCompose(composeContainer, mainContainer);
     const addReminder = document.createElement('div');
     addReminder.className = 'add-reminder';
     addReminder.addEventListener('click', openReminder);

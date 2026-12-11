@@ -51,6 +51,10 @@ export const CLASSES = {
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
+  ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  HEADER_LOGO_CLASS: 'header-logo',
+  LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
+  RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
 };
 
 export const GMAIL_CLASSES = {
@@ -67,6 +71,17 @@ export const GMAIL_CLASSES = {
   STAR_STARRED_LEGACY: 'T-KT-Jp',
   STAR_STARRED_LEGACY_ALT: 'N6cuDc',
   UNREAD_EMAIL_ROW: 'zE',
+  LEFT_NAV_ROW: 'aim',
+  LEFT_NAV_ROW_ACTIVE: 'ain',
+  LEFT_NAV_ITEM: 'TN',
+  LEFT_NAV_ROW_LABEL: 'TO',
+  LEFT_NAV_ACTIVE: 'nZ',
+  LEFT_NAV_ACTIVE_EXTRA: 'aiq',
+  LEFT_NAV_UNREAD_COUNT: 'bsU',
+  LEFT_NAV_LABEL_OPTIONS: 'nL',
+  LEFT_NAV_LABEL_ICON: 'qj',
+  LEFT_NAV_COLLAPSED: 'bhZ',
+  CHAT_SIDE_CONTAINER: 'aeN',
 };
 
 const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
@@ -79,13 +94,62 @@ export const GMAIL_SELECTORS = {
   COMPOSE_BUTTON_ATTR: '[gh="cm"]',
   EMAIL_DATE: `${CLASS_SELECTORS.EMAIL_DATE_CONTAINER} span`,
   // the header logo link: older Gmail marks it with title, newer Gmail with aria-label
-  HEADER_LOGO_LINKS: 'a[title="Gmail"], header[role="banner"] a[aria-label="Gmail"]',
-  HEADER_LOGO_LINKS_UNLABELLED: 'a[title="Gmail"]:not([aria-label]), header[role="banner"] a[aria-label="Gmail"]',
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span[email]`,
-  // the main menu is the header's only div role=button with aria-expanded (the others are links)
+  // the main menu button is the header's first button with aria-expanded; .gb_Lc is the older hashed class
+  // Gmail's logo link has no title or id now; it's the only header link that points at a hash route
+  HEADER_LOGO: 'header[role="banner"] a[href^="#"]',
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
+  COMPOSE_CONTAINER: '.aic',
+  LABEL_HIDDEN: '[data-label-hidden]',
+  LABEL_TITLE: '[data-label-title]',
+  MAIN_CONTAINER: '.bkL',
   PREVIEW_PANE: '.Nu.S3.aZ6',
+  INBOX_ROW: '.aHS-bnt',
+  SNOOZED_ROW: '.aHS-bu1',
+  DRAFTS_ROW: '.aHS-bnq',
+  SENT_ROW: '.aHS-bnu',
+  SPAM_ROW: '.aHS-bnv',
+  TRASH_ROW: '.aHS-bnx',
+  STARRED_ROW: '.aHS-bnw',
+  IMPORTANT_ROW: '.aHS-bns',
+  LEFT_NAV_ROW_PREFIX: 'aHS-',
+  LEFT_NAV_CONTAINER: '.ajl.aib .wT',
+  CHAT_CONTAINER: 'div[aria-label="Hangouts"][role="complementary"]',
+  NAVIGATION: '[role=navigation]',
+  CATEGORY_ROWS: '.byl.aJZ .aim .TO',
+  CATEGORY_UPDATES: '.aS4',
+  CATEGORY_FORUMS: '.aS3',
+  CATEGORY_PROMOTIONS: '.aS5',
+  CATEGORY_SOCIAL: '.aS6',
+  ANY_CATEGORY_ROW: '.byl.aJZ .aim .TO[class*="aS"]',
+  ROW_CHECKBOX: '.aid [role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
+  // the tagged inbox pane, whose own rows stay in the DOM under an open bundle's results pane
+  INBOX_PANE: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"]`,
+  INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
+  MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
 };
 
+// Gmail's own Archive view (undocumented, but the same list as in:archive)
+export const ARCHIVE_HASH = '#archive';
+export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+
+// bundle rows in the main pane or the inbox pane, optionally narrowed by a suffix such as an attribute
+export const bundleRowSelector = (suffix = '') =>
+  [`${GMAIL_SELECTORS.EMAIL_CONTAINER}[role=main]`, GMAIL_SELECTORS.INBOX_PANE].map(pane => `${pane} .${CLASSES.BUNDLE_WRAPPER_CLASS}${suffix}`).join(', ');
+
 export const DEFAULT_PROFILE_URL = '//ssl.gstatic.com/ui/v1/icons/mail/profile_mask2.png';
+
+// what the stale-tab cleanup (lifecycle.ts) takes back out of gmail's page
+export const GMAIL_CLEANUP = {
+  CALENDAR_NODE: `.${CLASSES.CALENDAR_ATTACHMENT_CLASS}`,
+  // gmail's own RSVP action, which our calendar node holds
+  CALENDAR_RSVP_ACTION: '.aKS',
+  // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
+  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}`,
+  PREVIEW_PANE_CLASSES: ['show-preview'],
+  HEADER_IMAGE: '.aCi img',
+  SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
+  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
+};

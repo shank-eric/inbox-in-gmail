@@ -1,6 +1,6 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber } from '../shared/utils.js';
+import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, labelSearchSlug, untickRow } from '../shared/utils.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
@@ -8,12 +8,14 @@ import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_CONTAINER } = GMAIL_SELECTORS;
+const { ROW_CHECKBOX } = GMAIL_SELECTORS;
 
 // per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
 export interface BundleStats {
   title: string;
-  encodedId: string;
+  // DOM key (bundleKey) and Gmail URL search slug (labelSearchSlug)
+  key: string;
+  slug: string;
   count: number;
   senders: { name: string | null; isUnread: boolean | null | undefined }[];
   email?: Email;
@@ -21,16 +23,22 @@ export interface BundleStats {
   containsUnread?: boolean;
 }
 
+// the bundle open in the results pane: its row anchors the floating pane, so it must outlive a drop to one mail
+export const isOpenBundle = (slug: string) => {
+  const current = isInBundle() ? getCurrentBundle() : null;
+  return !!current && (current === slug || labelSearchSlug(current) === slug);
+};
+
 export default class Bundle {
   declare attrs: BundleStats;
   declare element: HTMLElement | null | undefined;
 
   constructor(attrs: BundleStats) {
     this.attrs = attrs;
-    this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER}[role=main] .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.encodedId}"]`);
+    this.element = document.querySelector<HTMLElement>(bundleRowSelector(`[data-inbox="${attrs.key}"]`));
     // a bundle that dropped to one mail (the other was starred out) shows that mail unless bundleOne is on;
     // updateStats skips that case, so the old row would keep its stale count and senders
-    const showEmail = attrs.count === 1 && !getOptions().bundleOne;
+    const showEmail = attrs.count === 1 && !getOptions().bundleOne && !isOpenBundle(attrs.slug);
     if ((attrs.count === 0 || showEmail) && this.element) {
       this.element.remove();
       this.element = showEmail ? this.buildBundleWrapper() : null;
@@ -41,22 +49,22 @@ export default class Bundle {
 
   buildBundleWrapper() {
     const importantMarkerClass = checkImportantMarkers() ? '' : 'hide-important-markers';
-    const { email, emailEl, encodedId, title } = this.attrs;
+    const { email, emailEl, key, slug, title } = this.attrs;
     const labels = this.attrs.email!.getLabels();
-    const label = labels.find(lab => lab.encodedId === encodedId)!;
+    const label = labels.find(lab => lab.key === key)!;
     const { darkerBg, labelBGColor, rawBGColors, textColor } = label;
     const { dateLabel, dateDisplay, rawDate } = email!.dateInfo;
     const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne;
+    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(slug);
     if (showEmail) {
-      document.querySelectorAll(`[data-inbox="bundled"][data-${encodedId}]`).forEach(emailRow => {
+      document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
       });
       return;
     }
     // a new bundle row starts collapsed, so tuck away rows left on show while the bundle had one mail
     // (email.ts keeps show-bundled sticky, so without this a rebuilt bundle would leave them loose below it)
-    document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
+    document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
       emailRow.setAttribute('data-inbox', 'bundled');
     });
     const randomStart = randomNumber(5, 19);
@@ -76,7 +84,7 @@ export default class Bundle {
     const backgroundGradient = `background: linear-gradient(90deg, ${gradientColors.join(', ')});`;
 
     const bundleWrapper = htmlToElements(`
-        <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${encodedId}" data-date-label="${dateLabel}" data-show-emails="false" style="">
+        <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${key}" data-bundle-slug="${slug}" data-date-label="${dateLabel}" data-show-emails="false" style="">
           <div class="PF xY"></div>
           <div class="apU xY"></div>
           <div class="WA xY ${importantMarkerClass}"></div>
@@ -113,16 +121,18 @@ export default class Bundle {
   }
 
   async handleBundleClick(e: MouseEvent) {
-    const { encodedId } = this.attrs;
+    const { key, slug } = this.attrs;
     if (hasClass(e.target as Element, 'show-emails')) {
       const bundleRow = e.currentTarget as HTMLElement;
       const currentlyShowing = bundleRow.getAttribute('data-show-emails') === 'true';
       if (currentlyShowing) {
-        document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
+        // gmail has no bundle checkbox to show hidden ticks, so collapsing unticks the rows it hides
+        document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
           emailRow.setAttribute('data-inbox', 'bundled');
+          untickRow(emailRow, ROW_CHECKBOX);
         });
       } else {
-        document.querySelectorAll(`[data-inbox="bundled"][data-${encodedId}]`).forEach(emailRow => {
+        document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
           emailRow.setAttribute('data-inbox', 'show-bundled');
         });
       }
@@ -130,7 +140,7 @@ export default class Bundle {
     } else {
       const currentBundleId = getCurrentBundle(); // will be null when in inbox
       const isInBundleFlag = isInBundle();
-      const clickedClosedBundle = encodedId !== currentBundleId;
+      const clickedClosedBundle = slug !== currentBundleId;
 
       emailPreview.hidePreview();
       if (isInBundleFlag) {
@@ -140,7 +150,7 @@ export default class Bundle {
         if (isInBundleFlag) {
           await observeForRemoval(document, '[data-pane="bundle"]');
         }
-        openBundle(encodedId);
+        openBundle(slug);
         await observeForElement(document, '[data-pane="bundle"]');
       }
       setCurrentBundle();
@@ -149,7 +159,7 @@ export default class Bundle {
 
   updateStats() {
     const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne;
+    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(this.attrs.slug);
     if (this.attrs.count === 0 || showEmail) {
       return;
     }

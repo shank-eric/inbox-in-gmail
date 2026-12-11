@@ -1,15 +1,17 @@
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
-import { OUTLOOK_SELECTORS } from './constants.js';
+import { OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
 import { isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
+import { isStopped, startContextWatch } from '../shared/lifecycle.js';
+import { cleanupOutlook } from './lifecycle.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
 async function setupOutlookNavigation() {
   const topBar = await observeForElement(document, TOP_BAR_CONTAINER);
-  addClass(topBar, 'top-bar');
+  addClass(topBar, TOP_BAR_CLASS);
 }
 
 let mailStarted = false;
@@ -23,6 +25,9 @@ async function startMail() {
 }
 
 function onRoute() {
+  if (isStopped()) {
+    return;
+  }
   if (!isMailRoute()) {
     return;
   }
@@ -34,6 +39,7 @@ function onRoute() {
 }
 
 function initInboxReborn() {
+  startContextWatch(cleanupOutlook);
   // the key handler checks the route itself
   keyboard.init();
   onRouteChange(onRoute);

@@ -2,6 +2,7 @@ import { hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
 import { isInBundle, isMailRoute, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
 import { isActiveInstance } from './instance.js';
+import { isStopped } from '../shared/lifecycle.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 
 const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -24,6 +25,10 @@ export default {
   handleKeyboardEvents(event: KeyboardEvent) {
     if (!isActiveInstance()) {
       return; // a newer copy of the content script handles keys, or Enter would toggle the preview twice
+    }
+    // stopped after an extension reload: our shortcuts act on rows that cleanup removed
+    if (isStopped()) {
+      return;
     }
     if (isTypable(event.target as Element)) {
       return;
@@ -92,7 +97,7 @@ export default {
         const nextBundle = nextRow!.getAttribute('data-inbox');
         nextRow!.setAttribute('data-selected', 'true');
         // select the first email in the bundle
-        emailToSelect = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-inbox="bundled"][data-${nextBundle}]`);
+        emailToSelect = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-inbox="bundled"][data-bundle-keys~="${nextBundle}"]`);
       } else if (nextRow) {
         emailToSelect = nextRow;
       }

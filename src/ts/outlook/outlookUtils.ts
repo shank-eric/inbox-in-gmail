@@ -85,8 +85,8 @@ const isEmailRow = (row: Element) => hasClass(row, EMAIL_ROW_CLASS) && !isBundle
 
 // the bundle row a bundled email belongs to (the first of its labels)
 export const bundleWrapperFor = (row: Element) => {
-  const [bundleId] = (row.getAttribute('data-bundles') || '').split('||');
-  return bundleId ? document.querySelector<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${bundleId}"]`) : null;
+  const [key] = (row.getAttribute('data-bundle-keys') || '').split(' ');
+  return key ? document.querySelector<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${key}"]`) : null;
 };
 
 // the element around a row that carries its flex order; found from the row, not by counting parents from the convid node
@@ -118,9 +118,9 @@ export const findNextVisibleRow = (currentRow: HTMLElement, searchNext = true): 
 
 // the visible email neighbour of a row within the same bundle (or among loose emails)
 const findNeighbourInBundle = (row: Element, searchNext: boolean) => {
-  const bundles = row.getAttribute('data-bundles');
+  const bundles = row.getAttribute('data-bundle-keys');
   const order = rowOrder(row);
-  const rows = byOrder(allRows().filter(r => isEmailRow(r) && !isCollapsedEmail(r) && r.getAttribute('data-bundles') === bundles));
+  const rows = byOrder(allRows().filter(r => isEmailRow(r) && !isCollapsedEmail(r) && r.getAttribute('data-bundle-keys') === bundles));
   return searchNext ? rows.find(r => rowOrder(r) > order) : rows.filter(r => rowOrder(r) < order).pop();
 };
 
@@ -144,7 +144,7 @@ const emptiedBundleWrapper = (removedRow: Element) => {
     return null;
   }
   const bundleId = wrapper.getAttribute('data-inbox');
-  const othersLeft = allRows().some(r => r !== removedRow && isEmailRow(r) && (r.getAttribute('data-bundles') || '').split('||')[0] === bundleId);
+  const othersLeft = allRows().some(r => r !== removedRow && isEmailRow(r) && (r.getAttribute('data-bundle-keys') || '').split(' ')[0] === bundleId);
   return othersLeft ? null : wrapper;
 };
 
@@ -152,8 +152,8 @@ const emptiedBundleWrapper = (removedRow: Element) => {
 // bundled email, else (a loose email, or a bundle's last email) the next row on screen, as j would pick,
 // never the bundle row that empties with it
 export const findReplacementRow = (removedRow: Element) =>
-  (removedRow.hasAttribute('data-bundles') && (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
-  findVisibleNeighbour(removedRow, removedRow.hasAttribute('data-bundles') ? emptiedBundleWrapper(removedRow) : null);
+  (removedRow.hasAttribute('data-bundle-keys') && (findNeighbourInBundle(removedRow, true) || findNeighbourInBundle(removedRow, false))) ||
+  findVisibleNeighbour(removedRow, removedRow.hasAttribute('data-bundle-keys') ? emptiedBundleWrapper(removedRow) : null);
 
 // true while selectRow dispatches its click, so the row's click handler can leave the preview alone
 let programmaticSelection = false;

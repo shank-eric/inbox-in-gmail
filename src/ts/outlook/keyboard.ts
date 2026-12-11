@@ -1,5 +1,6 @@
 import { addClass, isInMailList, observeForCondition, observeForElement, removeClass, shouldHandleKey } from '../shared/utils.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import {
   bundleWrapperFor,
@@ -67,6 +68,10 @@ export default {
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this), true);
   },
   handleKeyboardEvents(event: KeyboardEvent) {
+    // stopped after an extension reload: let outlook's own shortcuts through, ours act on removed rows
+    if (isStopped()) {
+      return;
+    }
     if (!shouldHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
       return;
     }

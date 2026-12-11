@@ -1,5 +1,6 @@
+// The Dark Reader root ends in body so a rule can key on body's attributes (&[data-page='archive']) for both roots.
 body.dark-mode,
-html[data-darkreader-scheme='dark'] {
+html[data-darkreader-scheme='dark'] body {
   //background-container
   .vI8oZc.yL {
     //background
@@ -58,12 +59,77 @@ html[data-darkreader-scheme='dark'] {
   .AO .bGI.nH.oy8Mbf[data-pane='bundle'] {
     background-color: rgb(75, 75, 75);
   }
+
+  // Archive clone in the left nav, selected-row look (light values are in left-nav.scss). data-page is on <body>, which
+  // is the root here, so it is an attribute on &
+  &[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
+    background-color: rgba(255, 255, 255, 0.05);
+
+    .TN .nU {
+      color: rgb(221, 218, 214);
+    }
+
+    .TN .nU .n0,
+    .qj {
+      color: rgb(232, 230, 227);
+    }
+  }
 }
 
 @-moz-document url-prefix() {
   body.dark-mode {
     .avatar {
       background: url('moz-extension://__MSG_@@extension_id__/images/btw_ic_speeddial_reminders_white_24dp_2x.png');
+    }
+  }
+}
+
+// Dark Reader only (the root above also covers body.dark-mode, Gmail's own dark theme, which needs none of these):
+// these undo Dark Reader's own inversion/filters.
+html[data-darkreader-scheme='dark'] {
+  // Dark Reader inverts the white icon png the active Inbox row (Gmail's .aHS-bnt) overlays on .qj::before to
+  // black, with !important: this takes the filter off to counter that.
+  .aeN {
+    .TK {
+      .aHS-bnt {
+        .qj::before {
+          filter: none !important;
+        }
+      }
+    }
+  }
+
+  // On the hovered row (Gmail's .aqw) Dark Reader inverts the whole checkbox cell (td.oZ-x3, its
+  // `.aqw td.oZ-x3` rule), which turns Gmail's white checkbox sprite (.xY > .T-Jo) into a dark box on the dark hover
+  // circle. Inverting the box again (checked and unchecked alike) cancels that.
+  .aqw {
+    > .xY {
+      > .T-Jo {
+        filter: invert(1) !important;
+      }
+    }
+  }
+
+  // Nav label three-dot menu (.J-M): these correct Dark Reader's rendering of Gmail's menu, not ours. Dark Reader
+  // inverts the hovered row (.J-N-JT), flipping its dark background to light gray, and the black check sprite (.J-N-Jo)
+  // needs flipping to light. The checked row (.J-Ks-KO) arrives dimmer than the rest: give it their text color so the
+  // check icon is the only cue.
+  .J-M {
+    .J-N {
+      filter: none !important;
+
+      &.J-N-JT {
+        background-color: #222426 !important;
+      }
+
+      &.J-Ks-KO,
+      &.J-Ks-KO .J-N-Jz {
+        color: #d3cfc9 !important;
+      }
+
+      .J-N-Jo {
+        filter: invert(1) !important;
+      }
     }
   }
 }

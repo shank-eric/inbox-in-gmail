@@ -4,6 +4,8 @@ import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
 import { claimInstance } from './instance.js';
+import { startContextWatch } from '../shared/lifecycle.js';
+import { cleanupGmail } from './lifecycle.js';
 
 claimInstance();
 
@@ -27,6 +29,7 @@ function initInboxReborn() {
   if (isPopupEmail()) {
     return;
   }
+  startContextWatch(cleanupGmail);
   checkForDarkMode();
   inbox.observeEmails();
   navigation.init();

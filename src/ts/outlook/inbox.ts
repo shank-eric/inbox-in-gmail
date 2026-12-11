@@ -1,4 +1,4 @@
-import { addClass, encodeBundleId, observeForCondition, removeClass, runObserver } from '../shared/utils.js';
+import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { getOptions, reloadOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
@@ -8,6 +8,7 @@ import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
+import { isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -18,6 +19,7 @@ const {
   PREVIEW_COMPOSE,
   PREVIEW_CONVERSATION_CONTAINER,
   PREVIEW_PANE,
+  ROW_CHECKBOX,
   SELECTED_EMAIL,
   SELECTED_EMAILS_MENU_CONTAINER,
   TIME_ROW,
@@ -43,6 +45,10 @@ export default {
           return;
         }
         reloadOptions();
+        // a dead context stops synchronously inside reloadOptions; nothing below may write after cleanup
+        if (isStopped()) {
+          return;
+        }
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
         document.body.classList.toggle('native-list-fallback', runawayRows);
@@ -86,9 +92,15 @@ export default {
     this.observeEmails();
   },
   processEmails() {
+    // stopped after an extension reload: our rows and date labels were removed, do not add them back
+    if (isStopped()) {
+      return;
+    }
     const emailSelector = `${EMAIL_CONTAINER} ${EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS})`;
     const hiddenEmailSelector = `${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`;
     const emailElements = document.querySelectorAll<HTMLElement>(`${emailSelector},${hiddenEmailSelector}`);
+    // rows on show before this pass; any of them a bundle hides below gets unticked
+    const shownRows = Array.from(emailElements).filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     let selectedEmail = document.querySelector(`${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(SELECTED_EMAIL);
@@ -117,11 +129,11 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         const firstParticipant = email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name;
         emailLabels.forEach(label => {
-          const encodedId = encodeBundleId(label);
-          if (!labelStats[encodedId]) {
-            labelStats[encodedId] = {
+          const key = bundleKey(label);
+          if (!labelStats[key]) {
+            labelStats[key] = {
               title: label,
-              encodedId,
+              key,
               count: 1,
               senders: [
                 {
@@ -131,23 +143,23 @@ export default {
               ],
             };
             // new mail lands last in the dom and moves later; clear the class from every other row
-            document.querySelectorAll(`[data-${encodedId}].bundle-last-email`).forEach(el => {
+            document.querySelectorAll(`[data-bundle-keys~="${key}"].bundle-last-email`).forEach(el => {
               if (el !== email.emailEl) {
                 removeClass(el, 'bundle-last-email');
               }
             });
             addClass(email.emailEl, 'bundle-last-email');
           } else {
-            labelStats[encodedId].count++;
-            labelStats[encodedId].senders.push({
+            labelStats[key].count++;
+            labelStats[key].senders.push({
               name: firstParticipant,
               isUnread: email.isUnread(),
             });
           }
-          labelStats[encodedId].email = email;
-          labelStats[encodedId].emailEl = email.emailEl;
+          labelStats[key].email = email;
+          labelStats[key].emailEl = email.emailEl;
           if (email.isUnread()) {
-            labelStats[encodedId].containsUnread = true;
+            labelStats[key].containsUnread = true;
           }
         });
       }
@@ -161,6 +173,11 @@ export default {
         const bundle = new Bundle(stats);
         bundle.updateStats(stats);
       });
+
+      // a ticked email moved into a collapsed bundle is hidden now, and the bundle's checkbox only shows ticked when every
+      // email in it is: untick it so a toolbar action doesn't hit mail the user can't see. Emails ticked while hidden
+      // (the bundle's own checkbox, select all) and emails the user hides by collapsing a bundle stay ticked.
+      shownRows.filter(row => row.getAttribute('data-inbox') === 'bundled').forEach(row => untickRow(row, ROW_CHECKBOX));
 
       const emailBundles = this.getBundledLabels();
       Object.entries(emailBundles).forEach(([label, el]) => {

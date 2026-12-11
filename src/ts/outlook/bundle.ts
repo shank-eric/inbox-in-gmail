@@ -30,7 +30,8 @@ const {
 // per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
 export interface BundleStats {
   title: string;
-  encodedId: string;
+  // DOM key from bundleKey: safe in attribute values, ~= tokens and ids
+  key: string;
   count: number;
   senders: { name: string | undefined; isUnread: boolean | null | undefined }[];
   email?: Email;
@@ -46,14 +47,14 @@ export default class Bundle {
 
   constructor(attrs: BundleStats) {
     this.attrs = attrs;
-    this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.encodedId}"]`);
+    this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.key}"]`);
     if (attrs.count === 0 || this.showsSingleEmail()) {
       // nothing to bundle: drop a row left over from when the bundle had more emails
       // the row came from the document, so its parent is an element
       this.element?.parentElement!.remove();
       this.element = null;
       // a lone email sits in the list as itself
-      document.querySelectorAll(`[data-inbox="bundled"][data-${attrs.encodedId}]`).forEach(emailRow => {
+      document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${attrs.key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
       });
     } else if (!this.element) {
@@ -68,11 +69,11 @@ export default class Bundle {
 
   buildBundleWrapper() {
     // processEmails sets email and emailEl before any Bundle is made
-    const { email, emailEl, encodedId, title } = this.attrs as Required<BundleStats>;
+    const { email, emailEl, key, title } = this.attrs as Required<BundleStats>;
     const labels = email.getLabels();
-    const label = labels.find(lab => lab.encodedId === encodedId)!;
+    const label = labels.find(lab => lab.key === key)!;
     // a new bundle row starts collapsed, so tuck away emails that were on show before it existed
-    document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
+    document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
       emailRow.setAttribute('data-inbox', 'bundled');
     });
 
@@ -102,7 +103,7 @@ export default class Bundle {
         class="${EMAIL_ROW} ${BUNDLE_WRAPPER_CLASS}"
         aria-selected="false"
         role="option"
-        data-inbox=${encodedId}
+        data-inbox="${key}"
         data-show-emails="false"
       >
         <div class="${EMAIL_ROW_OUTER_CONTAINER_PRIMARY} ${EMAIL_ROW_OUTER_CONTAINER_SECONDARY} ${EMAIL_ROW_OUTER_CONTAINER_BACKGROUND}">
@@ -117,15 +118,15 @@ export default class Bundle {
                       tabindex="-1" role="checkbox" aria-checked="false" aria-label="Select a conversation"
                     >
                       <span
-                        role="img" id="avatar-${encodedId}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${title}"
+                        role="img" id="avatar-${key}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${title}"
                       >
-                        <span id="avatar-${encodedId}__initials" class="fui-Avatar__initials rip04v ___456t1b0"
+                        <span id="avatar-${key}__initials" class="fui-Avatar__initials rip04v ___456t1b0"
                         style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}"
                         >
                         ${abbrev}</span>
                       </span>
                       <span class="fui-Checkbox ${ROOT}" aria-hidden="true">
-                        <input type="checkbox" tabindex="-1" id="checkbox-${encodedId}" class="fui-Checkbox__input ruo9svu In3UQ ___qlal8r0 f1vgc2s3"/>
+                        <input type="checkbox" tabindex="-1" id="checkbox-${key}" class="fui-Checkbox__input ruo9svu In3UQ ___qlal8r0 f1vgc2s3"/>
                         <div aria-hidden="true" class="fui-Checkbox__indicator rl7ci6d XrA87">
                           <i class="fui-Icon-font ${CHECKMARK}" fill="currentColor" aria-hidden="true" data-fui-icon="" style="font-size: 12px;">${ICON_TEXT}</i>
                         </div>
@@ -193,13 +194,13 @@ export default class Bundle {
       this.checkEmails();
     }
 
-    const { encodedId } = this.attrs;
+    const { key } = this.attrs;
     const order = parseInt((this.element!.parentNode as HTMLElement).style.order);
     emailPreview.hidePreview();
     const currentlyShowing = bundleRow.getAttribute('data-show-emails') === 'true';
     if (currentlyShowing) {
       if (!isCheckClick) {
-        document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach(emailRow => {
+        document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
           emailRow.setAttribute('data-inbox', 'bundled');
         });
         bundleRow.setAttribute('data-show-emails', String(!currentlyShowing));
@@ -207,7 +208,7 @@ export default class Bundle {
         removeClass(bundleRow.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
       }
     } else {
-      const bundledEmails = document.querySelectorAll(`[data-inbox="bundled"][data-${encodedId}]`);
+      const bundledEmails = document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`);
       bundledEmails.forEach((emailRow, index) => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
         (emailRow.parentNode as HTMLElement).style.order = String(order + index + 1);
@@ -224,17 +225,17 @@ export default class Bundle {
     // none selected -> select all
     // some selected -> select all
     // all selected -> unselect all
-    const unCheckedEmails = document.querySelectorAll(`[data-${this.attrs.encodedId}] [aria-checked=false]`);
+    const unCheckedEmails = document.querySelectorAll(`[data-bundle-keys~="${this.attrs.key}"] [aria-checked=false]`);
     const allEmailsChecked = unCheckedEmails.length === 0;
 
     const emailSelector = `[aria-checked=${allEmailsChecked ? 'true' : 'false'}]`;
-    document.querySelectorAll<HTMLElement>(`[data-${this.attrs.encodedId}] ${emailSelector}[role="checkbox"]`).forEach(checkbox => checkbox.click());
+    document.querySelectorAll<HTMLElement>(`[data-bundle-keys~="${this.attrs.key}"] ${emailSelector}[role="checkbox"]`).forEach(checkbox => checkbox.click());
   }
 
   updateCheckbox() {
-    const unCheckedEmails = document.querySelectorAll(`[data-${this.attrs.encodedId}] [aria-checked=false]`);
+    const unCheckedEmails = document.querySelectorAll(`[data-bundle-keys~="${this.attrs.key}"] [aria-checked=false]`);
     const allEmailsChecked = unCheckedEmails.length === 0;
-    const checkedEmails = document.querySelectorAll(`[data-${this.attrs.encodedId}] [aria-checked=true]`);
+    const checkedEmails = document.querySelectorAll(`[data-bundle-keys~="${this.attrs.key}"] [aria-checked=true]`);
     const anyEmailsChecked = checkedEmails.length > 0;
 
     const checkboxContainer = this.element!.querySelector('[role="checkbox"]')!;
@@ -261,9 +262,9 @@ export default class Bundle {
       return;
     }
     (this.element.parentNode as HTMLElement).style.order = String(email!.order - 1);
-    const { encodedId } = this.attrs;
+    const { key } = this.attrs;
     const order = parseInt((this.element.parentNode as HTMLElement).style.order);
-    document.querySelectorAll(`[data-inbox="show-bundled"][data-${encodedId}]`).forEach((emailRow, index) => {
+    document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach((emailRow, index) => {
       (emailRow.parentNode as HTMLElement).style.order = String(order + index + 1);
     });
 
