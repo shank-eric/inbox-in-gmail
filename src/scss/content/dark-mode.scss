@@ -9,8 +9,19 @@ html[data-darkreader-scheme='dark'] body {
     }
   }
 
-  .AO .bGI.nH.oy8Mbf .Nr.UI.Nf.vy .Nu.tf.aZ6 .ae4 .Cp .F.cf.zt tbody .time {
-    color: #ccc;
+  .AO .bGI.nH.oy8Mbf .Nr.UI.Nf.vy .Nu.tf.aZ6 .ae4 .Cp .F.cf.zt tbody {
+    .time {
+      color: #ccc;
+    }
+
+    // sweep check: gmail's own dark-mode row icons are white at 70%
+    .time-row .sweep-button {
+      color: rgb(255 255 255 / 70%);
+
+      &:hover {
+        background-color: rgb(255 255 255 / 10%);
+      }
+    }
   }
 
   .aeN {

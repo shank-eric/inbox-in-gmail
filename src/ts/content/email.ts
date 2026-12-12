@@ -1,4 +1,4 @@
-import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, openInbox } from './emailUtils.js';
+import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import calendar from './calendar.js';
@@ -19,7 +19,7 @@ import {
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
 const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
-const { STAR_STARRED_LEGACY, STAR_STARRED_LEGACY_ALT, STAR_UNSTARRED, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
+const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT } = GMAIL_SELECTORS;
 
 export interface EmailDateInfo {
@@ -178,13 +178,7 @@ export default class Email {
     const labels = this.getLabels().filter(label => !tabs.includes(label.title));
 
     if (this.isBundleable()) {
-      const starContainer = this.emailEl.querySelector<HTMLElement>('.T-KT');
-      // current gmail marks only the unstarred star with aXw (team-inbox's .T-KT:not(.aXw));
-      // older markup marked the starred one with T-KT-Jp or N6cuDc instead
-      const isStarred =
-        (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) ||
-        hasClass(starContainer, STAR_STARRED_LEGACY) ||
-        hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
+      const isStarred = isStarredRow(this.emailEl);
       const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
       const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
       if (shouldBundle) {
