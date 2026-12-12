@@ -53,15 +53,6 @@
     visibility: hidden;
   }
 
-  .bundle-sweep {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    // gmail's .bqX li already fades it to 70%, like its own black (white in dark mode) row icons
-    color: #000;
-    cursor: pointer;
-  }
-
   &:hover {
     //date-column
     .xW > span {
@@ -89,9 +80,4 @@
 
 [data-pane='bundle'] .zA.btb[data-previewing] {
   top: 44px !important;
-}
-
-// archive only takes mail out of the inbox and its bundles
-body:not([data-inbox-sweep]) .zA.bundle-wrapper .bundle-sweep {
-  visibility: hidden;
 }

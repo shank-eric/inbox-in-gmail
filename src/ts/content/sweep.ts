@@ -102,5 +102,3 @@ export const sweep = async (candidates: HTMLElement[]) => {
 };
 
 export const createDateSweepButton = (timeRow: Element) => createSweepButton('div', 'sweep-button', () => sweep(getDateGroupEmails(timeRow)));
-
-export const createBundleSweepButton = (bundleWrapper: Element) => createSweepButton('li', 'bqX bundle-sweep', () => sweep(getBundleEmails(bundleWrapper)));
