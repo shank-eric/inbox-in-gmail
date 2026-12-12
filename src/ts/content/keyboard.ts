@@ -4,10 +4,21 @@ import emailPreview from './emailPreview.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
+import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 
 const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { EMAIL_ROW: EMAIL_ROW_CLASS } = GMAIL_CLASSES;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
+
+const SHORTCUTS: shortcutOverlay.Shortcut[] = [
+  { keys: ['j', 'k', '↓', '↑'], action: 'Next / previous row (a bundle counts as one row)' },
+  { keys: ['Enter'], action: 'Open the selected email or bundle' },
+  { keys: ['Esc'], action: 'Close the preview, or leave the open bundle' },
+  { keys: ['t'], action: 'New reminder' },
+  { keys: [';', ':'], action: 'Scroll the list down (: scrolls further)' },
+  { keys: ['\'', '"'], action: 'Scroll the list up (" scrolls further)' },
+  { keys: ['\\'], action: 'Show this list' },
+];
 
 interface KeyParameters {
   currentRow: HTMLElement | null;
@@ -51,8 +62,10 @@ export default {
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    if (this.handlers[event.code]) {
-      this.handlers[event.code]!(parameters);
+    // the overlay key is looked up by its character; every other handler by its physical key
+    const handlerKey = event.key === shortcutOverlay.OVERLAY_KEY ? event.key : event.code;
+    if (this.handlers[handlerKey]) {
+      this.handlers[handlerKey]!(parameters);
     } else if (navKeys.includes(event.code)) {
       this.navigate(parameters);
     }
@@ -82,6 +95,7 @@ export default {
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     KeyT: openReminder,
+    [shortcutOverlay.OVERLAY_KEY]: () => shortcutOverlay.open('Inbox shortcuts', SHORTCUTS),
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   navigate({ currentRow, keyCode }: KeyParameters) {
