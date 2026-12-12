@@ -24,8 +24,8 @@
     flex-direction: row;
     position: fixed;
     bottom: 0;
-    width: 500px;
-    left: calc(50vw - 250px);
+    width: min(500px, calc(100vw - 16px));
+    left: max(8px, calc(50vw - 250px));
 
     img {
       display: none;
@@ -179,9 +179,18 @@
       max-height: calc(100vh - 600px);
       width: 800px !important;
 
+      // below the 1280px breakpoint, keep 18px margins when the list is narrower than the compose
+      @media (max-width: 1279px) {
+        width: min(800px, calc(100% - 36px)) !important;
+      }
+
       &.reminder-compose {
         bottom: calc(50% - 75px);
         right: calc(50% - 400px);
+
+        @media (max-width: 1279px) {
+          right: max(18px, calc(50% - 400px));
+        }
         max-height: 150px;
 
         .to-address {

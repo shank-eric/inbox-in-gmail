@@ -113,6 +113,15 @@
               @import 'partials/email-row';
             }
           }
+
+          //narrow list (gmail adds .Zs): the date shares the top line with the sender, so the
+          //-32px pull for the pin would overlap it; keep the pin room on its right
+          &.Zs {
+            .Cp .F.cf.zt tbody .zA .xW {
+              margin-left: 0;
+              margin-right: 32px;
+            }
+          }
         }
       }
     }

@@ -101,6 +101,7 @@ export default {
   previewSizeFrame: 0,
   // what changed in the pane since the last size pass: the messages a batch touched, or null for the whole pane
   previewSizeScopes: null as Set<Element> | null,
+  resizeListener: null as (() => void) | null,
   async hidePreview() {
     this.showPreview = false;
     const previewPane = this.getPreviewPane();
@@ -186,6 +187,13 @@ export default {
       this.previewObserver = new MutationObserver(records => this.queuePreviewSize(previewPane, records));
       this.previewObserver.observe(previewPane, { subtree: true, childList: true, attributes: true });
       this.previewObserverTarget = previewPane;
+      // a window resize touches no attribute in the pane, so the observer misses it; an empty batch still gets a (once
+      // per frame) size pass, which follows the width
+      if (this.resizeListener) {
+        window.removeEventListener('resize', this.resizeListener);
+      }
+      this.resizeListener = () => this.queuePreviewSize(previewPane, []);
+      window.addEventListener('resize', this.resizeListener);
     }
     this.queuePreviewSize(previewPane, null);
   },
@@ -252,8 +260,9 @@ export default {
       previewPlaceholder.style.transition = 'none';
       previewPlaceholder.style.height = previewHeight;
       setPaneStyle(previewPane, 'height', previewHeight);
-      setPaneStyle(previewPane, 'width', placeholderWidth);
     }
+    // the window can narrow while the preview's height stays put; follow the width on every pass (a no-op when unchanged)
+    setPaneStyle(previewPane, 'width', placeholderWidth);
     // our own writes above need no size pass of their own
     this.previewObserver?.takeRecords();
     if (firstPass || sizeChanged) {
@@ -402,6 +411,10 @@ export default {
     this.previewObserver?.disconnect();
     this.previewObserver = null;
     this.previewObserverTarget = null;
+    if (this.resizeListener) {
+      window.removeEventListener('resize', this.resizeListener);
+      this.resizeListener = null;
+    }
     if (previewPane) {
       setPaneStyle(previewPane, 'margin-top', '0');
     }

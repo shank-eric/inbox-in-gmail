@@ -11,6 +11,9 @@ html[dir='ltr'] {
         max-width: 2400px;
         width: calc(100% - 80px);
         margin: 0 auto;
+        @media (max-width: 900px) {
+          width: calc(100% - 16px);
+        }
 
         //wrapper around email list and preview pane
         .G8_Dc {
