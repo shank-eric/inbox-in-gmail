@@ -41,11 +41,6 @@
       flex: initial;
     }
 
-    // content-sized sender cells still leave the hover actions (_email-row.scss) room for some of the name
-    .yX {
-      min-width: 176px;
-    }
-
     //date-column
     .xW {
       -webkit-flex-basis: 1;

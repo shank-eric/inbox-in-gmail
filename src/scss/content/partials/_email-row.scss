@@ -142,6 +142,18 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     padding: 0 15px;
   }
 
+  // 60px more than gmail's 168px between the sender and the subject, which also gives the hover actions room. Gmail's
+  // <col class="yY"> (200px) does not size it: the row is a flex box, so the cell takes its width from
+  // `.zA > .yX`. `.xY` is on gmail's cell and on the bundle row's, so this outranks that rule and covers both.
+  // Narrower windows keep gmail's width, so the subject is not squeezed. The narrow list (.Zs) is left out at every
+  // window width: it keeps gmail's own sizing (email-list-skinny.scss, and narrow-layout's two-line wrap).
+  @media (min-width: 1000px) {
+    &:not(.Zs *) > .yX.xY {
+      flex-basis: 228px;
+      max-width: 228px;
+    }
+  }
+
   //subject-column
   .a4W {
     margin-left: 15px;
@@ -176,7 +188,7 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     }
   }
 
-  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order; a bundle's sweep and show-emails) sit
+  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order; a bundle's show-emails) sit
   // just after the sender or bundle name, over the right end of the sender column, like Inbox. They are absolutely
   // positioned against the sender cell with anchor positioning and only trade visibility on hover, so nothing in the
   // row reflows under the pointer.
@@ -187,8 +199,9 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   anchor-scope: --ig-sender;
 
   // views with a different button set (Trash, Spam, Drafts...) clip the name to their own count; the last match
-  // wins, and 7 icons (196px) fill the sender cell, so more counts as 7
-  @for $n from 1 through 7 {
+  // wins, and 9 icons (252px) fill the 258px sender cell of the full layout, so more counts as 9 (the narrower cell
+  // fits 7, and the list is capped at the cell's width below)
+  @for $n from 1 through 9 {
     &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
       --ig-hover-actions: #{$n};
     }
