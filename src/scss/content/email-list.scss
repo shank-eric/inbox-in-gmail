@@ -80,7 +80,7 @@
         margin-bottom: 40px;
       }
 
-      .email-bundling-enabled & {
+      body[data-inbox-bundling] & {
         //label-indicator-container
         .yi {
           display: none;

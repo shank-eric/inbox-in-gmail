@@ -1,5 +1,5 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES } from '../shared/constants.js';
+import { CLASSES, OPTION_ATTRIBUTES } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
 export const OUTLOOK_CLASSES = {
@@ -129,4 +129,5 @@ export const OUTLOOK_CLEANUP = {
   TOP_BAR: `.${TOP_BAR_CLASS}`,
   TOP_BAR_CLASS,
   BODY_CLASSES: ['native-list-fallback'],
+  BODY_ATTRIBUTES: [OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
 };

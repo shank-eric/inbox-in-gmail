@@ -4,7 +4,7 @@ import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrent
 import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView } from './sweep.js';
-import { getOptions } from '../shared/options.js';
+import { applyBodyAttributes, getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, SWEEP_ATTRIBUTE, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
@@ -37,6 +37,7 @@ export default {
         return;
       }
       try {
+        applyBodyAttributes();
         this.processPage();
       } catch (error) {
         console.error('Inbox for Gmail: list pass failed', error);

@@ -1,5 +1,5 @@
 import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
-import { getOptions, reloadOptions } from '../shared/options.js';
+import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
@@ -8,7 +8,7 @@ import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
-import { isStopped } from '../shared/lifecycle.js';
+import { checkContext, isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -96,11 +96,11 @@ export default {
         if (!isMailRoute() || !this.needsPass(records)) {
           return;
         }
-        reloadOptions();
-        // a dead context stops synchronously inside reloadOptions; nothing below may write after cleanup
-        if (isStopped()) {
+        // a dead context stops synchronously in checkContext; nothing below may write after cleanup
+        if (checkContext()) {
           return;
         }
+        applyBodyAttributes();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
         document.body.classList.toggle('native-list-fallback', runawayRows);
