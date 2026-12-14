@@ -62,16 +62,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   z-index: inherit;
 }
 
-.zH:hover {
-  .bq4 {
-    display: flex;
-  }
-}
-
-.bq4:hover {
-  display: flex;
-}
-
 //email-rows, bundle-rows
 .zA {
   padding: 12px 10px;
@@ -152,6 +142,18 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     padding: 0 15px;
   }
 
+  // 60px more than gmail's 168px between the sender and the subject, which also gives the hover actions room. Gmail's
+  // <col class="yY"> (200px) does not size it: the row is a flex box, so the cell takes its width from
+  // `.zA > .yX`. `.xY` is on gmail's cell and on the bundle row's, so this outranks that rule and covers both.
+  // Narrower windows keep gmail's width, so the subject is not squeezed. The narrow list (.Zs) is left out at every
+  // window width: it keeps gmail's own sizing (email-list-skinny.scss, and narrow-layout's two-line wrap).
+  @media (min-width: 1000px) {
+    &:not(.Zs *) > .yX.xY {
+      flex-basis: 228px;
+      max-width: 228px;
+    }
+  }
+
   //subject-column
   .a4W {
     margin-left: 15px;
@@ -179,26 +181,84 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   .bq4 {
     //action-buttons-list
     .bqY {
-      //make room for the pin
-      position: relative;
-      left: -10px;
-
       //action-button-item
       .bqX {
         margin: 0 10px;
-
-        //delete-button
-        &.bru {
-          order: 2;
-        }
-
-        //archive-button
-        &.brq {
-          order: 3;
-          // make space for the pin button
-          margin-right: 22px;
-        }
       }
+    }
+  }
+
+  // Hover actions (gmail's own Done, Delete, Mark as read, Snooze, in its order; a bundle's show-emails) sit
+  // just after the sender or bundle name, over the right end of the sender column, like Inbox. They are absolutely
+  // positioned against the sender cell with anchor positioning and only trade visibility on hover, so nothing in the
+  // row reflows under the pointer.
+  // aqw: hovered, buL: snooze picker open, cP: gmail's other held hover state. Bundle rows are ours, so gmail never
+  // gives them those classes: they use :hover.
+  --ig-hover-icon: 28px; // a 20px icon with 4px each side
+  --ig-hover-actions: 4; // gmail's button count, set from the row's own list below
+  anchor-scope: --ig-sender;
+
+  // views with a different button set (Trash, Spam, Drafts...) clip the name to their own count; the last match
+  // wins, and 9 icons (252px) fill the 258px sender cell of the full layout, so more counts as 9 (the narrower cell
+  // fits 7, and the list is capped at the cell's width below)
+  @for $n from 1 through 9 {
+    &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
+      --ig-hover-actions: #{$n};
+    }
+  }
+
+  // sender-column
+  .yX {
+    anchor-name: --ig-sender;
+  }
+
+  //action-buttons-column: > .xY.bq4 outranks gmail's `.zA > .xY.bq4 { display: none }` and its hover swap.
+  // It grows left from the sender's right edge, capped at the sender cell so it never runs over the checkbox or star.
+  > .xY.bq4 {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    right: anchor(--ig-sender right);
+    max-width: anchor-size(--ig-sender width);
+    overflow: hidden;
+    visibility: hidden;
+
+    .bqY .bqX {
+      margin: 0 4px;
+    }
+  }
+
+  &:is(.aqw, .buL, .cP),
+  &.bundle-wrapper:hover {
+    > .xY.bq4 {
+      visibility: visible;
+    }
+
+    // the name clips with an ellipsis (.bA4) before the icons; only the clip moves, never a cell's width
+    .yX .yW {
+      max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px);
+    }
+
+    // snoozed rows: gmail's `.zA.aqw .cL` hides the snooze time on hover, which shrinks .byZ and widens the subject
+    > .byZ .cL {
+      display: block;
+    }
+  }
+
+  // the bundle name (.label-link, bundle.scss) is padded 20px each side inside its max-width
+  &.bundle-wrapper:hover .yX .yW {
+    max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px - 40px);
+  }
+
+  // keep the date and attachment cells laid out on hover (gmail hides them). Snoozed rows are left out: gmail's
+  // `.byZ:not(:empty) ~ .xW` and `~ .yf` already hide both at rest, and the snooze time (.byZ) stays on hover.
+  &:not(.bundle-wrapper):is(.aqw, .buL, .cP):not(:has(> .byZ:not(:empty))) {
+    > .xW,
+    > .yf {
+      display: flex;
     }
   }
 
@@ -219,17 +279,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
 
     > .T-KT::after {
       transform: scale(1);
-    }
-  }
-
-  // row-hovered
-  &.aqw {
-    //pin-star-column
-    .apU {
-      //pin-icon
-      .aXw {
-        display: flex;
-      }
     }
   }
 
