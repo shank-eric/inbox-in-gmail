@@ -60,19 +60,15 @@
       margin-left: 1px;
       z-index: 1;
 
-      .bundle-sweep-header {
-        display: flex;
-        justify-content: flex-end;
-        padding: 4px 0;
-      }
-
       .bundle-sweep {
         display: flex;
         align-items: center;
         justify-content: center;
-        flex: 0 0 32px;
-        height: 32px;
-        border-radius: 50%;
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        margin: 0 12px;
+        border-radius: 2px;
         color: rgb(0 0 0 / 70%);
         cursor: pointer;
 

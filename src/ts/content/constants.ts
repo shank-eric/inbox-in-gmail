@@ -135,6 +135,7 @@ export const GMAIL_SELECTORS = {
   MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"]',
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
+  BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,
   BUNDLE_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] ${CLASS_SELECTORS.EMAIL_ROW}`,
   TOOLBAR_LABELS: '[gh="mtb"] .mw[aria-haspopup]',
   TOOLBAR_MORE: '[gh="mtb"] .nf[aria-haspopup]',
@@ -157,7 +158,6 @@ export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
-export const BUNDLE_SWEEP_HEADER_CLASS = 'bundle-sweep-header';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
@@ -180,7 +180,7 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.TIME_ROW}`,
     `.${CLASSES.AVATAR_CLASS}`,
     '.bundle-placeholder',
-    `.${BUNDLE_SWEEP_HEADER_CLASS}`,
+    `.${BUNDLE_SWEEP_CLASS}`,
     '.preview-placeholder',
     '.add-reminder',
     `.${CLASSES.ARCHIVE_ITEM_CLASS}`,

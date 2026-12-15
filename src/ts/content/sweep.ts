@@ -1,4 +1,4 @@
-import { BUNDLE_SWEEP_CLASS, BUNDLE_SWEEP_HEADER_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
 import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
@@ -7,7 +7,7 @@ import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
-const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, DELETE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
+const { ARCHIVE_BUTTON, BUNDLE_PANE_MORE_BUTTON, BUNDLE_PANE_ROWS, DELETE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 
 const CHECKBOX = '[role=checkbox]';
@@ -114,23 +114,19 @@ export const createDateSweepButton = (timeRow: Element) => createSweepButton(
     () => groupTooltip(getDateGroupEmails(timeRow))
   );
 
-const createBundleSweepHeader = () => {
-  const header = document.createElement('div');
-  header.className = BUNDLE_SWEEP_HEADER_CLASS;
-  const paneRows = () => Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS));
-  header.appendChild(
-    createSweepButton('div', BUNDLE_SWEEP_CLASS, event => sweep(paneRows(), event.shiftKey), () => groupTooltip(paneRows()))
-  );
-  return header;
-};
+const paneRows = () => Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS));
 
-export const syncBundleSweepHeader = (bundlePane: Element | null) => {
-  document.querySelectorAll(`.${BUNDLE_SWEEP_HEADER_CLASS}`).forEach(header => {
-    if (header.parentElement !== bundlePane) {
-      header.remove();
+const createBundleSweepButton = () =>
+  createSweepButton('div', BUNDLE_SWEEP_CLASS, event => sweep(paneRows(), event.shiftKey), () => groupTooltip(paneRows()));
+
+export const syncBundleSweepButton = (bundlePane: Element | null) => {
+  const anchor = bundlePane?.querySelector(BUNDLE_PANE_MORE_BUTTON)?.parentElement ?? null;
+  document.querySelectorAll(`.${BUNDLE_SWEEP_CLASS}`).forEach(button => {
+    if (!anchor || button.previousElementSibling !== anchor) {
+      button.remove();
     }
   });
-  if (bundlePane && !bundlePane.querySelector(`:scope > .${BUNDLE_SWEEP_HEADER_CLASS}`)) {
-    bundlePane.prepend(createBundleSweepHeader());
+  if (anchor && !anchor.nextElementSibling?.classList.contains(BUNDLE_SWEEP_CLASS)) {
+    anchor.after(createBundleSweepButton());
   }
 };
