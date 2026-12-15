@@ -1,4 +1,4 @@
-import { QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
+import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
 import { el } from './shared/utils.js';
 import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } from './shared/storage.js';
 
@@ -14,7 +14,7 @@ const EMPTY_IMAGE_DATA = '#empty-inbox-image-data';
 const EMPTY_IMAGE_PREVIEW = '#empty-inbox-preview';
 const EMPTY_IMAGE_REMOVE = '#empty-inbox-remove';
 const EMAIL_ALIASES_ERROR = '#email-aliases-error';
-const QUICK_ACTION_LIST = '#quick-action-order';
+const QUICK_ACTION_LISTS = { order: '#quick-action-order', hidden: '#quick-action-hidden' };
 const QUICK_ACTION_RESET = '#quick-action-reset';
 const QUICK_ACTION_ERROR = '#quick-action-error';
 
@@ -36,7 +36,10 @@ function setCheckbox(selector: string, value: boolean | undefined) {
 let restored = false;
 // after a failed read the aliases box is blank and the quick actions show defaults, and saving would replace the real values
 let readFailed = false;
-let quickActions = [...QUICK_ACTION_NAMES];
+type ListKey = keyof typeof QUICK_ACTION_LISTS;
+const lists: Record<ListKey, string[]> = { order: [], hidden: [] };
+let savedHidden: string[] = [];
+let orderSaved = false;
 
 function saveSetting<K extends SettingKey>(key: K, value: Required<InboxOptions>[K]) {
   if (restored) {
@@ -62,7 +65,7 @@ function flushAliases() {
   }
 }
 
-let dragIndex = -1;
+let drag: { key: ListKey; index: number } | undefined;
 let dropChip: HTMLElement | undefined;
 
 const setDrop = (chip: HTMLElement | undefined, side?: string) => {
@@ -75,11 +78,17 @@ const setDrop = (chip: HTMLElement | undefined, side?: string) => {
   }
 };
 
-const quickActionList = document.querySelector<HTMLElement>(QUICK_ACTION_LIST)!;
+const listElements = {
+  order: document.querySelector<HTMLElement>(QUICK_ACTION_LISTS.order)!,
+  hidden: document.querySelector<HTMLElement>(QUICK_ACTION_LISTS.hidden)!,
+};
 
-const landing = (event: DragEvent) => {
+const landing = (event: DragEvent, key: ListKey) => {
   const outside = (low: number, point: number, high: number) => Math.max(low - point, point - high, 0);
-  const chips = [...quickActionList.children] as HTMLElement[];
+  const chips = [...listElements[key].children] as HTMLElement[];
+  if (!chips.length) {
+    return { slot: 0 };
+  }
   const distance = (chip: HTMLElement) => {
     const box = chip.getBoundingClientRect();
     return outside(box.top, event.clientY, box.bottom) * 1000 + outside(box.left, event.clientX, box.right);
@@ -90,45 +99,70 @@ const landing = (event: DragEvent) => {
   return { chip, side: after ? 'after' : 'before', slot: chips.indexOf(chip) + (after ? 1 : 0) };
 };
 
-function moveQuickAction(from: number, to: number) {
-  const canMove = !readFailed && from !== to && to >= 0 && to < quickActions.length;
-  if (!canMove) {
+function moveQuickAction(from: ListKey, index: number, to: ListKey, place: number) {
+  const inRange = place >= 0 && place <= lists[to].length - (from === to ? 1 : 0);
+  if (readFailed || !inRange || (from === to && index === place)) {
     return;
   }
-  const next = [...quickActions];
-  next.splice(to, 0, ...next.splice(from, 1));
-  quickActions = next;
-  saveSetting('quickActionOrder', quickActions);
-  renderQuickActions(to);
+  const [name] = lists[from].splice(index, 1);
+  lists[to].splice(place, 0, name);
+  if (from !== 'hidden' || to !== 'hidden') {
+    saveQuickActions(from === 'order' && to === 'order');
+  }
+  renderQuickActions(to, place);
 }
 
-function renderQuickActions(focusIndex?: number) {
-  quickActionList.replaceChildren(
-    ...quickActions.map((name, index) => {
-      const action = QUICK_ACTIONS.find(candidate => candidate.name === name)!;
-      const chip = el('li', { className: 'quick-action', draggable: !readFailed, tabIndex: 0, dataset: readFailed ? { locked: '' } : {} }, [
-        action.label,
-        el('small', { textContent: action.sites }),
-      ]);
-      chip.addEventListener('dragstart', () => (dragIndex = index));
-      chip.addEventListener('keydown', event => {
-        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-        if (step) {
-          event.preventDefault();
-          moveQuickAction(index, index + step);
-        }
-      });
-      return chip;
-    }),
-  );
-  (quickActionList.children[focusIndex ?? -1] as HTMLElement | undefined)?.focus();
+function saveQuickActions(reordered: boolean) {
+  if (orderSaved || reordered) {
+    orderSaved = true;
+    saveSetting('quickActionOrder', [...lists.order, ...lists.hidden]);
+  }
+  if ([...lists.hidden].sort().join() !== [...savedHidden].sort().join()) {
+    savedHidden = [...lists.hidden];
+    saveSetting('quickActionHidden', savedHidden);
+  }
+}
+
+function makeChip(key: ListKey, index: number) {
+  const action = QUICK_ACTIONS.find(candidate => candidate.name === lists[key][index])!;
+  const other = key === 'order' ? 'hidden' : 'order';
+  const chip = el('li', { className: 'quick-action', draggable: !readFailed, tabIndex: 0, dataset: readFailed ? { locked: '' } : {} }, [
+    action.label,
+    el('small', { textContent: action.sites }),
+  ]);
+  chip.addEventListener('dragstart', () => (drag = { key, index }));
+  chip.addEventListener('keydown', event => {
+    const move = {
+      ArrowLeft: () => moveQuickAction(key, index, key, index - 1),
+      ArrowRight: () => moveQuickAction(key, index, key, index + 1),
+      [key === 'order' ? 'ArrowDown' : 'ArrowUp']: () => moveQuickAction(key, index, other, lists[other].length),
+    }[event.key];
+    if (move) {
+      event.preventDefault();
+      move();
+    }
+  });
+  return chip;
+}
+
+function renderQuickActions(focusKey?: ListKey, focusIndex?: number) {
+  (Object.keys(lists) as ListKey[]).forEach(key => listElements[key].replaceChildren(...lists[key].map((_, index) => makeChip(key, index))));
+  (focusKey && (listElements[focusKey].children[focusIndex ?? -1] as HTMLElement | undefined))?.focus();
   document.querySelector<HTMLButtonElement>(QUICK_ACTION_RESET)!.disabled = readFailed;
 }
 
-function resetQuickActions() {
-  quickActions = [...QUICK_ACTION_NAMES];
-  saveSetting('quickActionOrder', []);
+function setQuickActions(order: string[], hidden: string[]) {
+  lists.order = order.filter(name => !hidden.includes(name));
+  lists.hidden = order.filter(name => hidden.includes(name));
+  savedHidden = [...lists.hidden];
   renderQuickActions();
+}
+
+function resetQuickActions() {
+  setQuickActions(QUICK_ACTION_NAMES, DEFAULT_QUICK_ACTION_HIDDEN);
+  orderSaved = false;
+  saveSetting('quickActionOrder', []);
+  saveSetting('quickActionHidden', [...DEFAULT_QUICK_ACTION_HIDDEN]);
 }
 
 async function restoreOptions() {
@@ -143,8 +177,8 @@ async function restoreOptions() {
     document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;
     document.querySelector<HTMLElement>(QUICK_ACTION_ERROR)!.hidden = false;
   }
-  quickActions = options.quickActionOrder.length ? options.quickActionOrder : [...QUICK_ACTION_NAMES];
-  renderQuickActions();
+  orderSaved = options.quickActionOrder.length > 0;
+  setQuickActions(options.quickActionOrder.length ? options.quickActionOrder : QUICK_ACTION_NAMES, options.quickActionHidden);
   selectRadioWithValue(REMINDER_TREATMENT_SELECTOR, options.reminderTreatment);
   selectRadioWithValue(BUNDLED_EMAIL_SELECTOR, options.emailBundling);
   selectRadioWithValue(AVATAR_SELECTOR, options.showAvatar);
@@ -198,29 +232,34 @@ $input(BUNDLE_ONE_SELECTOR).addEventListener('click', () => saveSetting('bundleO
 $input(ROW_CHIPS_SELECTOR).addEventListener('click', () => saveSetting('rowChips', $input(ROW_CHIPS_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);
-quickActionList.addEventListener('dragover', event => {
-  if (dragIndex >= 0) {
+(Object.keys(listElements) as ListKey[]).forEach(key => {
+  const area = listElements[key];
+  area.addEventListener('dragover', event => {
+    if (drag) {
+      event.preventDefault();
+      const { chip, side } = landing(event, key);
+      setDrop(chip, side);
+    }
+  });
+  area.addEventListener('dragleave', event => {
+    if (!area.contains(event.relatedTarget as Node | null)) {
+      setDrop(undefined);
+    }
+  });
+  area.addEventListener('drop', event => {
     event.preventDefault();
-    const { chip, side } = landing(event);
-    setDrop(chip, side);
-  }
-});
-quickActionList.addEventListener('dragleave', event => {
-  if (!quickActionList.contains(event.relatedTarget as Node | null)) {
+    const { slot } = landing(event, key);
+    const from = drag;
+    drag = undefined;
     setDrop(undefined);
-  }
-});
-quickActionList.addEventListener('drop', event => {
-  event.preventDefault();
-  const { slot } = landing(event);
-  const from = dragIndex;
-  dragIndex = -1;
-  setDrop(undefined);
-  moveQuickAction(from, from < slot ? slot - 1 : slot);
-});
-quickActionList.addEventListener('dragend', () => {
-  dragIndex = -1;
-  setDrop(undefined);
+    if (from) {
+      moveQuickAction(from.key, from.index, key, from.key === key && from.index < slot ? slot - 1 : slot);
+    }
+  });
+  area.addEventListener('dragend', () => {
+    drag = undefined;
+    setDrop(undefined);
+  });
 });
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('input', saveAliasesSoon);
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('change', flushAliases);

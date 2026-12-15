@@ -75,11 +75,13 @@
       <div class="setting">
         <div class="setting-title">Quick Actions</div>
         <div class="setting-content">
-          The order of the buttons that appear when you hover a row, left to right. Actions a site doesn't have are skipped there. Until you reorder them, each site keeps its own order. Drag a button to move it, or focus one and press the Left or Right arrow.<br /><br />
+          The buttons that appear when you hover a row, left to right. Drag a button between the two areas to show or hide it, or focus one and press Left or Right to move it, Down to hide it, Up to show it. Hiding is visual only. Delete is hidden only beside a working Archive, so it still shows in the Archive view. Greyed-out buttons and Snooze in the Archive view are always hidden. Each site keeps its own order until you reorder. Actions a site doesn't have are skipped there, and Outlook only shows the buttons turned on in Outlook's own settings.<br /><br />
           <ul id="quick-action-order" class="quick-actions"></ul>
-          <button type="button" id="quick-action-reset">Use each site's own order</button>
+          <div class="quick-action-heading">Hidden</div>
+          <ul id="quick-action-hidden" class="quick-actions"></ul>
+          <button type="button" id="quick-action-reset">Reset to defaults</button>
           <p id="quick-action-error" class="setting-error" role="alert" hidden>
-            Couldn't load your saved order, so changes here won't be saved. Close and reopen this page to try again.
+            Couldn't load your saved buttons, so changes here won't be saved. Close and reopen this page to try again.
           </p>
         </div>
       </div>

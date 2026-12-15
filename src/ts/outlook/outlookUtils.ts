@@ -61,6 +61,7 @@ export const isSearchResults = () => !!document.querySelector('#searchBoxId-Mail
 export const isMailPath = (pathname: string) => /^\/(mail(\/|$)|$)/.test(pathname);
 // the inbox, an opened inbox message (/mail/inbox/id/<id>) and a secondary mailbox's (/mail/0/...)
 export const isInboxPath = (pathname: string) => /^\/(mail(\/\d+)?(\/(inbox(\/.*)?)?)?)?$/.test(pathname);
+export const isDeletedItemsPath = (pathname: string) => /^\/mail(\/\d+)?\/deleteditems(\/|$)/i.test(pathname);
 export const isInInbox = () => isInboxPath(document.location.pathname);
 export const isMailRoute = () => isMailPath(document.location.pathname);
 

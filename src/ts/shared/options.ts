@@ -5,7 +5,7 @@ import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, 
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 let stored: StoredOptions = { synced: {} };
-let quickActions: QuickActionSelectors = { all: '', byName: {} };
+let quickActions: QuickActionSelectors = { list: '', all: '', byName: {} };
 export const getOptions = () => options;
 
 const setBodyAttribute = (name: string, on: boolean) => {
@@ -19,15 +19,27 @@ const setBodyAttribute = (name: string, on: boolean) => {
   }
 };
 
+const HOVER_ACTIONS_CAP = 9;
+
+const hoverWidthRules = ({ row, buttons }: NonNullable<QuickActionSelectors['count']>, hiding: string) => [
+  `${row} { --ig-hover-actions: 0 !important; }`,
+  ...Array.from({ length: HOVER_ACTIONS_CAP }, (_, index) => `${row}:has(${buttons}:nth-child(${index + 1} of :not(${hiding}))) { --ig-hover-actions: ${index + 1} !important; }`),
+];
+
 const applyActionOrder = () => {
-  const order = options.quickActionOrder;
-  if (!order.length) {
+  const { quickActionOrder: order, quickActionHidden: hidden } = options;
+  const { all, byName, count, inactive } = quickActions;
+  const hiding = [...hidden.filter(name => byName[name]).map(name => quickActions.hide?.[name] ?? byName[name]), ...(inactive ? [inactive] : [])];
+  const lines = [
+    ...(order.length ? [`${all} { order: 99 !important; }`, ...order.flatMap((name, index) => (byName[name] ? [`${byName[name]} { order: ${index + 1} !important; }`] : []))] : []),
+    ...(hiding.length ? [`${hiding.join(', ')} { display: none !important; }`] : []),
+    ...(hiding.length && count ? hoverWidthRules(count, hiding.join(', ')) : []),
+  ];
+  if (!lines.length) {
     document.getElementById(QUICK_ACTION_STYLE_ID)?.remove();
     return;
   }
-  // important, so the order beats the site's own rules whatever their specificity
-  const rules = order.flatMap((name, index) => (quickActions.byName[name] ? [`${quickActions.byName[name]} { order: ${index + 1} !important; }`] : []));
-  const css = [`${quickActions.all} { order: 99 !important; }`, ...rules].join('\n');
+  const css = lines.join('\n');
   const style = document.getElementById(QUICK_ACTION_STYLE_ID) ?? document.head.appendChild(el('style', { id: QUICK_ACTION_STYLE_ID }));
   if (style.textContent !== css) {
     style.textContent = css;

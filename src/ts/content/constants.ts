@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -132,7 +132,7 @@ export const GMAIL_SELECTORS = {
   MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
   TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
-  MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"]',
+  MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"], [role="menu"] [role="menuitem"][act="304"]',
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,
@@ -153,18 +153,23 @@ export const GMAIL_SELECTORS = {
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
 };
 
+export const ARCHIVE_VIEW_ATTRIBUTE = 'data-inbox-archive-view';
+
 export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
+  list: '.bqY',
   all: '.bqY .bqX',
   byName: {
-    archive: GMAIL_SELECTORS.ROW_ARCHIVE_ACTION,
+    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW)`,
     delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
     markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
     snooze: '.bqY .brv',
     moveToInbox: `.bqY .${CLASSES.MOVE_TO_INBOX_CLASS}`,
     label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
-    sweep: '.bqY .bundle-sweep',
-    markAllRead: '.bqY .bundle-mark-read',
   },
+  hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
+  // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
+  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
+  count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
@@ -202,7 +207,6 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.APPLY_LABEL_CLASS}`,
     `#${SWEEP_NOTICE_ID}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
-    `#${QUICK_ACTION_STYLE_ID}`,
   ].join(', '),
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

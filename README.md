@@ -52,7 +52,9 @@ This option will show a circle with the first letter initial of the sender, to t
 - Toggle Enable/Disable
 
 #### Quick Actions
-This option sets the order of the buttons that appear when you hover a row, on Gmail and Outlook, laid out left to right as on a row. Drag a button to move it, or focus one and press the Left or Right arrow. Until you reorder them, each site keeps its own order; "Use each site's own order" goes back to that.
+This option chooses which buttons appear when you hover a row, on Gmail and Outlook, and in what order, laid out left to right as on a row. By default a Gmail row shows only Archive, Snooze and Label. The Archive view shows Delete, Move to Inbox and Label (no Snooze), Trash shows Snooze, Move to Inbox and Label, and Snoozed adds Move to Inbox. On Outlook a row shows Archive, plus Pin when Outlook offers it. Delete, Mark read and Flag are otherwise hidden. Greyed-out buttons and the Archive view's Snooze are always hidden. Hiding is visual only. Shift-click a row's Archive button to delete the mail instead. Outlook only shows the buttons turned on in Outlook's own settings.
+
+Drag a button between the order and Hidden areas to hide or show it, or focus one and use the arrow keys: Left and Right move it within its area, Down hides it and Up shows it again. Until you reorder them, each site keeps its own order. "Reset to defaults" restores the hidden buttons and each site's own order.
 
 
 ## Recommended Gmail™ Settings

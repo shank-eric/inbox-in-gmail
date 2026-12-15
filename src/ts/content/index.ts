@@ -5,8 +5,10 @@ import { observeForElement } from '../shared/utils.js';
 import { DARK_MODE_ATTRIBUTE, GMAIL_QUICK_ACTIONS } from './constants.js';
 import keyboard from './keyboard.js';
 import markReadFirst from './markReadFirst.js';
-import { claimInstance } from './instance.js';
-import { startContextWatch } from '../shared/lifecycle.js';
+import { simulateClick } from './emailUtils.js';
+import { initShiftArchive } from '../shared/shiftArchive.js';
+import { isStopped, startContextWatch } from '../shared/lifecycle.js';
+import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
 
@@ -38,6 +40,7 @@ async function initInboxReborn() {
   inbox.observeEmails();
   navigation.init();
   keyboard.init();
+  initShiftArchive(GMAIL_QUICK_ACTIONS, { isLive: () => isActiveInstance() && !isStopped(), press: simulateClick, tooltipAttribute: 'data-tooltip' });
   markReadFirst.init();
   leftNav.init();
 }
