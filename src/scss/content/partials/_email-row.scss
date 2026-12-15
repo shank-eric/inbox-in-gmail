@@ -175,6 +175,21 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
       //action-button-item
       .bqX {
         margin: 0 10px;
+
+        &.move-to-inbox {
+          background: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_black_20dp.png') center / 20px no-repeat;
+          opacity: 0.71;
+          cursor: pointer;
+
+          &:hover {
+            opacity: 1;
+          }
+
+          body.dark-mode &,
+          html[data-darkreader-scheme='dark'] & {
+            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
+          }
+        }
       }
     }
   }
