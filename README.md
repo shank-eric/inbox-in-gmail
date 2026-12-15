@@ -51,6 +51,9 @@ This option is used to bundle emails by label in the inbox.
 This option will show a circle with the first letter initial of the sender, to the left of the email in your folder.
 - Toggle Enable/Disable
 
+#### Quick Actions
+This option sets the order of the buttons that appear when you hover a row, on Gmail and Outlook, laid out left to right as on a row. Drag a button to move it, or focus one and press the Left or Right arrow. Until you reorder them, each site keeps its own order; "Use each site's own order" goes back to that.
+
 
 ## Recommended Gmail™ Settings
 

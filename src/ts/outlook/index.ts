@@ -1,7 +1,7 @@
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
-import { OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
+import { OUTLOOK_QUICK_ACTIONS, OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
 import { isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
@@ -20,7 +20,7 @@ let mailStarted = false;
 async function startMail() {
   // set before waiting, so a route change meanwhile doesn't start a second pass
   mailStarted = true;
-  await Promise.all([observeForElement(document, EMAIL_CONTAINER), loadOptions()]);
+  await Promise.all([observeForElement(document, EMAIL_CONTAINER), loadOptions(OUTLOOK_QUICK_ACTIONS)]);
   if (isStopped()) {
     return;
   }

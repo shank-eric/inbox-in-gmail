@@ -98,7 +98,10 @@ export const htmlToElements = (html: string) => {
 };
 
 type ElProps = Partial<{
+  id: string;
   className: string;
+  draggable: boolean;
+  tabIndex: number;
   href: string;
   target: string;
   rel: string;

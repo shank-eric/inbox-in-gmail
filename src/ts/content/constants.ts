@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -152,6 +152,20 @@ export const GMAIL_SELECTORS = {
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
 };
 
+export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
+  all: '.bqY .bqX',
+  byName: {
+    archive: GMAIL_SELECTORS.ROW_ARCHIVE_ACTION,
+    delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
+    markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
+    snooze: '.bqY .brv',
+    moveToInbox: `.bqY .${CLASSES.MOVE_TO_INBOX_CLASS}`,
+    label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
+    sweep: '.bqY .bundle-sweep',
+    markAllRead: '.bqY .bundle-mark-read',
+  },
+};
+
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
@@ -188,6 +202,7 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.APPLY_LABEL_CLASS}`,
     `#${SWEEP_NOTICE_ID}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
+    `#${QUICK_ACTION_STYLE_ID}`,
   ].join(', '),
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

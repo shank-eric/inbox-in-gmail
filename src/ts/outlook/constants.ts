@@ -1,5 +1,5 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES, OPTION_ATTRIBUTES } from '../shared/constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
 export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
@@ -111,10 +111,22 @@ export const findCheckboxClasses = async () => {
   });
 };
 
+// outlook's hover buttons have no stable class, only an English aria-label
+export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
+  all: '.bvdCQ > *',
+  byName: {
+    archive: '.bvdCQ > button[aria-label="Archive"]',
+    delete: '.bvdCQ > button[aria-label="Delete"]',
+    markRead: '.bvdCQ > button[aria-label="Mark as read"], .bvdCQ > button[aria-label="Mark as unread"]',
+    pin: '.bvdCQ > button[aria-label^="Pin"], .bvdCQ > button[aria-label^="Unpin"]',
+    flag: '.bvdCQ > button[aria-label^="Flag"], .bvdCQ > button[aria-label^="Unflag"]',
+  },
+};
+
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}`,
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}, #${QUICK_ACTION_STYLE_ID}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],

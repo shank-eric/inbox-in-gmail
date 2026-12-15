@@ -1,10 +1,11 @@
-import { CLASSES, OPTION_ATTRIBUTES } from './constants.js';
-import { removeClass } from './utils.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from './constants.js';
+import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 let stored: StoredOptions = { synced: {} };
+let quickActions: QuickActionSelectors = { all: '', byName: {} };
 export const getOptions = () => options;
 
 const setBodyAttribute = (name: string, on: boolean) => {
@@ -15,6 +16,21 @@ const setBodyAttribute = (name: string, on: boolean) => {
     document.body.setAttribute(name, '');
   } else {
     document.body.removeAttribute(name);
+  }
+};
+
+const applyActionOrder = () => {
+  const order = options.quickActionOrder;
+  if (!order.length) {
+    document.getElementById(QUICK_ACTION_STYLE_ID)?.remove();
+    return;
+  }
+  // important, so the order beats the site's own rules whatever their specificity
+  const rules = order.flatMap((name, index) => (quickActions.byName[name] ? [`${quickActions.byName[name]} { order: ${index + 1} !important; }`] : []));
+  const css = [`${quickActions.all} { order: 99 !important; }`, ...rules].join('\n');
+  const style = document.getElementById(QUICK_ACTION_STYLE_ID) ?? document.head.appendChild(el('style', { id: QUICK_ACTION_STYLE_ID }));
+  if (style.textContent !== css) {
+    style.textContent = css;
   }
 };
 
@@ -30,6 +46,7 @@ export const applyBodyAttributes = () => {
     setBodyAttribute(OPTION_ATTRIBUTES.BUNDLING, options.emailBundling === 'enabled');
   }
   setBodyAttribute(OPTION_ATTRIBUTES.ROW_CHIPS, options.rowChips);
+  applyActionOrder();
 };
 
 const applyOptions = (previous: Required<InboxOptions> | null) => {
@@ -82,7 +99,8 @@ const handleStorageChange = (changes: Record<string, chrome.storage.StorageChang
 
 let loading: Promise<void> | null = null;
 
-export const loadOptions = () => {
+export const loadOptions = (selectors: QuickActionSelectors) => {
+  quickActions = selectors;
   loading ||= (async () => {
     // a dead context (extension reloaded under this tab) stops the script; its cleanup has run, so write nothing
     if (checkContext()) {
