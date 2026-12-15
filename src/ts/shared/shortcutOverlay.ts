@@ -1,6 +1,4 @@
-// the extension's own shortcuts, listed in a dialog. Gmail and Outlook both open their own help on ?,
-// so ours opens on \ and leaves ? to them. matched on the typed character, not the physical key: on UK, German
-// and French layouts the key in the US \ spot types # (gmail's delete) or * (gmail's select chord)
+// opens on \ since both sites own ?; matched on the typed character so non-US layouts work
 export const OVERLAY_KEY = '\\';
 
 export interface Shortcut {
@@ -9,7 +7,6 @@ export interface Shortcut {
 }
 
 const OVERLAY_CLASS = 'ifg-shortcut-overlay';
-// keys that close the open overlay; ? closes it too, so reaching for the usual help key never stacks both
 const CLOSE_KEYS = ['Escape', OVERLAY_KEY, '?'];
 
 let backdrop: HTMLElement | null = null;

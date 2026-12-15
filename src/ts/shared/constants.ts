@@ -23,7 +23,6 @@ export const CLASSES = {
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
 };
 
-// body attributes that mirror the options (options.ts): present while the option is enabled, and the stale-tab cleanup removes them
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',

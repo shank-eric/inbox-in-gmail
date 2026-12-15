@@ -62,7 +62,6 @@ export default {
     };
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK'];
-    // the overlay key is looked up by its character; every other handler by its physical key
     const handlerKey = event.key === shortcutOverlay.OVERLAY_KEY ? event.key : event.code;
     if (this.handlers[handlerKey]) {
       this.handlers[handlerKey]!(parameters);

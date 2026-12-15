@@ -1,6 +1,5 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// check mark with three trailing lines: the "mark all as done" sweep
 export const createSweepIcon = () => {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -22,7 +21,6 @@ export const createSweepIcon = () => {
 
 export const SWEEP_TITLE = 'Mark all as done (pinned stay)';
 
-// our own button: it must not open the bundle row or mail row it sits on, so it eats mousedown, mouseup, click and its keys
 export const createSweepButton = (tag: string, className: string, onSweep: () => void) => {
   const button = document.createElement(tag);
   button.className = className;
@@ -36,7 +34,6 @@ export const createSweepButton = (tag: string, className: string, onSweep: () =>
     e.preventDefault();
     onSweep();
   });
-  // it is focusable, so Enter and Space press it too (and stop there, not in the site's own key handlers)
   button.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.stopPropagation();
@@ -47,7 +44,6 @@ export const createSweepButton = (tag: string, className: string, onSweep: () =>
   return button;
 };
 
-// retries every 50ms (about a second in all) until fn returns something, for controls the site draws a beat after a selection
 export const waitFor = async <T>(fn: () => T | null | undefined, tries = 20): Promise<T | null> => {
   for (let i = 0; i < tries; i++) {
     const result = fn();

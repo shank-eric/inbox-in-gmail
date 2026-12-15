@@ -128,14 +128,11 @@ export const GMAIL_SELECTORS = {
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
   MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
-  // gmail's selection toolbar (.G-atb) buttons, by gmail's action id (act): archive and mark as read
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
 };
 
-// set on body while the view can sweep (inbox and bundles): archive only takes mail out of those
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
-// the notice sweep shows when it stops because other rows are ticked
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)

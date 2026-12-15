@@ -11,10 +11,8 @@ const CHECKBOX = '[role=checkbox]';
 // gmail marks a ticked row with x7
 const SELECTED_ROW = `${EMAIL_ROW}.x7`;
 
-// archive only takes mail out of the inbox and its bundles, so the sweep only shows there
 export const isSweepView = () => isInInbox() || isInBundle();
 
-// every mail of a bundle row: hidden (bundled) and, when expanded, shown (show-bundled)
 export const getBundleEmails = (bundleWrapper: Element) => {
   const key = bundleWrapper.getAttribute('data-inbox');
   if (!key || !bundleWrapper.parentElement) {
@@ -25,24 +23,18 @@ export const getBundleEmails = (bundleWrapper: Element) => {
   );
 };
 
-// the mails under a date heading, up to the next heading: loose rows, and every mail of a bundle row in the group
 export const getDateGroupEmails = (timeRow: Element) => {
   const emails = new Set<HTMLElement>();
   for (let row = timeRow.nextElementSibling as HTMLElement | null; row && !hasClass(row, TIME_ROW); row = row.nextElementSibling as HTMLElement | null) {
     if (hasClass(row, BUNDLE_WRAPPER_CLASS)) {
       getBundleEmails(row).forEach(email => emails.add(email));
     } else if (row.matches(EMAIL_ROW) && row.getAttribute('data-inbox') !== 'bundled') {
-      // a bundled row goes with its bundle row, which may sit in another group
       emails.add(row);
     }
   }
   return [...emails];
 };
 
-// a button of the swept rows' own view toolbar. Gmail draws each view's toolbar (.G-atb) as a direct child of that
-// view's [role=main], next to its list, in the inbox and in a search or bundle view alike (checked live 12/5), and gives
-// [role=main] only to the shown view. So it never reaches another pane's toolbar; a row outside [role=main] (the inbox
-// pane shown behind an open bundle) finds none, and the sweep stops.
 const findToolbarButton = (row: Element, selector: string) => {
   const button = row.closest('[role=main]')?.querySelector<HTMLElement>(`:scope > ${selector}`);
   return button && button.getClientRects().length > 0 ? button : null;
@@ -51,7 +43,6 @@ const findToolbarButton = (row: Element, selector: string) => {
 const NOTICE_MS = 4000;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-// a short toast that removes itself (and the stale-tab cleanup removes it too); inline styles, like the reload bar
 const showNotice = (message: string) => {
   document.getElementById(SWEEP_NOTICE_ID)?.remove();
   clearTimeout(noticeTimer);
@@ -66,13 +57,8 @@ const showNotice = (message: string) => {
   noticeTimer = setTimeout(() => notice.remove(), NOTICE_MS);
 };
 
-// ticks the given rows, marks them read and presses gmail's own archive, so its undo toast still works; starred rows stay.
-// It never touches the user's own ticks: with another row ticked in the pane it does nothing, as archive would take
-// that row too. It presses archive only once exactly the given rows are ticked (in a reading-pane layout the toolbar
-// archive already shows for the open mail, so the button alone doesn't mean the ticks landed); else it unticks its own.
 export const sweep = async (candidates: HTMLElement[]) => {
   const rows = candidates.filter(row => row.querySelector(CHECKBOX) && !isStarredRow(row));
-  // nothing to archive: an empty group, or only starred mail
   if (!rows.length) {
     return;
   }
@@ -90,7 +76,7 @@ export const sweep = async (candidates: HTMLElement[]) => {
   // gmail draws the selection toolbar a beat after the ticks
   const archiveButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], ARCHIVE_BUTTON) : null));
   if (archiveButton) {
-    // mark the swept mail read first, with gmail's own button; gmail shows it only while the selection has unread mail
+    // mark read first; gmail shows that button only while the selection has unread mail
     const markReadButton = rows.some(row => row.classList.contains(UNREAD_EMAIL_ROW)) ? findToolbarButton(rows[0], MARK_READ_BUTTON) : null;
     if (markReadButton) {
       simulateClick(markReadButton);

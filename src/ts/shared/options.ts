@@ -4,11 +4,9 @@ import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
-// what storage held at load, kept current from chrome.storage.onChanged
 let stored: StoredOptions = { synced: {} };
 export const getOptions = () => options;
 
-// set or take off a body attribute; a repeat call with the same state changes nothing and queues no mutation
 const setBodyAttribute = (name: string, on: boolean) => {
   if (document.body.hasAttribute(name) === on) {
     return;
@@ -20,7 +18,7 @@ const setBodyAttribute = (name: string, on: boolean) => {
   }
 };
 
-// Option attributes on body drive the css. Gmail can rewrite body's attributes while it boots, so the list passes call this again.
+// gmail can rewrite body's attributes while it boots, so the list passes call this again
 export const applyBodyAttributes = () => {
   if (!document.body) {
     return;
@@ -33,10 +31,8 @@ export const applyBodyAttributes = () => {
   }
 };
 
-// apply the body attributes; tear down avatars and bundles only when that option just turned off
 const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (!document.body) {
-    // content scripts start at document_start, before <body> exists
     document.addEventListener('DOMContentLoaded', () => applyOptions(null), { once: true });
     return;
   }
@@ -68,7 +64,6 @@ const handleStorageChange = (changes: Record<string, chrome.storage.StorageChang
     });
     stored = { ...stored, synced };
   } else if (areaName === 'local' && IMAGE_KEY in changes) {
-    // nothing writes the old local options any more, so the image is the only local change to follow
     changed = true;
     stored = { ...stored, image: changes[IMAGE_KEY].newValue as string | undefined };
   }
@@ -82,7 +77,6 @@ const handleStorageChange = (changes: Record<string, chrome.storage.StorageChang
 
 let loading: Promise<void> | null = null;
 
-// read storage once per page, then follow chrome.storage.onChanged; repeat calls share the first load
 export const loadOptions = () => {
   loading ||= (async () => {
     // a dead context (extension reloaded under this tab) stops the script; its cleanup has run, so write nothing
@@ -97,7 +91,6 @@ export const loadOptions = () => {
       stored = await readStoredOptions();
       options = mergeOptions(stored);
     } catch (error) {
-      // keep the defaults
       console.error('Inbox: could not read options, using defaults', error);
     }
     applyOptions(null);

@@ -179,7 +179,6 @@
       max-height: calc(100vh - 600px);
       width: 800px !important;
 
-      // below the 1280px breakpoint, keep 18px margins when the list is narrower than the compose
       @media (max-width: 1279px) {
         width: min(800px, calc(100% - 36px)) !important;
       }

@@ -2,7 +2,6 @@
   .label-link {
     padding: 0 20px;
 
-    // the title ellipsizes before the hover actions; the count stays whole
     > span:first-child {
       min-width: 0;
       overflow: hidden;
@@ -44,8 +43,6 @@
     transition: 0.5s all;
   }
 
-  // the hover actions (show-emails) sit after the bundle name like normal rows' (_email-row.scss); the row is
-  // their containing block so they stretch to its height and center
   position: relative;
 
   &.btb {

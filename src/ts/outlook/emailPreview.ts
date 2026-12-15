@@ -187,8 +187,7 @@ export default {
       this.previewObserver = new MutationObserver(records => this.queuePreviewSize(previewPane, records));
       this.previewObserver.observe(previewPane, { subtree: true, childList: true, attributes: true });
       this.previewObserverTarget = previewPane;
-      // a window resize touches no attribute in the pane, so the observer misses it; an empty batch still gets a (once
-      // per frame) size pass, which follows the width
+      // a window resize touches no attribute in the pane, so size on every batch
       if (this.resizeListener) {
         window.removeEventListener('resize', this.resizeListener);
       }
@@ -261,7 +260,6 @@ export default {
       previewPlaceholder.style.height = previewHeight;
       setPaneStyle(previewPane, 'height', previewHeight);
     }
-    // the window can narrow while the preview's height stays put; follow the width on every pass (a no-op when unchanged)
     setPaneStyle(previewPane, 'width', placeholderWidth);
     // our own writes above need no size pass of their own
     this.previewObserver?.takeRecords();

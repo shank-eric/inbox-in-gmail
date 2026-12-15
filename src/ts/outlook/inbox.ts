@@ -36,7 +36,6 @@ const isInboxEmpty = () =>
   !isSearchResults() &&
   !document.querySelector(`${EMAIL_CONTAINER} ${EMAIL_ROW}, ${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`);
 
-// the custom empty-inbox image (options page, shared with gmail) drawn over outlook's own empty state
 const showEmptyInboxImage = (container: Element, imgData: string) => {
   document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
   addClass(container, EMPTY_INBOX_CLASS);
@@ -60,7 +59,6 @@ const updateEmptyInboxImage = (imgData: string) => {
     hideEmptyInboxImage();
     return;
   }
-  // already drawn: only pick up a changed image from the options page
   if (document.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
     document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
     return;
@@ -96,7 +94,6 @@ export default {
         if (!isMailRoute() || !this.needsPass(records)) {
           return;
         }
-        // a dead context stops synchronously in checkContext; nothing below may write after cleanup
         if (checkContext()) {
           return;
         }

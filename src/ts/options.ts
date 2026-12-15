@@ -26,13 +26,10 @@ function setCheckbox(selector: string, value: boolean | undefined) {
   $input(selector).checked = !!value;
 }
 
-// until restore has filled the form, a save could store whatever the blank form shows
 let restored = false;
 // after a failed read the aliases box is blank, and saving it would replace the real aliases with only what was typed
 let aliasesUnknown = false;
 
-// Each control saves only its own setting. If the read failed and the form shows defaults, a click stores just the
-// value the user picked; every setting they didn't touch keeps what sync holds.
 function saveSetting<K extends SettingKey>(key: K, value: Required<InboxOptions>[K]) {
   if (restored) {
     writeSetting(key, value);
@@ -58,15 +55,12 @@ function flushAliases() {
 }
 
 async function restoreOptions() {
-  // a fresh profile has nothing stored, so the defaults check one radio in every group
   let options = DEFAULT_OPTIONS;
   try {
     if (chrome.storage?.sync) {
       options = await readOptions();
     }
   } catch (error) {
-    // show the defaults; saves write only the setting changed, so they can't put defaults over the stored settings,
-    // and the aliases box doesn't save at all
     console.error('Inbox: could not read options, showing defaults', error);
     aliasesUnknown = true;
     document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;

@@ -152,8 +152,7 @@ export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => 
   return selectedThread && selectedThread.getAttribute(threadAttr);
 };
 
-// current gmail marks only the unstarred star with aXw (team-inbox's .T-KT:not(.aXw));
-// older markup marked the starred one with T-KT-Jp or N6cuDc instead
+// aXw marks the unstarred star; older markup marked the starred one (T-KT-Jp, N6cuDc)
 export const isStarredRow = (emailEl: Element) => {
   const starContainer = emailEl.querySelector('.T-KT');
   return (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) || !!hasClass(starContainer, STAR_STARRED_LEGACY) || !!hasClass(starContainer, STAR_STARRED_LEGACY_ALT);

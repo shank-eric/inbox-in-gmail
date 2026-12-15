@@ -37,7 +37,6 @@ export default {
     const previousSibling = email.previousSibling as HTMLElement | null;
     // the class must stay exactly time-row for this test (and cleanupDateLabels')
     if (previousSibling && previousSibling.className === TIME_ROW) {
-      // the sweep button is an icon with no text, so innerText is still just the label
       if (previousSibling.innerText === label) {
         return;
       }
