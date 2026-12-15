@@ -34,14 +34,14 @@ try {
   await loadOptions(OUTLOOK_QUICK_ACTIONS);
   const list = document.getElementById('list');
   const SUBJECT = '[acme/widgets] Fix the thing (PR #12)';
-  const row = (subjectShape, subject, from = 'someone@else.com') => {
+  const row = (subjectShape, subject, from = 'someone@else.com', count = '') => {
     const wrapper = document.createElement('div');
     wrapper.innerHTML = '<div class="l8vF9"><div class="lHRXq' + (subjectShape === 'unread' ? ' DLvHz' : '') + '"><div class="DOWm0"><span title="' + from + '">Sender</span></div>'
-      + '<div class="ovvvr">' + subjectHtml(subjectShape, subject) + '<div class="YH9yX"><span>snippet</span></div></div></div></div>';
+      + '<div class="ovvvr">' + subjectHtml(subjectShape, subject, count) + '<div class="YH9yX"><span>snippet</span></div></div></div></div>';
     list.appendChild(wrapper);
     return wrapper.firstElementChild;
   };
-  const subjectHtml = (shape, subject) => shape === 'unread' ? '<div class="VEaov"><span class="TtcXM">' + subject + '</span></div>' : '<div class="apfbR"><span class="TtcXM">' + subject + '</span></div>';
+  const subjectHtml = (shape, subject, count = '') => (shape === 'unread' ? '<div class="VEaov">' : '<div class="apfbR">') + '<span class="TtcXM">' + subject + '</span>' + count + '</div>';
   const swapSubject = (el, shape, subject) => {
     const old = el.querySelector('.apfbR, .VEaov');
     const next = document.createElement('div');
@@ -77,6 +77,14 @@ try {
   flipped.querySelector('.apfbR').className = 'VEaov';
   run(flipped);
   out.classSwap = state(flipped);
+
+  const COUNT = '<span class="EAy9M">(3)</span>';
+  const readCount = row('read', SUBJECT, 'someone@else.com', COUNT);
+  run(readCount);
+  out.readCount = state(readCount);
+  const unreadCount = row('unread', SUBJECT, 'someone@else.com', COUNT);
+  run(unreadCount);
+  out.unreadCount = state(unreadCount);
 
   const plain = row('unread', 'Weekly planning notes');
   run(plain);
@@ -146,6 +154,8 @@ const oneChipAfter = (state, subjectClass) => assert.deepEqual({ chips: state.ch
 
 test('read row: one chip right after the subject', () => oneChipAfter(out.read, 'apfbR'));
 test('unread row: one chip right after the subject', () => oneChipAfter(out.unread, 'VEaov'));
+test('read row with a conversation count: one chip right after the subject wrapper', () => oneChipAfter(out.readCount, 'apfbR'));
+test('unread row with a conversation count: one chip right after the subject wrapper', () => oneChipAfter(out.unreadCount, 'VEaov'));
 test('read to unread (subject element replaced): one chip, after the new subject', () => oneChipAfter(out.readToUnread, 'VEaov'));
 test('unread to read (subject element replaced): one chip, after the new subject', () => oneChipAfter(out.unreadToRead, 'apfbR'));
 test('subject class swapped in place: one chip, still after the subject', () => oneChipAfter(out.classSwap, 'VEaov'));

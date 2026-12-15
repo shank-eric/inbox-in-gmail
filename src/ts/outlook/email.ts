@@ -9,7 +9,7 @@ import { bundleKey, querySelectorText, querySelectorWithText, hasClass, queryPar
 
 const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;
 const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
-const { EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT, EMAIL_DATE, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER } = OUTLOOK_SELECTORS;
+const { EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT, EMAIL_SUBJECT_TEXT, EMAIL_DATE, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER } = OUTLOOK_SELECTORS;
 
 export default class Email {
   declare emailEl: HTMLElement;
@@ -204,7 +204,8 @@ export default class Email {
     }
     // no snippet class: read the row text minus our chips
     const rowText = collapseText(textOutside(innerEl, `.${ROW_CHIPS_CLASS}`));
-    applyRowChips(this.emailEl, subjectEl, collapseText(subjectEl.textContent), rowText, `${location.origin}/calendar/`);
+    const subjectText = collapseText((subjectEl.querySelector(EMAIL_SUBJECT_TEXT) ?? subjectEl).textContent);
+    applyRowChips(this.emailEl, subjectEl, subjectText, rowText, `${location.origin}/calendar/`);
   }
 
   setupPreview() {
