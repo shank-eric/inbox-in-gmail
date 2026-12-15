@@ -166,6 +166,10 @@ export const applyRowChips = (row: HTMLElement, afterEl: Element, subject: strin
   const key = `${subject}\u0001${text}\u0001${hasInvite}`;
   const existing = row.querySelector(`.${ROW_CHIPS_CLASS}`);
   if (row.dataset.chipsKey === key && !!existing === (row.dataset.chipsCount !== '0')) {
+    // outlook swaps the subject's wrapper when a row flips between read and unread: keep the chips right after it
+    if (existing && existing.previousElementSibling !== afterEl) {
+      afterEl.after(existing);
+    }
     return;
   }
   existing?.remove();

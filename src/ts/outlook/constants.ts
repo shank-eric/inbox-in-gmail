@@ -17,8 +17,9 @@ export const OUTLOOK_CLASSES = {
   EMAIL_LABEL_CONTAINERS: 'F6Q1l',
   EMAIL_LABEL_TEXTS: 'cFOen',
   EMAIL_PARTICIPANT_CONTAINERS: 'DOWm0',
-  // container of the subject text in the email row
-  EMAIL_SUBJECT: 'apfbR',
+  // subject + snippet column of the row
+  EMAIL_TEXT_COLUMN: 'ovvvr',
+  EMAIL_SUBJECT_TEXT: 'TtcXM',
   HIDDEN_EMAIL_ROW: 'l9cM7',
   // list + preview wrapper; our scroll container
   LIST_SCROLL_CONTAINER: 'G8_Dc',
@@ -46,6 +47,8 @@ export const TOP_BAR_CLASS = 'top-bar';
 
 export const OUTLOOK_SELECTORS = {
   ...CLASS_SELECTORS,
+  // the subject's wrapper: .apfbR on a read row, .VEaov on an unread one
+  EMAIL_SUBJECT: `${CLASS_SELECTORS.EMAIL_TEXT_COLUMN} > :has(> ${CLASS_SELECTORS.EMAIL_SUBJECT_TEXT})`,
   PREVIEW_WRAPPER: '[data-app-section="ConversationContainer"]',
   PREVIEW_CONTAINER,
   PREVIEW_CONVERSATION_CONTAINER: '#ConversationReadingPaneContainer',
