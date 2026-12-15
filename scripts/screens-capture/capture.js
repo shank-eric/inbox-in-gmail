@@ -21,7 +21,7 @@
   const EXT_CLASSES = [
     'bundle-wrapper', 'preview-placeholder', 'bundle-placeholder', 'google-menu-placeholder', 'time-row', 'avatar',
   ];
-  const EXT_BODY_CLASS = /^(dark-mode|bundle-page|g-suite|left-hand-chat|right-hand-chat|aAU)$/;
+  const EXT_BODY_CLASS = /^aAU$/;
   const EXT_ROW_CLASS = /^(email-with-avatar|calendar-event|calendar-attachment|reminder|contains-unread|show-preview|compose-reminder|show-to-address|profile-photo|label-link|bundle-senders|main-menu)$/;
   // Outlook: the extension's bundle and preview classes, and the nodes emailPreview.ts adds to the reading pane
   const OUTLOOK_EXT_CLASS = /^(bundle-[\w-]+|show-preview|preview-compose|sticky-bundle-email|sticky-email)$/;

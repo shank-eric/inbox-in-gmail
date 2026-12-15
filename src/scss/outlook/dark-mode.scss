@@ -2,7 +2,7 @@
 //literal colours: dark reader flattens outlook's variables
 html[dir='ltr'].dark,
 html[dir='ltr'][data-darkreader-scheme='dark'] {
-  body:not(.native-list-fallback) {
+  body:not([data-inbox-native-list-fallback]) {
     //main inbox element
     .q9iRC {
       background-color: #1a1a1a;

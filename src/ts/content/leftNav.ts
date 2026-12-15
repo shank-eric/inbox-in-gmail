@@ -5,11 +5,11 @@ import { isStopped } from '../shared/lifecycle.js';
 
 const {
   LEFT_MENU_BUTTON, INBOX_ROW, SNOOZED_ROW, LEFT_NAV_ROW, LEFT_NAV_ITEM, LEFT_NAV_ROW_LABEL, LEFT_NAV_ROW_PREFIX, LEFT_NAV_UNREAD_COUNT,
-  LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, CHAT_CONTAINER, CHAT_SIDE_CONTAINER, NAVIGATION,
+  LEFT_NAV_LABEL_OPTIONS, LEFT_NAV_LABEL_ICON, LEFT_NAV_CONTAINER, NAVIGATION,
   CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
 } = GMAIL_SELECTORS;
 const { LEFT_NAV_ACTIVE, LEFT_NAV_ACTIVE_EXTRA, LEFT_NAV_ROW_ACTIVE, LEFT_NAV_COLLAPSED } = GMAIL_CLASSES;
-const { ARCHIVE_ITEM_CLASS, LEFT_HAND_CHAT_CLASS, RIGHT_HAND_CHAT_CLASS } = CLASSES;
+const { ARCHIVE_ITEM_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
@@ -42,9 +42,6 @@ export default {
       observer.disconnect();
       this.insertArchiveItem();
 
-      const chatContainer = document.querySelector(CHAT_CONTAINER);
-      const leftHandChat = chatContainer && queryParentSelector(chatContainer, CHAT_SIDE_CONTAINER);
-      addClass(document.body, leftHandChat ? LEFT_HAND_CHAT_CLASS : RIGHT_HAND_CHAT_CLASS);
       this.setupClickEventForNodes();
       this.observeLabelNav();
       this.checkShownCategories();

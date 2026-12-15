@@ -62,7 +62,7 @@
 
 html.dark,
 html[data-darkreader-scheme='dark'],
-body.dark-mode {
+body[data-inbox-dark-mode] {
   .ifg-shortcut-overlay {
     background-color: rgba(0, 0, 0, 0.6);
 

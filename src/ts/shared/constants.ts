@@ -13,7 +13,6 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',

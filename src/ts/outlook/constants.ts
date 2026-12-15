@@ -2,6 +2,7 @@ import { buildSelectors, observeForElement } from '../shared/utils.js';
 import { CLASSES, OPTION_ATTRIBUTES } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
+export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
 export const OUTLOOK_CLASSES = {
   EMAIL_ROW: 'l8vF9',
   EMAIL_ROW_OUTER_CONTAINER_PRIMARY: 'gDC9O',
@@ -128,6 +129,5 @@ export const OUTLOOK_CLEANUP = {
   PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
   TOP_BAR: `.${TOP_BAR_CLASS}`,
   TOP_BAR_CLASS,
-  BODY_CLASSES: ['native-list-fallback'],
-  BODY_ATTRIBUTES: [OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [NATIVE_LIST_FALLBACK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
 };

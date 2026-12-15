@@ -1,7 +1,7 @@
 html[dir='ltr'] {
-  //native-list-fallback is a kill-switch: restores outlook's fixed-height list
+  //data-inbox-native-list-fallback is a kill-switch: restores outlook's fixed-height list
   //if it floods our full-height list with rows
-  body:not(.native-list-fallback) {
+  body:not([data-inbox-native-list-fallback]) {
     //main inbox element, has data-max-width on it
     .q9iRC {
       //page colour (outlook's wrappers are transparent); dark palette in dark-mode.scss

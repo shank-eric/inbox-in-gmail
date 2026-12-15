@@ -42,7 +42,6 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
@@ -52,8 +51,6 @@ export const CLASSES = {
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
   HEADER_LOGO_CLASS: 'header-logo',
-  LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
-  RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
 };
 
 export const GMAIL_CLASSES = {
@@ -80,7 +77,6 @@ export const GMAIL_CLASSES = {
   LEFT_NAV_LABEL_OPTIONS: 'nL',
   LEFT_NAV_LABEL_ICON: 'qj',
   LEFT_NAV_COLLAPSED: 'bhZ',
-  CHAT_SIDE_CONTAINER: 'aeN',
 };
 
 const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
@@ -113,7 +109,6 @@ export const GMAIL_SELECTORS = {
   IMPORTANT_ROW: '.aHS-bns',
   LEFT_NAV_ROW_PREFIX: 'aHS-',
   LEFT_NAV_CONTAINER: '.ajl.aib .wT',
-  CHAT_CONTAINER: 'div[aria-label="Hangouts"][role="complementary"]',
   NAVIGATION: '[role=navigation]',
   CATEGORY_ROWS: '.byl.aJZ .aim .TO',
   CATEGORY_UPDATES: '.aS4',
@@ -133,6 +128,7 @@ export const GMAIL_SELECTORS = {
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
+export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
@@ -155,6 +151,5 @@ export const GMAIL_CLEANUP = {
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
-  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
-  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, DARK_MODE_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
 };
