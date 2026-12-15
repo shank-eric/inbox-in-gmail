@@ -13,8 +13,6 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  AVATAR_OPTION_CLASS: 'show-avatar-enabled',
-  BUNDLING_OPTION_CLASS: 'email-bundling-enabled',
   BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
@@ -23,6 +21,11 @@ export const CLASSES = {
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
+};
+
+export const OPTION_ATTRIBUTES = {
+  AVATARS: 'data-inbox-avatars',
+  BUNDLING: 'data-inbox-bundling',
 };
 
 export const RELOAD_BAR_ID = 'inbox-reload-bar';

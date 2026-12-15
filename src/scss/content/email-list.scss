@@ -80,7 +80,7 @@
         margin-bottom: 40px;
       }
 
-      .email-bundling-enabled & {
+      body[data-inbox-bundling] & {
         //label-indicator-container
         .yi {
           display: none;
@@ -111,6 +111,13 @@
             //email-list-table-body
             .F.cf.zt tbody {
               @import 'partials/email-row';
+            }
+          }
+
+          &.Zs {
+            .Cp .F.cf.zt tbody .zA .xW {
+              margin-left: 0;
+              margin-right: 32px;
             }
           }
         }

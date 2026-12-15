@@ -1,0 +1,62 @@
+// the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
+
+export const SETTING_KEYS = ['bundleOne', 'emailAliases', 'emailBundling', 'reminderTreatment', 'showAvatar'] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export const IMAGE_KEY = 'emptyInboxImage';
+export const LEGACY_KEY = 'options';
+
+export const DEFAULT_OPTIONS: Required<InboxOptions> = {
+  bundleOne: false,
+  emailAliases: '',
+  emailBundling: 'enabled',
+  emptyInboxImage: '',
+  reminderTreatment: 'containing-word',
+  showAvatar: 'enabled',
+};
+
+export interface StoredOptions {
+  legacy?: InboxOptions;
+  synced: Partial<Record<SettingKey, unknown>>;
+  image?: string;
+}
+
+export const COPIED_KEY = 'optionsCopiedToSync';
+
+export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required<InboxOptions> => {
+  const { emptyInboxImage: legacyImage, ...legacySettings } = legacy ?? {};
+  return {
+    ...DEFAULT_OPTIONS,
+    ...legacySettings,
+    ...(synced as InboxOptions),
+    emptyInboxImage: image ?? legacyImage ?? '',
+  };
+};
+
+const copyLegacyToSync = async (legacy: InboxOptions | undefined) => {
+  const synced = await chrome.storage.sync.get([...SETTING_KEYS]);
+  const missing = Object.fromEntries(SETTING_KEYS.filter(key => legacy?.[key] !== undefined && synced[key] === undefined).map(key => [key, legacy?.[key]]));
+  if (Object.keys(missing).length) {
+    await chrome.storage.sync.set(missing);
+  }
+  await chrome.storage.local.set({ [COPIED_KEY]: true });
+};
+
+export const readStoredOptions = async (): Promise<StoredOptions> => {
+  const local = await chrome.storage.local.get([LEGACY_KEY, IMAGE_KEY, COPIED_KEY]);
+  const legacy = local[LEGACY_KEY] as InboxOptions | undefined;
+  if (!local[COPIED_KEY]) {
+    try {
+      await copyLegacyToSync(legacy);
+    } catch (error) {
+      console.error('Inbox: could not copy old options to sync', error);
+    }
+  }
+  const synced = await chrome.storage.sync.get([...SETTING_KEYS]);
+  return { legacy, synced, image: local[IMAGE_KEY] as string | undefined };
+};
+
+export const readOptions = async () => mergeOptions(await readStoredOptions());
+
+export const writeSetting = <K extends SettingKey>(key: K, value: Required<InboxOptions>[K]) => chrome.storage.sync.set({ [key]: value });
+
+export const writeImage = (image: string) => chrome.storage.local.set({ [IMAGE_KEY]: image });

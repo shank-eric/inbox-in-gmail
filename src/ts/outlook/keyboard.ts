@@ -2,6 +2,7 @@ import { addClass, isInMailList, observeForCondition, observeForElement, removeC
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
+import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 import {
   bundleWrapperFor,
   cancelPendingSelect,
@@ -24,6 +25,16 @@ const {
   PREVIEW_PANE,
   EMAIL_ROW_OUTER_CONTAINER,
 } = OUTLOOK_SELECTORS;
+
+const SHORTCUTS: shortcutOverlay.Shortcut[] = [
+  { keys: ['j', 'k', '↓', '↑'], action: 'Next / previous row (a bundle counts as one row)' },
+  { keys: ['Enter'], action: 'Open the selected email, or expand / collapse the bundle' },
+  { keys: ['Esc'], action: 'Close the preview, or collapse the bundle' },
+  { keys: ['t'], action: 'New reminder' },
+  { keys: [';', ':'], action: 'Scroll the list down (: scrolls further)' },
+  { keys: ['\'', '"'], action: 'Scroll the list up (" scrolls further)' },
+  { keys: ['\\'], action: 'Show this list' },
+];
 
 const ARROW_KEYS = ['ArrowUp', 'ArrowDown'];
 const NAV_KEYS = [...ARROW_KEYS, 'KeyJ', 'KeyK'];
@@ -72,6 +83,10 @@ export default {
     if (isStopped()) {
       return;
     }
+    // this listener is registered before the overlay's, so the open overlay's keys (Esc) must not reach the handlers
+    if (shortcutOverlay.isOpen()) {
+      return;
+    }
     if (!shouldHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
       return;
     }
@@ -87,8 +102,9 @@ export default {
       target: event.target,
     };
 
-    if (this.handlers[event.code]) {
-      this.handlers[event.code]!(parameters);
+    const handlerKey = event.key === shortcutOverlay.OVERLAY_KEY ? event.key : event.code;
+    if (this.handlers[handlerKey]) {
+      this.handlers[handlerKey]!(parameters);
     } else if (NAV_KEYS.includes(event.code) && !event.shiftKey) {
       // Shift+arrow is outlook's range select, so any shifted nav key stays outlook's
       // no list on screen, or focus elsewhere: outlook keeps the key
@@ -174,6 +190,10 @@ export default {
     },
     Quote: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? -250 : -25),
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
+    [shortcutOverlay.OVERLAY_KEY]: ({ event }) => {
+      event.preventDefault();
+      shortcutOverlay.open('Inbox shortcuts', SHORTCUTS);
+    },
     // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   async navigate({ currentRow, keyCode }: KeyParameters) {

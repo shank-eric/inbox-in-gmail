@@ -16,11 +16,12 @@ const portArg = process.argv.indexOf('--port');
 const port = portArg > 0 ? Number(process.argv[portArg + 1]) : 4931;
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.html': 'text/html' };
 
-// stands in for chrome.runtime / chrome.storage, which only exist inside a real extension
+// stands in for chrome.runtime / chrome.storage, which only exist inside a real extension (the preset options sit in local
+// as the old single options object, which the extension reads as a fallback; sync is empty)
 const shim = (search) => `<script>
 const q = new URLSearchParams(${JSON.stringify(search)});
 const options = Object.assign({}, q.get('options') ? JSON.parse(q.get('options')) : {});
-window.chrome = { runtime: { id: 'screens-fixture' }, storage: { local: { get: async () => ({ options }), set: async () => {} }, onChanged: { addListener() {} } } };
+window.chrome = { runtime: { id: 'screens-fixture' }, storage: { local: { get: async () => ({ options }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } };
 </script>`;
 
 function page(kind, search) {

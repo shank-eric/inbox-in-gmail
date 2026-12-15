@@ -4,7 +4,7 @@
 // lifecycle.ts (content/ for gmail, outlook/ for outlook); this file keeps the shared parts.
 
 import { restorePanes } from './panes.js';
-import { CLASSES, RELOAD_BAR_ID } from './constants.js';
+import { RELOAD_BAR_ID } from './constants.js';
 
 let stopped = false;
 let watchInterval: ReturnType<typeof setInterval> | undefined;
@@ -41,7 +41,6 @@ const cleanup = () => {
     // every pane write was recorded (panes.ts): put back what it replaced, unless gmail/outlook changed it since
     restorePanes();
     appCleanup();
-    removeClasses('body', [CLASSES.AVATAR_OPTION_CLASS, CLASSES.BUNDLING_OPTION_CLASS]);
   } catch (error) {
     // best effort: the reload bar is the real fix
     console.warn('inbox: cleanup after extension reload failed', error);

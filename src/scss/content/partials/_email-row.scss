@@ -10,6 +10,40 @@
   padding-top: 0;
 }
 
+.time-row {
+  display: flex;
+  align-items: flex-end;
+
+  // the flex rule would otherwise beat [hidden], which hides empty headings
+  &[hidden] {
+    display: none;
+  }
+
+  .time {
+    flex: 1;
+  }
+
+  .sweep-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    height: 32px;
+    margin-right: 6px;
+    border-radius: 50%;
+    color: rgb(0 0 0 / 70%);
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgb(32 33 36 / 6%);
+    }
+  }
+}
+
+body:not([data-inbox-sweep]) & .time-row .sweep-button {
+  visibility: hidden;
+}
+
 //email-rows, bundle-rows
 .zA,
 .zA:hover {
@@ -22,16 +56,6 @@
     0 0 2px rgba(0, 0, 0, 0.12),
     0 2px 4px rgba(0, 0, 0, 0.24);
   z-index: inherit;
-}
-
-.zH:hover {
-  .bq4 {
-    display: flex;
-  }
-}
-
-.bq4:hover {
-  display: flex;
 }
 
 //email-rows, bundle-rows
@@ -114,6 +138,13 @@
     padding: 0 15px;
   }
 
+  @media (min-width: 1000px) {
+    &:not(.Zs *) > .yX.xY {
+      flex-basis: 228px;
+      max-width: 228px;
+    }
+  }
+
   //subject-column
   .a4W {
     margin-left: 15px;
@@ -141,26 +172,70 @@
   .bq4 {
     //action-buttons-list
     .bqY {
-      //make room for the pin
-      position: relative;
-      left: -10px;
-
       //action-button-item
       .bqX {
         margin: 0 10px;
-
-        //delete-button
-        &.bru {
-          order: 2;
-        }
-
-        //archive-button
-        &.brq {
-          order: 3;
-          // make space for the pin button
-          margin-right: 22px;
-        }
       }
+    }
+  }
+
+  // aqw: hovered, buL: snooze picker open, cP: gmail's other hover state; bundle rows use :hover
+  --ig-hover-icon: 28px; // a 20px icon with 4px each side
+  --ig-hover-actions: 4; // gmail's button count, set from the row's own list below
+  anchor-scope: --ig-sender;
+
+  @for $n from 1 through 9 {
+    &:has(> .xY.bq4 .bqX:nth-child(#{$n})) {
+      --ig-hover-actions: #{$n};
+    }
+  }
+
+  .yX {
+    anchor-name: --ig-sender;
+  }
+
+  //action-buttons-column: outranks gmail's `.zA > .xY.bq4 { display: none }`; capped at the sender cell
+  > .xY.bq4 {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    right: anchor(--ig-sender right);
+    max-width: anchor-size(--ig-sender width);
+    overflow: hidden;
+    visibility: hidden;
+
+    .bqY .bqX {
+      margin: 0 4px;
+    }
+  }
+
+  &:is(.aqw, .buL, .cP),
+  &.bundle-wrapper:hover {
+    > .xY.bq4 {
+      visibility: visible;
+    }
+
+    .yX .yW {
+      max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px);
+    }
+
+    // snoozed rows: gmail hides the snooze time on hover, which would widen the subject
+    > .byZ .cL {
+      display: block;
+    }
+  }
+
+  &.bundle-wrapper:hover .yX .yW {
+    max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px - 40px);
+  }
+
+  &:not(.bundle-wrapper):is(.aqw, .buL, .cP):not(:has(> .byZ:not(:empty))) {
+    > .xW,
+    > .yf {
+      display: flex;
     }
   }
 
@@ -181,17 +256,6 @@
 
     > .T-KT::after {
       transform: scale(1);
-    }
-  }
-
-  // row-hovered
-  &.aqw {
-    //pin-star-column
-    .apU {
-      //pin-icon
-      .aXw {
-        display: flex;
-      }
     }
   }
 

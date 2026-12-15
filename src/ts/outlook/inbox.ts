@@ -1,5 +1,5 @@
 import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
-import { getOptions, reloadOptions } from '../shared/options.js';
+import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
@@ -8,7 +8,7 @@ import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
 import emailPreview from './emailPreview.js';
-import { isStopped } from '../shared/lifecycle.js';
+import { checkContext, isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const {
@@ -24,6 +24,56 @@ const {
   SELECTED_EMAILS_MENU_CONTAINER,
   TIME_ROW,
 } = OUTLOOK_SELECTORS;
+
+const EMPTY_INBOX_CLASS = 'ifg-empty-inbox';
+// the list is briefly empty while outlook loads it (a reload, or coming back from another folder)
+const EMPTY_INBOX_SETTLE_MS = 600;
+let emptyInboxTimer: ReturnType<typeof setTimeout> | undefined;
+
+const isInboxEmpty = () =>
+  !!document.querySelector(EMAIL_CONTAINER) &&
+  !!isInInbox() &&
+  !isSearchResults() &&
+  !document.querySelector(`${EMAIL_CONTAINER} ${EMAIL_ROW}, ${EMAIL_CONTAINER} ${HIDDEN_EMAIL_ROW}`);
+
+const showEmptyInboxImage = (container: Element, imgData: string) => {
+  document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
+  addClass(container, EMPTY_INBOX_CLASS);
+  if (!container.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
+    const image = document.createElement('div');
+    image.className = `${EMPTY_INBOX_CLASS}__image`;
+    container.prepend(image);
+  }
+};
+
+const hideEmptyInboxImage = () => {
+  clearTimeout(emptyInboxTimer);
+  emptyInboxTimer = undefined;
+  document.querySelectorAll(`.${EMPTY_INBOX_CLASS}__image`).forEach(el => el.remove());
+  document.querySelectorAll(`.${EMPTY_INBOX_CLASS}`).forEach(el => removeClass(el, EMPTY_INBOX_CLASS));
+  document.documentElement.style.removeProperty('--empty-inbox-image');
+};
+
+const updateEmptyInboxImage = (imgData: string) => {
+  if (!imgData || !isInboxEmpty()) {
+    hideEmptyInboxImage();
+    return;
+  }
+  if (document.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
+    document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
+    return;
+  }
+  if (emptyInboxTimer) {
+    return;
+  }
+  emptyInboxTimer = setTimeout(() => {
+    emptyInboxTimer = undefined;
+    const container = document.querySelector(EMAIL_CONTAINER);
+    if (container && isInboxEmpty()) {
+      showEmptyInboxImage(container, imgData);
+    }
+  }, EMPTY_INBOX_SETTLE_MS);
+};
 
 export default {
   // which of compose, the selection menu and a conversation the reading pane shows: what checkPreview acts on
@@ -44,11 +94,10 @@ export default {
         if (!isMailRoute() || !this.needsPass(records)) {
           return;
         }
-        reloadOptions();
-        // a dead context stops synchronously inside reloadOptions; nothing below may write after cleanup
-        if (isStopped()) {
+        if (checkContext()) {
           return;
         }
+        applyBodyAttributes();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
         document.body.classList.toggle('native-list-fallback', runawayRows);
@@ -193,6 +242,8 @@ export default {
       timeRow.style.pointerEvents = 'none';
       timeRow.style.display = 'none';
     });
+
+    updateEmptyInboxImage(options.emptyInboxImage || '');
   },
   getBundledLabels() {
     const bundleRows = Array.from(document.querySelectorAll(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}`));

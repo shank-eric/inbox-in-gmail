@@ -1,0 +1,15 @@
+.ifg-empty-inbox {
+  position: relative;
+  min-height: calc(100vh - 200px);
+
+  .ifg-empty-inbox__image {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-color: #faf9f8;
+    background-image: var(--empty-inbox-image);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+}

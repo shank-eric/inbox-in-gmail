@@ -1,6 +1,7 @@
 import { addClass, hasClass } from '../shared/utils.js';
 import { DATE_LABELS, MONTHS } from '../shared/constants.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { createDateSweepButton } from './sweep.js';
 
 const { TIME_ROW } = CLASSES;
 const { EMAIL_CONTAINER, EMAIL_ROW } = GMAIL_SELECTORS;
@@ -34,6 +35,7 @@ export default {
       return; // gmail removed the row during this pass
     }
     const previousSibling = email.previousSibling as HTMLElement | null;
+    // the class must stay exactly time-row for this test (and cleanupDateLabels')
     if (previousSibling && previousSibling.className === TIME_ROW) {
       if (previousSibling.innerText === label) {
         return;
@@ -48,6 +50,7 @@ export default {
     // innerText treats null as ''
     time.innerText = label ?? '';
     timeRow.appendChild(time);
+    timeRow.appendChild(createDateSweepButton(timeRow));
     email.parentElement.insertBefore(timeRow, email);
   },
   buildDateLabel(date: Date | null | undefined) {

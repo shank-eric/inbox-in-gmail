@@ -5,7 +5,7 @@ import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/
 
 const {
   BUNDLE_ROW, OWN_NODES, DATE_HEADER, DATE_HEADER_PROPS, LABEL_HIDDEN, LABEL_TITLE, LABEL_TEXT, ORDERED_ROW, STICKY_ROWS, STICKY_CLASSES,
-  PREVIEW_PANE, PREVIEW_PANE_CLASSES, TOP_BAR, TOP_BAR_CLASS, BODY_CLASSES,
+  PREVIEW_PANE, PREVIEW_PANE_CLASSES, TOP_BAR, TOP_BAR_CLASS, BODY_CLASSES, BODY_ATTRIBUTES,
 } = OUTLOOK_CLEANUP;
 
 export const cleanupOutlook = () => {
@@ -23,4 +23,5 @@ export const cleanupOutlook = () => {
   removeClasses(PREVIEW_PANE, PREVIEW_PANE_CLASSES);
   removeClasses(TOP_BAR, [TOP_BAR_CLASS]);
   removeClasses('body', BODY_CLASSES);
+  BODY_ATTRIBUTES.forEach(attribute => document.body.removeAttribute(attribute));
 };

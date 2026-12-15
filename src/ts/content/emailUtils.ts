@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE_URL, CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
+import { DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
@@ -6,6 +6,7 @@ import { isStopped } from '../shared/lifecycle.js';
 
 const { SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
+const { STAR_STARRED_LEGACY, STAR_STARRED_LEGACY_ALT, STAR_UNSTARRED } = GMAIL_CLASSES;
 
 export interface Participant {
   email: string | null;
@@ -151,6 +152,11 @@ export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => 
   return selectedThread && selectedThread.getAttribute(threadAttr);
 };
 
+// aXw marks the unstarred star; older markup marked the starred one (T-KT-Jp, N6cuDc)
+export const isStarredRow = (emailEl: Element) => {
+  const starContainer = emailEl.querySelector('.T-KT');
+  return (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) || !!hasClass(starContainer, STAR_STARRED_LEGACY) || !!hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
+};
 export const checkImportantMarkers = () => document.querySelector(`${GMAIL_SELECTORS.EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS}) td.WA.xY`);
 export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('.aKz')).map(el => el.innerText);
 export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;

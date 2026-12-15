@@ -1,7 +1,15 @@
 .zA.bundle-wrapper {
   .label-link {
     padding: 0 20px;
+
+    > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .bundle-count {
+      flex-shrink: 0;
       font-weight: 400;
       margin-left: 5px;
     }
@@ -35,17 +43,7 @@
     transition: 0.5s all;
   }
 
-  &:hover {
-    //date-column
-    .xW {
-      display: none;
-    }
-
-    //action-buttons-column
-    .bq4 {
-      display: flex;
-    }
-  }
+  position: relative;
 
   &.btb {
     position: sticky;

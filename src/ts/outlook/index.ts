@@ -6,6 +6,7 @@ import { isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { cleanupOutlook } from './lifecycle.js';
+import { loadOptions } from '../shared/options.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -19,7 +20,10 @@ let mailStarted = false;
 async function startMail() {
   // set before waiting, so a route change meanwhile doesn't start a second pass
   mailStarted = true;
-  await observeForElement(document, EMAIL_CONTAINER);
+  await Promise.all([observeForElement(document, EMAIL_CONTAINER), loadOptions()]);
+  if (isStopped()) {
+    return;
+  }
   inbox.observeEmails();
   setupOutlookNavigation();
 }
