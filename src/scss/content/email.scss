@@ -1,6 +1,7 @@
 //preview-pane
 .Nu.S3.aZ6 {
   overflow: auto;
+  isolation: isolate;
   box-shadow: 0 3px 4px rgba(0, 0, 0, 0.24);
   margin-left: 1px;
   width: calc(100% - 2px);
