@@ -3,10 +3,11 @@ import { OUTLOOK_CLASSES, OUTLOOK_SELECTORS } from './constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import { bundleKey, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
-const { REMINDER_EMAIL_CLASS } = CLASSES;
+const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;
 const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
 const { EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT, EMAIL_DATE, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -26,6 +27,9 @@ export default class Email {
     this.processIcon();
     if (options.emailBundling === 'enabled' && isInInbox() && !isSearchResults()) {
       this.processBundle();
+    }
+    if (options.rowChips) {
+      this.processChips();
     }
     this.setupPreview();
   }
@@ -190,6 +194,17 @@ export default class Email {
     }
     // replace email with Reminder
     this.emailEl.querySelectorAll(EMAIL_PARTICIPANTS).forEach(node => (node.innerHTML = 'Reminder'));
+  }
+
+  processChips() {
+    const subjectEl = this.emailEl.querySelector(EMAIL_SUBJECT);
+    const innerEl = this.emailEl.querySelector(EMAIL_ROW_INNER_CONTAINER);
+    if (!subjectEl || !innerEl) {
+      return;
+    }
+    // no snippet class: read the row text minus our chips
+    const rowText = collapseText(textOutside(innerEl, `.${ROW_CHIPS_CLASS}`));
+    applyRowChips(this.emailEl, subjectEl, collapseText(subjectEl.textContent), rowText, `${location.origin}/calendar/`);
   }
 
   setupPreview() {

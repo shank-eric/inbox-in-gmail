@@ -5,6 +5,7 @@ import calendar from './calendar.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { applyRowChips, collapseText } from '../shared/rowChips.js';
 
 import {
   addClass,
@@ -18,9 +19,10 @@ import {
 } from '../shared/utils.js';
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
-const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
+const { CALENDAR_ATTACHMENT_CLASS, REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT } = GMAIL_SELECTORS;
+const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET, EMAIL_SUBJECT, EMAIL_SUBJECT_LINE } =
+  GMAIL_SELECTORS;
 
 export interface EmailDateInfo {
   date: Date;
@@ -43,6 +45,9 @@ export default class Email {
     }
     this.processCalendar();
     this.processDate(prevDate);
+    if (options.rowChips) {
+      this.processChips();
+    }
     this.setupPreview();
   }
 
@@ -215,6 +220,18 @@ export default class Email {
     if (isCalendarEvent) {
       calendar.addEventAttachment(this.emailEl);
     }
+  }
+
+  processChips() {
+    const subjectEl = this.emailEl.querySelector(`${EMAIL_SUBJECT_LINE} > ${EMAIL_SUBJECT}`);
+    if (!subjectEl) {
+      return;
+    }
+    const subject = collapseText(subjectEl.textContent);
+    const snippet = collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
+    // .aKS also holds non-invite quick actions, so only our calendar marker counts
+    const hasInvite = !!this.emailEl.querySelector(`.${CALENDAR_ATTACHMENT_CLASS}`);
+    applyRowChips(this.emailEl, subjectEl, subject, snippet, 'https://calendar.google.com/calendar/r', hasInvite);
   }
 
   processReminder() {

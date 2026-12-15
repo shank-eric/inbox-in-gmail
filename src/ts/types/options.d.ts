@@ -4,5 +4,6 @@ interface InboxOptions {
   emailBundling?: string;
   emptyInboxImage?: string;
   reminderTreatment?: string;
+  rowChips?: boolean;
   showAvatar?: string;
 }

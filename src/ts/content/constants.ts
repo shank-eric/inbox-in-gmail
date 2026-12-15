@@ -47,6 +47,7 @@ export const CLASSES = {
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
+  ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
@@ -63,7 +64,9 @@ export const GMAIL_CLASSES = {
   EMAIL_LABEL_TEXTS: 'av',
   EMAIL_LABELS: 'at',
   EMAIL_PARTICIPANT_CONTAINERS: 'yW',
+  EMAIL_SNIPPET: 'y2',
   EMAIL_SUBJECT: 'y6',
+  EMAIL_SUBJECT_LINE: 'xT',
   EMAIL_ROW: 'zA',
   // star button: current gmail marks only the unstarred one (aXw); older markup marked the starred one instead
   STAR_UNSTARRED: 'aXw',
@@ -151,10 +154,10 @@ export const GMAIL_CLEANUP = {
   // gmail's own RSVP action, which our calendar node holds
   CALENDAR_RSVP_ACTION: '.aKS',
   // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
-  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}`,
+  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}, .${CLASSES.ROW_CHIPS_CLASS}`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
   BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
-  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING, OPTION_ATTRIBUTES.ROW_CHIPS],
 };

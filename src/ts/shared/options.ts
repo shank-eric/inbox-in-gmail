@@ -29,6 +29,7 @@ export const applyBodyAttributes = () => {
   if (options.emailBundling === 'enabled' || options.emailBundling === 'disabled') {
     setBodyAttribute(OPTION_ATTRIBUTES.BUNDLING, options.emailBundling === 'enabled');
   }
+  setBodyAttribute(OPTION_ATTRIBUTES.ROW_CHIPS, options.rowChips);
 };
 
 const applyOptions = (previous: Required<InboxOptions> | null) => {
@@ -47,6 +48,10 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (options.emailBundling === 'disabled' && previous.emailBundling !== options.emailBundling) {
     document.querySelectorAll('[data-inbox="bundled"]').forEach(emailEl => emailEl.setAttribute('data-inbox', 'email'));
     document.querySelectorAll(`.${CLASSES.BUNDLE_WRAPPER_CLASS}`).forEach(bundleEl => bundleEl.remove());
+  }
+  if (!options.rowChips && previous.rowChips) {
+    document.querySelectorAll(`.${CLASSES.ROW_CHIPS_CLASS}`).forEach(chipsEl => chipsEl.remove());
+    document.querySelectorAll<HTMLElement>('[data-chips-key]').forEach(rowEl => delete rowEl.dataset.chipsKey);
   }
 };
 
