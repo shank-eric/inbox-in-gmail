@@ -51,6 +51,10 @@ This option is used to bundle emails by label in the inbox.
 This option will show a circle with the first letter initial of the sender, to the left of the email in your folder.
 - Toggle Enable/Disable
 
+#### Archive and Delete
+This option marks unread mail as read when you archive or delete it, and is on by default. On Gmail it applies to a row's buttons, the e and # keys and sweeps. On Outlook it applies to a row's Archive and Delete buttons and to Shift-click on Archive (which deletes); Outlook's keys and ribbon don't mark mail read yet, and nothing changes in Deleted Items or while Outlook's Unread filter is on.
+- Toggle Enable/Disable
+
 #### Quick Actions
 This option chooses which buttons appear when you hover a row, on Gmail and Outlook, and in what order, laid out left to right as on a row. By default a Gmail row shows only Archive, Snooze and Label. The Archive view shows Delete, Move to Inbox and Label (no Snooze), Trash shows Snooze, Move to Inbox and Label, and Snoozed adds Move to Inbox. On Outlook a row shows Archive, plus Pin when Outlook offers it. Delete, Mark read and Flag are otherwise hidden. Greyed-out buttons and the Archive view's Snooze are always hidden. Hiding is visual only. Shift-click a row's Archive button to delete the mail instead. Outlook only shows the buttons turned on in Outlook's own settings.
 

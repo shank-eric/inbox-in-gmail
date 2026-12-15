@@ -62,6 +62,9 @@ export const OUTLOOK_SELECTORS = {
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
   ROW_CHECKBOX: '[role="checkbox"]',
+  APP_ROOT: '#app',
+  ROW_MARK_READ_ACTION: '.bvdCQ > button[aria-label="Mark as read"]',
+  UNREAD_FILTER_ON: '#mailListFilterMenu[aria-label="Unread"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .ESO13 span, .LCQlV span, .uSUBc span`,
   EMAIL_LABELS: `${CLASS_SELECTORS.EMAIL_LABEL_CONTAINERS} ${CLASS_SELECTORS.EMAIL_LABEL_TEXTS}`,
