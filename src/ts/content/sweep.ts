@@ -7,7 +7,7 @@ import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
-const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
+const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, DELETE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 
 const CHECKBOX = '[role=checkbox]';
@@ -69,12 +69,12 @@ const sweepWords = (candidates: HTMLElement[], rows: HTMLElement[]) => ({
 const othersTicked = (rows: HTMLElement[]) =>
   Array.from((rows[0].closest('[role=main]') || document).querySelectorAll<HTMLElement>(SELECTED_ROW)).some(row => !rows.includes(row));
 
-export const sweep = async (candidates: HTMLElement[]) => {
+export const sweep = async (candidates: HTMLElement[], deleteInstead = false) => {
   const rows = sweepRows(candidates);
   const words = sweepWords(candidates, rows);
   if (!rows.length) {
     if (words.stays) {
-      showNotice(sweepResult(words));
+      showNotice(sweepResult(words, deleteInstead));
     }
     return;
   }
@@ -85,38 +85,42 @@ export const sweep = async (candidates: HTMLElement[]) => {
   const ticked = rows.filter(row => !row.matches(SELECTED_ROW));
   ticked.forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
 
-  // archive acts on the pane's whole selection, so press it only once exactly our rows are ticked
+  // archive and delete act on the pane's whole selection, so press only once exactly our rows are ticked
   const isExactSelection = () => rows.every(row => row.matches(SELECTED_ROW)) && !othersTicked(rows);
   // gmail draws the selection toolbar a beat after the ticks
-  const archiveButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], ARCHIVE_BUTTON) : null), 1000);
-  if (archiveButton) {
+  const actionButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], deleteInstead ? DELETE_BUTTON : ARCHIVE_BUTTON) : null), 1000);
+  if (actionButton) {
     // gmail shows the mark-read button only while the selection has unread mail
     const markReadButton = words.marksRead ? findToolbarButton(rows[0], MARK_READ_BUTTON) : null;
     if (markReadButton) {
       simulateClick(markReadButton);
     }
-    simulateClick(archiveButton);
-    showNotice(sweepResult({ ...words, marksRead: !!markReadButton }));
+    simulateClick(actionButton);
+    showNotice(sweepResult({ ...words, marksRead: !!markReadButton }, deleteInstead));
   } else {
     ticked.filter(row => row.matches(SELECTED_ROW)).forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
   }
 };
 
+const groupTooltip = (candidates: HTMLElement[]) => {
+  const rows = sweepRows(candidates);
+  return rows.length && othersTicked(rows) ? 'Untick your selected mail to sweep' : sweepTooltip(sweepWords(candidates, rows));
+};
+
 export const createDateSweepButton = (timeRow: Element) => createSweepButton(
     'div',
     'sweep-button',
-    () => sweep(getDateGroupEmails(timeRow)),
-    () => {
-      const candidates = getDateGroupEmails(timeRow);
-      const rows = sweepRows(candidates);
-      return rows.length && othersTicked(rows) ? 'Untick your selected mail to sweep' : sweepTooltip(sweepWords(candidates, rows));
-    }
+    event => sweep(getDateGroupEmails(timeRow), event.shiftKey),
+    () => groupTooltip(getDateGroupEmails(timeRow))
   );
 
 const createBundleSweepHeader = () => {
   const header = document.createElement('div');
   header.className = BUNDLE_SWEEP_HEADER_CLASS;
-  header.appendChild(createSweepButton('div', BUNDLE_SWEEP_CLASS, () => sweep(Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS)))));
+  const paneRows = () => Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS));
+  header.appendChild(
+    createSweepButton('div', BUNDLE_SWEEP_CLASS, event => sweep(paneRows(), event.shiftKey), () => groupTooltip(paneRows()))
+  );
   return header;
 };
 

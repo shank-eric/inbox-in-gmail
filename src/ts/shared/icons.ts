@@ -21,7 +21,7 @@ export const createSweepIcon = () => {
 
 export const SWEEP_TITLE = 'Mark all as done (pinned stay)';
 
-export const createSweepButton = (tag: string, className: string, onSweep: () => void, getTitle: () => string = () => SWEEP_TITLE) => {
+export const createSweepButton = (tag: string, className: string, onSweep: (event: MouseEvent | KeyboardEvent) => void, getTitle: () => string = () => SWEEP_TITLE) => {
   const button = document.createElement(tag);
   button.className = className;
   button.setAttribute('role', 'button');
@@ -30,16 +30,17 @@ export const createSweepButton = (tag: string, className: string, onSweep: () =>
   ['mouseenter', 'focus'].forEach(type => button.addEventListener(type, () => (button.title = getTitle())));
   button.appendChild(createSweepIcon());
   ['mousedown', 'mouseup'].forEach(type => button.addEventListener(type, e => e.stopPropagation()));
+  button.addEventListener('mousedown', e => e.shiftKey && e.preventDefault());
   button.addEventListener('click', e => {
     e.stopPropagation();
     e.preventDefault();
-    onSweep();
+    onSweep(e);
   });
   button.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.stopPropagation();
       e.preventDefault();
-      onSweep();
+      onSweep(e);
     }
   });
   return button;
