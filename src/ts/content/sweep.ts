@@ -1,17 +1,18 @@
 import { BUNDLE_SWEEP_CLASS, BUNDLE_SWEEP_HEADER_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
-import { isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
+import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
+import { getOptions } from '../shared/options.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
-const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, EMAIL_ROW, MARK_READ_BUTTON } = GMAIL_SELECTORS;
+const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 
 const CHECKBOX = '[role=checkbox]';
-// gmail marks a ticked row with x7
-const SELECTED_ROW = `${EMAIL_ROW}.x7`;
+
+const shouldMarkRead = (rows: Element[]) => getOptions().archiveMarksRead && rows.some(row => row.classList.contains(UNREAD_EMAIL_ROW));
 
 export const isSweepView = () => isInInbox() || isInBundle();
 
@@ -21,7 +22,9 @@ export const getBundleEmails = (bundleWrapper: Element) => {
     return [];
   }
   return Array.from(
-    bundleWrapper.parentElement.querySelectorAll<HTMLElement>(`[data-inbox="bundled"][data-bundle-keys~="${key}"], [data-inbox="show-bundled"][data-bundle-keys~="${key}"]`)
+    bundleWrapper.parentElement.querySelectorAll<HTMLElement>(
+      `[data-inbox="bundled"][data-bundle-keys~="${key}"], [data-inbox="show-bundled"][data-bundle-keys~="${key}"]`
+    )
   );
 };
 
@@ -35,11 +38,6 @@ export const getDateGroupEmails = (timeRow: Element) => {
     }
   }
   return [...emails];
-};
-
-const findToolbarButton = (row: Element, selector: string) => {
-  const button = row.closest('[role=main]')?.querySelector<HTMLElement>(`:scope > ${selector}`);
-  return button && button.getClientRects().length > 0 ? button : null;
 };
 
 const NOTICE_MS = 4000;
@@ -65,7 +63,7 @@ const sweepWords = (candidates: HTMLElement[], rows: HTMLElement[]) => ({
   count: rows.length,
   stays: candidates.filter(isStarredRow).length,
   stayLabel: 'starred',
-  marksRead: rows.some(row => row.classList.contains(UNREAD_EMAIL_ROW))
+  marksRead: shouldMarkRead(rows)
 });
 
 const othersTicked = (rows: HTMLElement[]) =>
@@ -92,7 +90,7 @@ export const sweep = async (candidates: HTMLElement[]) => {
   // gmail draws the selection toolbar a beat after the ticks
   const archiveButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], ARCHIVE_BUTTON) : null), 1000);
   if (archiveButton) {
-    // mark read first; gmail shows that button only while the selection has unread mail
+    // gmail shows the mark-read button only while the selection has unread mail
     const markReadButton = words.marksRead ? findToolbarButton(rows[0], MARK_READ_BUTTON) : null;
     if (markReadButton) {
       simulateClick(markReadButton);

@@ -4,6 +4,7 @@ import inbox from './inbox.js';
 import { observeForElement } from '../shared/utils.js';
 import { DARK_MODE_ATTRIBUTE } from './constants.js';
 import keyboard from './keyboard.js';
+import markReadFirst from './markReadFirst.js';
 import { claimInstance } from './instance.js';
 import { startContextWatch } from '../shared/lifecycle.js';
 import { cleanupGmail } from './lifecycle.js';
@@ -37,6 +38,7 @@ async function initInboxReborn() {
   inbox.observeEmails();
   navigation.init();
   keyboard.init();
+  markReadFirst.init();
   leftNav.init();
 }
 

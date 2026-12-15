@@ -123,6 +123,8 @@ export const GMAIL_SELECTORS = {
   ANY_CATEGORY_ROW: '.byl.aJZ .aim .TO[class*="aS"]',
   ROW_CHECKBOX: '.aid [role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
+  // gmail's keyboard cursor row, which exists only while its keyboard shortcuts are on
+  CURSOR_EMAIL_ROW: `[role=main] ${CLASS_SELECTORS.EMAIL_ROW}.btb:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the tagged inbox pane, whose own rows stay in the DOM under an open bundle's results pane
   INBOX_PANE: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"]`,
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
@@ -141,7 +143,13 @@ export const GMAIL_SELECTORS = {
   LABEL_MENU: '.J-M',
   LABEL_DIALOG: '[role="alertdialog"]',
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
+  DELETE_BUTTON: '.G-atb [act="10"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
+  ROW_ARCHIVE_ACTION: '.bqY .brq',
+  ROW_DELETE_ACTION: '.bqY .bru',
+  ROW_MARK_READ_ACTION: '.bqY .brr',
+  // a ticked row (gmail marks it x7)
+  TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
