@@ -114,7 +114,7 @@ export const findCheckboxClasses = async () => {
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: '.preview-placeholder, .thread-snippet, .thread-collapse-toggle',
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],
@@ -129,5 +129,5 @@ export const OUTLOOK_CLEANUP = {
   PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
   TOP_BAR: `.${TOP_BAR_CLASS}`,
   TOP_BAR_CLASS,
-  BODY_ATTRIBUTES: [NATIVE_LIST_FALLBACK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [NATIVE_LIST_FALLBACK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING, OPTION_ATTRIBUTES.ROW_CHIPS],
 };

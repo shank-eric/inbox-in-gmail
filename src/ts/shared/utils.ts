@@ -96,6 +96,28 @@ export const htmlToElements = (html: string) => {
   return template.content.firstElementChild as HTMLElement;
 };
 
+type ElProps = Partial<{
+  className: string;
+  href: string;
+  target: string;
+  rel: string;
+  title: string;
+  textContent: string;
+  dataset: Record<string, string>;
+}>;
+
+export const el = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: ElProps = {},
+  children: (Node | string)[] = [],
+): HTMLElementTagNameMap[K] => {
+  const { dataset, ...rest } = props;
+  const element = Object.assign(document.createElement(tag), rest);
+  Object.assign(element.dataset, dataset);
+  element.append(...children);
+  return element;
+};
+
 export const isTypable = (element: Element) => {
   const role = element.getAttribute && element.getAttribute('role');
   const contentEditable = element.getAttribute && element.getAttribute('contenteditable');

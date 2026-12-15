@@ -17,6 +17,7 @@ export const CLASSES = {
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
+  ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
@@ -25,6 +26,7 @@ export const CLASSES = {
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',
+  ROW_CHIPS: 'data-inbox-row-chips',
 };
 
 export const RELOAD_BAR_ID = 'inbox-reload-bar';
