@@ -4,7 +4,7 @@ import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { isStopped } from '../shared/lifecycle.js';
 
@@ -86,6 +86,7 @@ export default {
     if (isStopped()) {
       return;
     }
+    document.documentElement.toggleAttribute(ARCHIVE_VIEW_ATTRIBUTE, isInArchive());
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];

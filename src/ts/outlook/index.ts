@@ -1,12 +1,13 @@
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
-import { OUTLOOK_QUICK_ACTIONS, OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
-import { isMailRoute } from './outlookUtils.js';
+import { DELETED_ITEMS_ATTRIBUTE, OUTLOOK_QUICK_ACTIONS, OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
+import { isDeletedItemsPath, isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { cleanupOutlook } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
+import { initShiftArchive } from '../shared/shiftArchive.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -32,6 +33,7 @@ function onRoute() {
   if (isStopped()) {
     return;
   }
+  document.documentElement.toggleAttribute(DELETED_ITEMS_ATTRIBUTE, isDeletedItemsPath(document.location.pathname));
   if (!isMailRoute()) {
     return;
   }
@@ -46,6 +48,7 @@ function initInboxReborn() {
   startContextWatch(cleanupOutlook);
   // the key handler checks the route itself
   keyboard.init();
+  initShiftArchive(OUTLOOK_QUICK_ACTIONS, { isLive: () => !isStopped() && !isDeletedItemsPath(document.location.pathname), press: button => button.click(), tooltipAttribute: 'title' });
   onRouteChange(onRoute);
   onRoute();
 }

@@ -6,7 +6,7 @@ import { closeMenu, findVisible, isChecked, isVisible, setChecked, stopEvent, wa
 const { MOVE_TO_INBOX_CLASS } = CLASSES;
 const { MENU_INBOX, MOVE_TO_INBOX_ACTIONS, ROW_CHECKBOX, TOOLBAR_MOVE_TO, TOOLBAR_SELECT_ALL } = GMAIL_SELECTORS;
 
-export const isInMoveToInboxView = () => /^#(archive|snoozed)(?:[/?]|$)/.test(window.location.hash);
+export const isInMoveToInboxView = () => /^#(archive|snoozed|trash)(?:[/?]|$)/.test(window.location.hash);
 
 const moveRowToInbox = async (row: HTMLElement) => {
   const checkbox = row.querySelector<HTMLElement>(ROW_CHECKBOX);
@@ -31,16 +31,26 @@ const moveRowToInbox = async (row: HTMLElement) => {
   }
   const inboxItem = moveTo && (await waitFor(() => findVisible(MENU_INBOX)));
   if (inboxItem) {
-    inboxItem.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window })); // gmail menus act on the hovered item
-    simulateClick(inboxItem);
-    await waitFor(() => !isVisible(row));
+    // gmail ignores a click right after the menu opens, so hover and click again until the row goes
+    const moved = await waitFor(() => {
+      const item = findVisible(MENU_INBOX);
+      if (item && isVisible(row)) {
+        item.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true, view: window }));
+        simulateClick(item);
+      }
+      return !isVisible(row);
+    });
+    if (!moved) {
+      closeMenu();
+      console.warn('Inbox for Gmail: the row did not leave after Move to > Inbox');
+    }
   } else {
     if (moveTo) {
       closeMenu();
     }
     console.warn('Inbox for Gmail: toolbar Move to > Inbox not found');
   }
-  setChecked(checkbox, !inboxItem && rowWasChecked);
+  setChecked(checkbox, rowWasChecked && isVisible(row));
   othersChecked.forEach(other => setChecked(other, true));
 };
 

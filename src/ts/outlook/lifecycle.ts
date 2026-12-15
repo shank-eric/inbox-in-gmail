@@ -1,6 +1,7 @@
 // Outlook's part of the stale-tab cleanup (see shared/lifecycle.ts).
 
 import { OUTLOOK_CLEANUP } from './constants.js';
+import { clearShiftHints } from '../shared/shiftArchive.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
 const {
@@ -12,6 +13,7 @@ export const cleanupOutlook = () => {
   // the bundle row sits in an outer div of ours (bundle.ts:94)
   document.querySelectorAll(BUNDLE_ROW).forEach(row => (row.parentElement ?? row).remove());
   removeAll(OWN_NODES);
+  clearShiftHints();
   // outlook's own date headers: we only hid them (inbox.ts:134-137)
   clearStyles(DATE_HEADER, DATE_HEADER_PROPS);
   // category pills on Unbundled rows (email.ts:139-151): we hid the others and rewrote the Unbundled one's text

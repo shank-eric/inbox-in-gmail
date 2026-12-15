@@ -34,15 +34,21 @@ export const QUICK_ACTIONS = [
   { name: 'delete', label: 'Delete', sites: 'Gmail, Outlook' },
   { name: 'markRead', label: 'Mark read / unread', sites: 'Gmail, Outlook' },
   { name: 'snooze', label: 'Snooze', sites: 'Gmail' },
-  { name: 'pin', label: 'Pin (not verified)', sites: 'Outlook' },
-  { name: 'flag', label: 'Flag (not verified)', sites: 'Outlook' },
+  { name: 'pin', label: 'Pin', sites: 'Outlook' },
+  { name: 'flag', label: 'Flag', sites: 'Outlook' },
   { name: 'moveToInbox', label: 'Move to Inbox', sites: 'Gmail' },
   { name: 'label', label: 'Label', sites: 'Gmail' },
-  { name: 'sweep', label: 'Sweep bundle (not built yet)', sites: 'Gmail' },
-  { name: 'markAllRead', label: 'Mark bundle read (not built yet)', sites: 'Gmail' },
 ];
 export const QUICK_ACTION_NAMES = QUICK_ACTIONS.map(action => action.name);
 export const QUICK_ACTION_STYLE_ID = 'inbox-quick-action-order';
-export type QuickActionSelectors = { all: string; byName: Record<string, string> };
+export const DEFAULT_QUICK_ACTION_HIDDEN = ['delete', 'markRead', 'flag'];
+export type QuickActionSelectors = {
+  list: string;
+  all: string;
+  byName: Record<string, string>;
+  hide?: Record<string, string>;
+  inactive?: string;
+  count?: { row: string; buttons: string };
+};
 
 export const RELOAD_BAR_ID = 'inbox-reload-bar';
