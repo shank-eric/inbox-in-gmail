@@ -107,6 +107,7 @@ type ElProps = Partial<{
   rel: string;
   title: string;
   textContent: string;
+  role: string;
   dataset: Record<string, string>;
 }>;
 
@@ -120,6 +121,27 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
   Object.assign(element.dataset, dataset);
   element.append(...children);
   return element;
+};
+
+// run(key) fires once, delayMs after schedule(key); the same key again leaves the timer alone, a new key restarts it
+export const createSettler = (run: (key: string) => void, delayMs: number) => {
+  let scheduled = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => {
+    clearTimeout(timer);
+    scheduled = '';
+  };
+  const schedule = (key: string) => {
+    if (key !== scheduled) {
+      clearTimeout(timer);
+      scheduled = key;
+      timer = setTimeout(() => {
+        scheduled = '';
+        run(key);
+      }, delayMs);
+    }
+  };
+  return { schedule, cancel };
 };
 
 export const isTypable = (element: Element) => {

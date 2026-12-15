@@ -1,7 +1,7 @@
 import Email from './email.js';
 import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { addPixels, bundleKey, htmlToElements, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
@@ -12,9 +12,10 @@ import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
+import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
-const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
 // document.querySelectorAll('.v1') -- gmail's loading indicator
@@ -81,6 +82,7 @@ export default {
         setPaneStyle(inbox, 'display', 'none');
       }
     }
+    dropStaleAlert();
     this.moveBundleElement();
     emailPreview.checkPreview();
     this.processEmails();
@@ -89,6 +91,7 @@ export default {
       // above the open row), and that starts no new pass, so place the results pane under the row now
       this.moveBundleElement();
     }
+    syncMissingAlert();
   },
   processEmails() {
     // stopped after an extension reload: our rows and labels were removed, do not add them back
@@ -239,10 +242,11 @@ export default {
       const bundlePane = bundlePanes[bundlePanes.length - 1];
 
       if (inboxPane && bundlePane && inboxPane !== bundlePane) {
-        const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
+        const loading = document.querySelectorAll(LOADING_INDICATOR).length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
           this.disconnectBundleObserver();
+          setEmptyBundle(getCurrentBundle());
           openInbox();
           return;
         }
@@ -255,8 +259,7 @@ export default {
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {
-            bundlePlaceholder = document.createElement('div');
-            addClass(bundlePlaceholder, 'bundle-placeholder');
+            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder"></div>');
           }
           setPaneStyle(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it

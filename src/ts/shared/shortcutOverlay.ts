@@ -1,3 +1,5 @@
+import { el } from './utils.js';
+
 // opens on \ since both sites own ?; matched on the typed character so non-US layouts work
 export const OVERLAY_KEY = '\\';
 
@@ -11,34 +13,25 @@ const CLOSE_KEYS = ['Escape', OVERLAY_KEY, '?'];
 
 let backdrop: HTMLElement | null = null;
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) => {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text) {
-    node.textContent = text;
-  }
-  return node;
-};
-
 const build = (title: string, shortcuts: Shortcut[]) => {
-  const root = el('div', OVERLAY_CLASS);
-  const panel = el('div', `${OVERLAY_CLASS}__panel`);
+  const root = el('div', { className: OVERLAY_CLASS });
+  const panel = el('div', { className: `${OVERLAY_CLASS}__panel` });
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
   panel.tabIndex = -1;
-  panel.append(el('h2', `${OVERLAY_CLASS}__title`, title));
-  const list = el('dl', `${OVERLAY_CLASS}__list`);
+  panel.append(el('h2', { className: `${OVERLAY_CLASS}__title`, textContent: title }));
+  const list = el('dl', { className: `${OVERLAY_CLASS}__list` });
   shortcuts.forEach(({ keys, action }) => {
-    const term = el('dt', `${OVERLAY_CLASS}__keys`);
+    const term = el('dt', { className: `${OVERLAY_CLASS}__keys` });
     keys.forEach((key, index) => {
       if (index) {
         term.append(' / ');
       }
-      term.append(el('kbd', `${OVERLAY_CLASS}__key`, key));
+      term.append(el('kbd', { className: `${OVERLAY_CLASS}__key`, textContent: key }));
     });
-    list.append(term, el('dd', `${OVERLAY_CLASS}__action`, action));
+    list.append(term, el('dd', { className: `${OVERLAY_CLASS}__action`, textContent: action }));
   });
-  panel.append(list, el('p', `${OVERLAY_CLASS}__hint`, 'Esc or \\ closes this list. ? still opens the site’s own shortcuts.'));
+  panel.append(list, el('p', { className: `${OVERLAY_CLASS}__hint`, textContent: 'Esc or \\ closes this list. ? still opens the site’s own shortcuts.' }));
   root.append(panel);
   return root;
 };

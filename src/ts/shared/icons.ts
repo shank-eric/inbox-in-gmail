@@ -1,3 +1,5 @@
+import { htmlToElements } from './utils.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const createSweepIcon = () => {
@@ -22,8 +24,7 @@ export const createSweepIcon = () => {
 export const SWEEP_TITLE = 'Mark all as done (pinned stay)';
 
 export const createSweepButton = (tag: string, className: string, onSweep: (event: MouseEvent | KeyboardEvent) => void, getTitle: () => string = () => SWEEP_TITLE) => {
-  const button = document.createElement(tag);
-  button.className = className;
+  const button = htmlToElements(`<${tag} class="${className}"></${tag}>`);
   button.setAttribute('role', 'button');
   button.setAttribute('tabindex', '0');
   button.title = SWEEP_TITLE;

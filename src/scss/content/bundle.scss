@@ -61,3 +61,14 @@
 [data-pane='bundle'] .zA.btb[data-previewing] {
   top: 44px !important;
 }
+
+.bundle-missing {
+  display: block;
+  box-sizing: border-box;
+  margin: 6px 0;
+  padding: 10px 16px;
+  border-left: 4px solid #f9ab00;
+  background: #fef7e0;
+  color: #3c4043;
+  font: 13px/18px Roboto, system-ui, sans-serif;
+}

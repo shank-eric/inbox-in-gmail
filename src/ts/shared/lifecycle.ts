@@ -5,6 +5,7 @@
 
 import { restorePanes } from './panes.js';
 import { RELOAD_BAR_ID } from './constants.js';
+import { htmlToElements } from './utils.js';
 
 let stopped = false;
 let watchInterval: ReturnType<typeof setInterval> | undefined;
@@ -52,17 +53,13 @@ const showReloadBar = () => {
     return;
   }
   // our stylesheet is gone, so every style is inline
-  const bar = document.createElement('div');
-  bar.id = RELOAD_BAR_ID;
+  const bar = htmlToElements(`<div id="${RELOAD_BAR_ID}"></div>`);
   bar.style.cssText =
     'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;' +
     'padding:8px 12px 8px 16px;background:#323232;color:#fff;font:14px/20px Roboto,system-ui,sans-serif;border-radius:4px;' +
     'box-shadow:0 2px 6px rgba(0,0,0,.3);';
-  const text = document.createElement('span');
-  text.textContent = 'Inbox for Gmail & Outlook was updated. Reload this tab.';
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = 'Reload';
+  const text = htmlToElements('<span>Inbox for Gmail &amp; Outlook was updated. Reload this tab.</span>');
+  const button = htmlToElements('<button type="button">Reload</button>');
   button.style.cssText = 'padding:4px 12px;border:0;border-radius:4px;background:#8ab4f8;color:#202124;font:inherit;font-weight:500;cursor:pointer;';
   button.addEventListener('click', () => location.reload());
   bar.append(text, button);

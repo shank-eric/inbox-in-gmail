@@ -1,4 +1,4 @@
-import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
+import { addClass, bundleKey, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
@@ -40,9 +40,7 @@ const showEmptyInboxImage = (container: Element, imgData: string) => {
   document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
   addClass(container, EMPTY_INBOX_CLASS);
   if (!container.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
-    const image = document.createElement('div');
-    image.className = `${EMPTY_INBOX_CLASS}__image`;
-    container.prepend(image);
+    container.prepend(htmlToElements(`<div class="${EMPTY_INBOX_CLASS}__image"></div>`));
   }
 };
 

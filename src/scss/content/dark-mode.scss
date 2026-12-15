@@ -27,6 +27,11 @@ html[data-darkreader-scheme='dark'] body {
     background-color: #111;
   }
 
+  .bundle-missing {
+    background: #3b3320;
+    color: #e8eaed;
+  }
+
   .zA {
     color: rgba(255, 255, 255, 1);
     &,
