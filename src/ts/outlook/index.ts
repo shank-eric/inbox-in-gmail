@@ -8,6 +8,7 @@ import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { cleanupOutlook } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
 import { initShiftArchive } from '../shared/shiftArchive.js';
+import archiveMarksRead from './archiveMarksRead.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -49,6 +50,7 @@ function initInboxReborn() {
   // the key handler checks the route itself
   keyboard.init();
   initShiftArchive(OUTLOOK_QUICK_ACTIONS, { isLive: () => !isStopped() && !isDeletedItemsPath(document.location.pathname), press: button => button.click(), tooltipAttribute: 'title' });
+  archiveMarksRead.init();
   onRouteChange(onRoute);
   onRoute();
 }
