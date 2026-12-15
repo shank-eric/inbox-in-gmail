@@ -68,6 +68,14 @@ html[data-darkreader-scheme='dark'] body {
 
   .AO .bGI.nH.oy8Mbf[data-pane='bundle'] {
     background-color: rgb(75, 75, 75);
+
+    .bundle-sweep {
+      color: rgb(255 255 255 / 70%);
+
+      &:hover {
+        background-color: rgb(255 255 255 / 10%);
+      }
+    }
   }
 
   // Archive clone in the left nav, selected-row look (light values are in left-nav.scss). data-page is on <body>, which

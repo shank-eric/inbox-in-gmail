@@ -1,11 +1,11 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, BUNDLE_SWEEP_HEADER_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
 import { isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { createSweepButton, waitFor } from '../shared/icons.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
-const { ARCHIVE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON } = GMAIL_SELECTORS;
+const { ARCHIVE_BUTTON, BUNDLE_PANE_ROWS, EMAIL_ROW, MARK_READ_BUTTON } = GMAIL_SELECTORS;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 
 const CHECKBOX = '[role=checkbox]';
@@ -113,3 +113,21 @@ export const createDateSweepButton = (timeRow: Element) => createSweepButton(
       return rows.length && othersTicked(rows) ? 'Untick your selected mail to sweep' : sweepTooltip(sweepWords(candidates, rows));
     }
   );
+
+const createBundleSweepHeader = () => {
+  const header = document.createElement('div');
+  header.className = BUNDLE_SWEEP_HEADER_CLASS;
+  header.appendChild(createSweepButton('div', BUNDLE_SWEEP_CLASS, () => sweep(Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS)))));
+  return header;
+};
+
+export const syncBundleSweepHeader = (bundlePane: Element | null) => {
+  document.querySelectorAll(`.${BUNDLE_SWEEP_HEADER_CLASS}`).forEach(header => {
+    if (header.parentElement !== bundlePane) {
+      header.remove();
+    }
+  });
+  if (bundlePane && !bundlePane.querySelector(`:scope > .${BUNDLE_SWEEP_HEADER_CLASS}`)) {
+    bundlePane.prepend(createBundleSweepHeader());
+  }
+};
