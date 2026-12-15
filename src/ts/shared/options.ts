@@ -1,4 +1,4 @@
-import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from './constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors, SHIFT_ATTRIBUTE } from './constants.js';
 import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
@@ -28,12 +28,21 @@ const hoverWidthRules = ({ row, buttons }: NonNullable<QuickActionSelectors['cou
 
 const applyActionOrder = () => {
   const { quickActionOrder: order, quickActionHidden: hidden } = options;
-  const { all, byName, count, inactive } = quickActions;
-  const hiding = [...hidden.filter(name => byName[name]).map(name => quickActions.hide?.[name] ?? byName[name]), ...(inactive ? [inactive] : [])];
+  const { all, byName, count, inactive, hide, swap } = quickActions;
+  const hideSelector = (name: string) => hide?.[name] ?? byName[name];
+  const hiddenNames = hidden.filter(name => byName[name]);
+  const hiddenAtRest = [...hiddenNames.map(hideSelector), ...(inactive ? [inactive] : [])];
+  // Delete takes Archive's place, so the button count (and the hover width) is the same either way
+  const swapping = swap && hidden.includes('delete') && !hidden.includes('archive');
+  const deleteRule = hideSelector('delete');
+  const shiftHeld = `html[${SHIFT_ATTRIBUTE}] *`;
+  const hiddenWithShift = swapping ? [...hiddenAtRest.map(selector => (selector === deleteRule ? `${selector}:not(${shiftHeld})` : selector)), swap] : hiddenAtRest;
+  const archiveSlot = order.indexOf('archive') + 1;
   const lines = [
     ...(order.length ? [`${all} { order: 99 !important; }`, ...order.flatMap((name, index) => (byName[name] ? [`${byName[name]} { order: ${index + 1} !important; }`] : []))] : []),
-    ...(hiding.length ? [`${hiding.join(', ')} { display: none !important; }`] : []),
-    ...(hiding.length && count ? hoverWidthRules(count, hiding.join(', ')) : []),
+    ...(swapping && archiveSlot ? [`${deleteRule}:is(${shiftHeld}) { order: ${archiveSlot} !important; }`] : []),
+    ...(hiddenAtRest.length ? [`${hiddenWithShift.join(', ')} { display: none !important; }`] : []),
+    ...(hiddenAtRest.length && count ? hoverWidthRules(count, hiddenAtRest.join(', ')) : []),
   ];
   if (!lines.length) {
     document.getElementById(QUICK_ACTION_STYLE_ID)?.remove();

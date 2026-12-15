@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QuickActionSelectors } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -170,6 +170,7 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
     label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
   },
   hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
+  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
   // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
   inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
   count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },

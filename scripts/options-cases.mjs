@@ -510,7 +510,12 @@ const siteMaps = async () => {
   ];
 };
 
-const hidingLine = (selectors, names) => `${[...names.filter(name => selectors.byName[name]).map(name => selectors.hide?.[name] ?? selectors.byName[name]), ...(selectors.inactive ? [selectors.inactive] : [])].join(', ')} { display: none !important; }`;
+const hidingLine = (selectors, names) => {
+  const swapping = selectors.swap && names.includes('delete') && !names.includes('archive');
+  const hiding = [...names.filter(name => selectors.byName[name]).map(name => selectors.hide?.[name] ?? selectors.byName[name]), ...(selectors.inactive ? [selectors.inactive] : [])];
+  const deleteRule = selectors.hide?.delete ?? selectors.byName.delete;
+  return `${(swapping ? [...hiding.map(selector => (selector === deleteRule ? `${selector}:not(html[data-inbox-shift] *)` : selector)), selectors.swap] : hiding).join(', ')} { display: none !important; }`;
+};
 
 await test('quick actions: nothing to order or hide writes no style element on Outlook', async () => {
   const s = fresh();
@@ -567,7 +572,7 @@ await test('hidden actions: by default one style hides Delete (only after an Arc
   assert.equal(d.nodes.length, 1);
   assert.equal(d.nodes[0].id, QUICK_ACTION_STYLE_ID);
   const gmailLines = d.css().split('\n');
-  assert.equal(gmailLines[0], `.bqY .brq:not(.pW) ~ .bru, .bqY .brr, .bqY .SHFPQe, ${INACTIVE} { display: none !important; }`, 'gmail: no flag button, delete only after an active archive, inactive archive');
+  assert.equal(gmailLines[0], `.bqY .brq:not(.pW) ~ .bru:not(html[data-inbox-shift] *), .bqY .brr, .bqY .SHFPQe, ${INACTIVE}, html[data-inbox-shift] .bqY .brq:not(.pW):has(~ .bru) { display: none !important; }`, 'gmail: no flag button, delete only after an active archive and not while Shift is held, when that archive hides instead, inactive archive');
   assert.ok(!d.css().includes('order:'), 'no order rules');
   d = fakeDocument();
   m = await load('shared/options.js');
@@ -575,9 +580,10 @@ await test('hidden actions: by default one style hides Delete (only after an Arc
   assert.equal(
     d.css(),
     [
-      'html:not([data-inbox-deleted-items]) .bvdCQ > button[aria-label="Archive"] ~ button[aria-label="Delete"]',
+      'html:not([data-inbox-deleted-items]) .bvdCQ > button[aria-label="Archive"] ~ button[aria-label="Delete"]:not(html[data-inbox-shift] *)',
       '.bvdCQ > button[aria-label="Mark as read"], .bvdCQ > button[aria-label="Mark as unread"]',
       '.bvdCQ > button[aria-label^="Flag"], .bvdCQ > button[aria-label^="Unflag"]',
+      'html[data-inbox-shift]:not([data-inbox-deleted-items]) .bvdCQ > button[aria-label="Archive"]:has(~ button[aria-label="Delete"])',
     ].join(', ') + ' { display: none !important; }',
     'outlook: hide only, no hover width rules'
   );
@@ -707,7 +713,9 @@ await test('quick actions: ordering and hiding share the one style, order lines 
   assert.equal(d.nodes.length, 1);
   const lines = d.css().split('\n');
   assert.equal(lines[0], `${gmail.all} { order: 99 !important; }`);
-  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6, 'after the six mapped order rules');
+  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1, 'after the six mapped order rules and Delete\'s Shift slot');
+  const slot = lines.find(line => line.includes('data-inbox-shift'));
+  assert.ok(slot.startsWith(`${gmail.hide.delete}:is(html[data-inbox-shift] *) { order: `), 'the slot applies only to a Delete that follows an active Archive');
 });
 
 await test('quick actions: a storage change rewrites the style live and clearing the list removes it', async () => {
@@ -1067,7 +1075,7 @@ const fakeShiftPage = () => {
       parent?.kids.push(this);
     }
     closest(tag) {
-      for (let node = this; node; node = node.parent) if (node.tag === tag) return node;
+      for (let node = this; node; node = node.parent) if (tag.split(', ').includes(node.tag)) return node;
       return null;
     }
     querySelector(tag) {
@@ -1082,6 +1090,9 @@ const fakeShiftPage = () => {
   };
   const log = [];
   const dispatch = (type, target, shiftKey = false, detail = 1) => {
+    if (type === 'mousedown') {
+      for (const fn of listenersByType.mousemove ?? []) fn({ type: 'mousemove', target, shiftKey });
+    }
     const event = { type, target, shiftKey, detail, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
     for (const fn of listenersByType[type] ?? []) {
       if (event.stopped) break;
@@ -1090,7 +1101,10 @@ const fakeShiftPage = () => {
     if (!event.stopped) log.push(`${type}:${target.id}`);
     return event;
   };
+  const root = { attrs: {}, toggleAttribute(name, on) { if (on) this.attrs[name] = ''; else delete this.attrs[name]; }, hasAttribute(name) { return name in this.attrs; }, matches: () => false };
+  globalThis.window = { listeners: {}, addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); } };
   globalThis.document = {
+    documentElement: root,
     addEventListener: (type, fn) => (listenersByType[type] ??= []).push(fn),
     querySelectorAll: selector => {
       const [, attribute, suffix] = selector.match(/^\[([\w-]+)\$="(.*)"\]$/);
@@ -1105,7 +1119,7 @@ const fakeShiftPage = () => {
     const inner = new Element('icon', archive);
     return { row, list, archive, remove, inner };
   };
-  return { dispatch, log, rowOf, Element };
+  return { dispatch, log, rowOf, Element, root };
 };
 
 await test('shift-click: a shift-click on Archive presses only that row\'s own Delete, once, and the archive never runs', async () => {
@@ -1146,11 +1160,13 @@ await test('shift-click: a plain click, a rowless target or a row without Delete
   const full = page.rowOf(1);
   const noDelete = page.rowOf(2);
   noDelete.list.kids = noDelete.list.kids.filter(kid => kid !== noDelete.remove);
+  const noArchive = page.rowOf(3);
+  noArchive.list.kids = noArchive.list.kids.filter(kid => kid !== noArchive.archive);
   const other = new Element('other', full.row);
   other.id = 'other';
   const marks = [];
   initShiftArchive({ list: 'list', all: '', byName: { archive: 'archive', delete: 'delete' } }, { isLive: () => true, press: button => marks.push(button.id), tooltipAttribute: 'data-tooltip' });
-  for (const [name, target, shift] of [['plain click', full.archive, false], ['shift on no-delete row', noDelete.archive, true], ['shift on other button', other, true], ['shift on Delete', full.remove, true]]) {
+  for (const [name, target, shift] of [['plain click', full.archive, false], ['shift on no-delete row', noDelete.archive, true], ['shift on other button', other, true], ['shift on a Delete with no Archive in its row', noArchive.remove, true]]) {
     for (const type of ['mousedown', 'mouseup', 'click']) {
       const event = page.dispatch(type, target, shift);
       assert.equal(event.stopped || event.prevented, false, `${name} ${type} untouched`);
@@ -1158,6 +1174,24 @@ await test('shift-click: a plain click, a rowless target or a row without Delete
   }
   assert.deepEqual(marks, []);
   assert.equal(page.log.length, 12);
+});
+
+await test('shift-click: a shift-click on a row\'s Delete, which Shift swapped in, is handled like one on Archive: pressed once, the click itself stopped', async () => {
+  fresh();
+  const { initShiftArchive } = await load('shared/shiftArchive.js');
+  const page = fakeShiftPage();
+  const row = page.rowOf(1);
+  const pressed = [];
+  initShiftArchive({ list: 'list', all: '', byName: { archive: 'archive', delete: 'delete' } }, { isLive: () => true, press: button => pressed.push(button.id), tooltipAttribute: 'title' });
+  for (const type of ['mousedown', 'mouseup', 'click']) {
+    const event = page.dispatch(type, row.remove, true);
+    assert.equal(event.stopped, true, `${type} stopped`);
+  }
+  assert.deepEqual(pressed, ['delete-1']);
+  assert.deepEqual(page.log, []);
+  assert.equal(row.remove.getAttribute('title'), null, 'no hint on Delete');
+  page.dispatch('mouseover', row.remove, true);
+  assert.equal(row.remove.getAttribute('title'), null, 'hovering Delete adds no hint');
 });
 
 await test('shift-click: a keyboard-made or scripted click (detail 0) carrying shift archives as usual', async () => {
@@ -1171,6 +1205,7 @@ await test('shift-click: a keyboard-made or scripted click (detail 0) carrying s
   assert.equal(event.stopped || event.prevented, false);
   assert.deepEqual(page.log, ['click:archive-1']);
   assert.deepEqual(pressed, []);
+  page.dispatch('mousemove', row.archive, true);
   assert.equal(page.dispatch('click', row.archive, true, 1).stopped, true, 'a real mouse click still deletes');
   assert.deepEqual(pressed, ['delete-1']);
 });

@@ -40,6 +40,7 @@ export const QUICK_ACTIONS = [
   { name: 'label', label: 'Label', sites: 'Gmail' },
 ];
 export const QUICK_ACTION_NAMES = QUICK_ACTIONS.map(action => action.name);
+export const SHIFT_ATTRIBUTE = 'data-inbox-shift';
 export const QUICK_ACTION_STYLE_ID = 'inbox-quick-action-order';
 export const DEFAULT_QUICK_ACTION_HIDDEN = ['delete', 'markRead', 'flag'];
 export type QuickActionSelectors = {
@@ -47,6 +48,8 @@ export type QuickActionSelectors = {
   all: string;
   byName: Record<string, string>;
   hide?: Record<string, string>;
+  // the Archive button of a row that also has Delete, which Delete replaces while Shift is held
+  swap?: string;
   inactive?: string;
   count?: { row: string; buttons: string };
 };
