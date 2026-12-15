@@ -1,7 +1,8 @@
 import leftNav from './leftNav.js';
 import navigation from './navigation.js';
 import inbox from './inbox.js';
-import { addClass, observeForElement } from '../shared/utils.js';
+import { observeForElement } from '../shared/utils.js';
+import { DARK_MODE_ATTRIBUTE } from './constants.js';
 import keyboard from './keyboard.js';
 import { claimInstance } from './instance.js';
 import { startContextWatch } from '../shared/lifecycle.js';
@@ -16,7 +17,7 @@ async function checkForDarkMode() {
   const darkThemeColors = ['rgb(0, 0, 0)', 'rgb(24, 26, 27)', 'rgb(17, 17, 17)', 'rgb(13, 14, 14)', 'rgb(34, 34, 34)'];
   const gmailDarkTheme = darkThemeColors.includes(backgroundColor);
   if (gmailDarkTheme) {
-    addClass(document.body, 'dark-mode');
+    document.body.setAttribute(DARK_MODE_ATTRIBUTE, '');
   }
 }
 

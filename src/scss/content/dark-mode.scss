@@ -1,5 +1,5 @@
 // The Dark Reader root ends in body so a rule can key on body's attributes (&[data-page='archive']) for both roots.
-body.dark-mode,
+body[data-inbox-dark-mode],
 html[data-darkreader-scheme='dark'] body {
   //background-container
   .vI8oZc.yL {
@@ -95,14 +95,14 @@ html[data-darkreader-scheme='dark'] body {
 }
 
 @-moz-document url-prefix() {
-  body.dark-mode {
+  body[data-inbox-dark-mode] {
     .avatar {
       background: url('moz-extension://__MSG_@@extension_id__/images/btw_ic_speeddial_reminders_white_24dp_2x.png');
     }
   }
 }
 
-// Dark Reader only (the root above also covers body.dark-mode, Gmail's own dark theme, which needs none of these):
+// Dark Reader only (the root above also covers body[data-inbox-dark-mode], Gmail's own dark theme, which needs none of these):
 // these undo Dark Reader's own inversion/filters.
 html[data-darkreader-scheme='dark'] {
   // Dark Reader inverts the white icon png the active Inbox row (Gmail's .aHS-bnt) overlays on .qj::before to

@@ -3,7 +3,7 @@ import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
-import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
+import { findCheckboxClasses, NATIVE_LIST_FALLBACK_ATTRIBUTE, OUTLOOK_SELECTORS } from './constants.js';
 
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
@@ -100,7 +100,7 @@ export default {
         applyBodyAttributes();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
-        document.body.classList.toggle('native-list-fallback', runawayRows);
+        document.body.toggleAttribute(NATIVE_LIST_FALLBACK_ATTRIBUTE, runawayRows);
         if (runawayRows) {
           await emailPreview.hidePreview();
         } else {

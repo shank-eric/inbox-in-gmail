@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
+import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
@@ -201,4 +201,4 @@ export const openInbox = () => {
   window.location.href = '#inbox';
 };
 
-export const isDarkMode = () => hasClass(document.querySelector('body'), 'dark-mode');
+export const isDarkMode = () => document.body.hasAttribute(DARK_MODE_ATTRIBUTE);
