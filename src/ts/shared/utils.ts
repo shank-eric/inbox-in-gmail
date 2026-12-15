@@ -48,7 +48,8 @@ export function observeForElement<E extends Element = HTMLElement>(el: ParentNod
 export function observeForElement<E extends Element = HTMLElement>(el: ParentNode | null | undefined, selector: string, timeout?: number) {
   return observeForCondition(el as Node | null | undefined, () => el && el.querySelector<E>(selector), timeout as number);
 }
-export const observeForRemoval = (el: ParentNode | null | undefined, selector: string) => observeForCondition(el as Node | null | undefined, () => !el || !el.querySelector(selector));
+export const observeForRemoval = (el: ParentNode | null | undefined, selector: string) =>
+  observeForCondition(el as Node | null | undefined, () => !el || !el.querySelector(selector));
 
 export const runObserver = (
   element: Node | null | undefined,
@@ -140,36 +141,40 @@ interface KeyGuardOptions {
   mailRowSelector: string;
 }
 
-// whether a keydown is one of ours: no ctrl/meta/alt, not typed into a field, not the second key of a chord,
-// on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
-export const shouldHandleKey = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
-  const target = event.target as Element;
+// no ctrl/meta/alt, not typed into a field, not a lone modifier
+const isPlainKey = (event: KeyboardEvent) => {
   // AltGr reports as ctrl+alt on Windows; let it through for the overlay's \ (German AltGr+ß), never ctrl or meta alone
   const altGraph = event.key === OVERLAY_KEY && !event.metaKey && (event.getModifierState('AltGraph') || (event.ctrlKey && event.altKey));
   if ((event.ctrlKey || event.metaKey || event.altKey || event.isComposing) && !altGraph) {
     return false;
   }
-  if (isTypable(target)) {
-    return false;
-  }
   // a lone Shift (needed for *) must not reset the chord window
-  if (MODIFIER_KEYS.includes(event.key)) {
-    return false;
-  }
-  const inChord = Date.now() - chordStartedAt < CHORD_WINDOW_MS;
-  chordStartedAt = CHORD_LEADERS.includes(event.key) && !inChord ? Date.now() : 0;
-  if (inChord) {
-    return false;
-  }
+  return !isTypable(event.target as Element) && !MODIFIER_KEYS.includes(event.key);
+};
+
+const isInChord = () => Date.now() - chordStartedAt < CHORD_WINDOW_MS;
+
+// on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
+const isOnMailList = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
   if (!isMailRoute()) {
     return false;
   }
-  const { widget, isMailList } = widgetAround(target, mailRowSelector);
-  if (widget && !isMailList) {
+  const { widget, isMailList } = widgetAround(event.target as Element, mailRowSelector);
+  return !widget || isMailList;
+};
+
+// whether a keydown is one of ours; it also tracks the chord window, so call it once per event
+export const shouldHandleKey = (event: KeyboardEvent, options: KeyGuardOptions) => {
+  if (!isPlainKey(event)) {
     return false;
   }
-  return true;
+  const inChord = isInChord();
+  chordStartedAt = CHORD_LEADERS.includes(event.key) && !inChord ? Date.now() : 0;
+  return !inChord && isOnMailList(event, options);
 };
+
+// the same answer as shouldHandleKey without touching the chord window, for a second listener on the same event
+export const canHandleKey = (event: KeyboardEvent, options: KeyGuardOptions) => isPlainKey(event) && !isInChord() && isOnMailList(event, options);
 
 export const pixelsToInt = (pixels: number | string) => (typeof pixels === 'number' ? pixels : parseInt(pixels.replace('px', '')));
 export const addPixels = (...pixels: (number | string)[]) => {
@@ -225,7 +230,8 @@ export const queryParentSelector = (el: Element | null | undefined, selector: st
 
 export const objectMap = <K extends string, V, R>(obj: Record<K, V>, fn: (entry: [K, V]) => [K, R]) =>
   Object.fromEntries((Object.entries(obj) as [K, V][]).map(fn)) as Record<K, R>;
-export const buildSelectors = <K extends string>(classObject: Record<K, string>) => objectMap(classObject, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
+export const buildSelectors = <K extends string>(classObject: Record<K, string>) =>
+  objectMap(classObject, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
 
 // ---- Classes ---- \\
 // a detached element may have been re-mounted under the same id

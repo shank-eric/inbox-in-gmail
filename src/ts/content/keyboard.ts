@@ -6,7 +6,7 @@ import { isStopped } from '../shared/lifecycle.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 
-const { EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { CURSOR_EMAIL_ROW, EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { EMAIL_ROW: EMAIL_ROW_CLASS } = GMAIL_CLASSES;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
@@ -49,7 +49,7 @@ export default {
       setCurrentBundle();
       return;
     }
-    const currentRow = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
+    const currentRow = document.querySelector<HTMLElement>(CURSOR_EMAIL_ROW);
     const currentBundle = document.querySelector<HTMLElement>(`[role="main"] ${SELECTED_EMAIL}.${BUNDLE_WRAPPER_CLASS}`);
     const mainContainer = document.querySelector('.AO');
     const parameters: KeyParameters = {

@@ -70,6 +70,7 @@ const fakeOptionsPage = () => {
     'email-bundling': ['enabled', 'disabled'].map(v => input('email-bundling', v)),
     avatar: ['enabled', 'disabled'].map(v => input('avatar', v)),
     'bundle-one': [input('bundle-one', '')],
+    'archive-marks-read': [input('archive-marks-read', '')],
     'email-aliases': [input('email-aliases', '')],
   };
   const ids = {
@@ -92,7 +93,7 @@ const fakeOptionsPage = () => {
   };
   globalThis.window = { addEventListener() {} };
   const click = (name, value) => {
-    inputs[name].forEach(i => (i.checked = i.value === value));
+    if (value !== '') inputs[name].forEach(i => (i.checked = i.value === value));
     handlers[`${name}:${value}:click`]();
   };
   // types into the aliases box, then leaves it (the change event flushes the debounced save)
@@ -104,7 +105,7 @@ const fakeOptionsPage = () => {
   return { inputs, ids, click, typeAliases, restore: () => Promise.all(ready.map(fn => fn())) };
 };
 
-const SAVED = { bundleOne: true, emailAliases: 'me@work.com', emailBundling: 'disabled', reminderTreatment: 'none', showAvatar: 'disabled' };
+const SAVED = { archiveMarksRead: true, bundleOne: true, emailAliases: 'me@work.com', emailBundling: 'disabled', reminderTreatment: 'none', showAvatar: 'disabled' };
 const OLD_LOCAL = { bundleOne: false, emailAliases: 'old@home.com', emailBundling: 'enabled', reminderTreatment: 'all', showAvatar: 'enabled', emptyInboxImage: 'data:old' };
 
 await test('fresh profile reads the defaults', async () => {
@@ -252,6 +253,19 @@ await test('popup: a click saves only the setting it changed', async () => {
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ reminderTreatment: 'all' }]);
   assert.deepEqual(s.sync.data, { ...SAVED, reminderTreatment: 'all' });
+});
+
+await test('popup: archive-marks-read is on by default and a click saves only it', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['archive-marks-read'][0];
+  assert.equal(box.checked, true);
+  box.checked = false;
+  page.click('archive-marks-read', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ archiveMarksRead: false }]);
 });
 
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {

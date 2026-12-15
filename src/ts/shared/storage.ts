@@ -1,11 +1,12 @@
 // the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
 
-export const SETTING_KEYS = ['bundleOne', 'emailAliases', 'emailBundling', 'reminderTreatment', 'showAvatar'] as const;
+export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'reminderTreatment', 'showAvatar'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const IMAGE_KEY = 'emptyInboxImage';
 export const LEGACY_KEY = 'options';
 
 export const DEFAULT_OPTIONS: Required<InboxOptions> = {
+  archiveMarksRead: true,
   bundleOne: false,
   emailAliases: '',
   emailBundling: 'enabled',
