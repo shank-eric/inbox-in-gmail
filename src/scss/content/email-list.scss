@@ -67,7 +67,8 @@
         flex: 0 0 20px;
         width: 20px;
         height: 20px;
-        margin: 0 12px;
+        margin: 0 24px 0 12px;
+        position: relative; // gmail's toolbar ::before covers static children
         border-radius: 2px;
         color: rgb(0 0 0 / 70%);
         cursor: pointer;
