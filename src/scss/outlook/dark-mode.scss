@@ -53,4 +53,16 @@ html[dir='ltr'][data-darkreader-scheme='dark'] {
       }
     }
   }
+
+  [role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)):not(:has([role='main'], [role='listbox'])) {
+    background-color: #111;
+  }
+
+  #folderPaneDroppableContainer {
+    background-color: #111;
+
+    [role='tree'] > div:has(#favoritesRoot) {
+      border-bottom-color: rgba(255, 255, 255, 0.3);
+    }
+  }
 }
