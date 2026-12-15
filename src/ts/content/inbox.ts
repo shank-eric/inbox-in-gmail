@@ -3,7 +3,7 @@ import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
-import { isSweepView } from './sweep.js';
+import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, SWEEP_ATTRIBUTE, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
@@ -239,6 +239,7 @@ export default {
         }
         // guarded writes: the kept observer watches bundlePane's attributes (setPaneAttribute/setPaneStyle skip an unchanged value)
         setPaneAttribute(bundlePane, 'data-pane', 'bundle');
+        syncBundleSweepButton(bundlePane);
         const bundleId = getCurrentBundle();
         setPaneStyle(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(bundleId ?? '')}"]`);
@@ -283,6 +284,7 @@ export default {
         }
       }
     } else {
+      syncBundleSweepButton(null);
       this.disconnectBundleObserver();
       const bundlePlaceholder = document.querySelector('.bundle-placeholder');
       if (bundlePlaceholder) {
@@ -305,6 +307,7 @@ export default {
     const inboxPane = document.querySelector<HTMLElement>(INBOX_PANE);
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
+      syncBundleSweepButton(null);
       inboxPane.parentNode!.appendChild(bundlePane);
       setPaneStyle(inboxPane, 'display', 'none');
       setPaneAttribute(bundlePane, 'data-pane', null);

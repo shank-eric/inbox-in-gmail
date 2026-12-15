@@ -1,10 +1,10 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
 import { isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { createSweepButton, waitFor } from '../shared/icons.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
-const { ARCHIVE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON } = GMAIL_SELECTORS;
+const { ARCHIVE_BUTTON, BUNDLE_PANE_MORE_BUTTON, BUNDLE_PANE_ROWS, EMAIL_ROW, MARK_READ_BUTTON } = GMAIL_SELECTORS;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 
 const CHECKBOX = '[role=checkbox]';
@@ -88,3 +88,18 @@ export const sweep = async (candidates: HTMLElement[]) => {
 };
 
 export const createDateSweepButton = (timeRow: Element) => createSweepButton('div', 'sweep-button', () => sweep(getDateGroupEmails(timeRow)));
+
+const createBundleSweepButton = () =>
+  createSweepButton('div', BUNDLE_SWEEP_CLASS, () => sweep(Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS))));
+
+export const syncBundleSweepButton = (bundlePane: Element | null) => {
+  const anchor = bundlePane?.querySelector(BUNDLE_PANE_MORE_BUTTON)?.parentElement ?? null;
+  document.querySelectorAll(`.${BUNDLE_SWEEP_CLASS}`).forEach(button => {
+    if (!anchor || button.previousElementSibling !== anchor) {
+      button.remove();
+    }
+  });
+  if (anchor && !anchor.nextElementSibling?.classList.contains(BUNDLE_SWEEP_CLASS)) {
+    anchor.after(createBundleSweepButton());
+  }
+};
