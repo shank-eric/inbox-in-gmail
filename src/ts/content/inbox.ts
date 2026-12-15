@@ -11,6 +11,7 @@ import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
+import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -102,6 +103,7 @@ export default {
     const shownRows = emailElements.filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     const isInMoveToInboxViewFlag = isInMoveToInboxView();
     removeStaleMoveToInboxButtons();
+    removeStaleApplyLabelButtons();
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(`[role="main"] ${SELECTED_EMAIL}`);
@@ -135,6 +137,7 @@ export default {
       if (isInMoveToInboxViewFlag) {
         addMoveToInboxButton(emailElement);
       }
+      addApplyLabelButton(emailElement);
 
       const emailLabels = email.getLabels().map(label => label.title);
 

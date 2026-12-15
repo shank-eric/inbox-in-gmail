@@ -51,6 +51,7 @@ export const CLASSES = {
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
   MOVE_TO_INBOX_CLASS: 'move-to-inbox',
+  APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
 };
 
@@ -130,12 +131,19 @@ export const GMAIL_SELECTORS = {
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   BUNDLE_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] ${CLASS_SELECTORS.EMAIL_ROW}`,
+  TOOLBAR_LABELS: '[gh="mtb"] .mw[aria-haspopup]',
+  TOOLBAR_MORE: '[gh="mtb"] .nf[aria-haspopup]',
+  MENU_SUBMENU_ITEM: '[role="menu"] [role="menuitem"][aria-haspopup="true"]',
+  MENU_LABEL_ITEM: '.J-M [role="menuitemcheckbox"]',
+  LABEL_MENU: '.J-M',
+  LABEL_DIALOG: '[role="alertdialog"]',
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
+export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 export const BUNDLE_SWEEP_HEADER_CLASS = 'bundle-sweep-header';
@@ -156,9 +164,21 @@ export const GMAIL_CLEANUP = {
   // gmail's own RSVP action, which our calendar node holds
   CALENDAR_RSVP_ACTION: '.aKS',
   // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
-  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .${BUNDLE_SWEEP_HEADER_CLASS}, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, .${CLASSES.MOVE_TO_INBOX_CLASS}, #${SWEEP_NOTICE_ID}`,
+  OWN_NODES: [
+    `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
+    `.${CLASSES.TIME_ROW}`,
+    `.${CLASSES.AVATAR_CLASS}`,
+    '.bundle-placeholder',
+    `.${BUNDLE_SWEEP_HEADER_CLASS}`,
+    '.preview-placeholder',
+    '.add-reminder',
+    `.${CLASSES.ARCHIVE_ITEM_CLASS}`,
+    `.${CLASSES.MOVE_TO_INBOX_CLASS}`,
+    `.${CLASSES.APPLY_LABEL_CLASS}`,
+    `#${SWEEP_NOTICE_ID}`,
+  ].join(', '),
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
-  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, DARK_MODE_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, DARK_MODE_ATTRIBUTE, LABEL_PICK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
 };

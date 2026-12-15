@@ -116,3 +116,18 @@ div[aria-label='Inbox tip'] {
   border-radius: 0 !important;
   box-shadow: 0 -1px 0 #e0e0e0, 0 0 2px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.24) !important;
 }
+
+body[data-inbox-label-pick] {
+  .J-M:not(:has([role='menuitemcheckbox'])) {
+    visibility: hidden;
+  }
+
+  .J-M:has([role='menuitemcheckbox']) {
+    position-anchor: --ig-label-pick;
+    position-visibility: always; // the button's row loses its hover while the menu is open
+    top: anchor(bottom) !important;
+    left: auto !important;
+    right: anchor(right) !important;
+    position-try-fallbacks: flip-block;
+  }
+}
