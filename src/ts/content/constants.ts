@@ -128,12 +128,15 @@ export const GMAIL_SELECTORS = {
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
   MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  BUNDLE_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] ${CLASS_SELECTORS.EMAIL_ROW}`,
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
+export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
+export const BUNDLE_SWEEP_HEADER_CLASS = 'bundle-sweep-header';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
@@ -151,7 +154,7 @@ export const GMAIL_CLEANUP = {
   // gmail's own RSVP action, which our calendar node holds
   CALENDAR_RSVP_ACTION: '.aKS',
   // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
-  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}`,
+  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .${BUNDLE_SWEEP_HEADER_CLASS}, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,

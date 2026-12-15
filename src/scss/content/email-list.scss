@@ -60,6 +60,27 @@
       margin-left: 1px;
       z-index: 1;
 
+      .bundle-sweep-header {
+        display: flex;
+        justify-content: flex-end;
+        padding: 4px 0;
+      }
+
+      .bundle-sweep {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 32px;
+        height: 32px;
+        border-radius: 50%;
+        color: rgb(0 0 0 / 70%);
+        cursor: pointer;
+
+        &:hover {
+          background-color: rgb(32 33 36 / 6%);
+        }
+      }
+
       .bf5 {
         height: auto;
         .bv9.bCj {
