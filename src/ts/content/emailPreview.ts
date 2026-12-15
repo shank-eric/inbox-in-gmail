@@ -1,5 +1,5 @@
-import { addClass, addPixels, observeForElement, removeClass, runObserver } from '../shared/utils.js';
-import { buildAvatar, getThreadId, isInBundle } from './emailUtils.js';
+import { addClass, addPixels, htmlToElements, observeForElement, removeClass, runObserver } from '../shared/utils.js';
+import { buildAvatar, getLegacyThreadId, isInBundle } from './emailUtils.js';
 import { CLASSES, DEFAULT_PROFILE_URL, GMAIL_SELECTORS } from './constants.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneStyle } from '../shared/panes.js';
@@ -51,8 +51,7 @@ export default {
     // this creates a space for the preview and uses absolute positioning to make it look like it's under the current email
     let previewPlaceholder = document.querySelector('.preview-placeholder');
     if (!previewPlaceholder) {
-      previewPlaceholder = document.createElement('div');
-      addClass(previewPlaceholder, 'preview-placeholder');
+      previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
     }
     const currentEmail = this.currentEmail!;
     currentEmail.style.position = 'relative';
@@ -150,8 +149,8 @@ export default {
     }
   },
   previewMatchesSelected(previewPane: HTMLElement | null, selectedEmail: Element) {
-    const previewThreadId = getThreadId(previewPane!, 'data-legacy-thread-id');
-    const selectedThreadId = getThreadId(selectedEmail, 'data-legacy-thread-id');
+    const previewThreadId = getLegacyThreadId(previewPane!);
+    const selectedThreadId = getLegacyThreadId(selectedEmail);
     return previewThreadId === selectedThreadId;
   },
   checkPreview() {

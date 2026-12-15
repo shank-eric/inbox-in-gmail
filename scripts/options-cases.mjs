@@ -675,7 +675,7 @@ await test('review 3 finding 1: loadOptions on a dead context writes no body att
     addEventListener() {},
     querySelectorAll: () => [],
     getElementById: () => null,
-    createElement: el,
+    createElement: tag => (tag === 'template' ? { set innerHTML(_html) { this.content = { firstElementChild: el() }; } } : el()),
   };
   // options.js imports lifecycle.js without the cache-busting query, so import it the same way to see its state
   const life = await import(pathToFileURL(`${root}/src/js/shared/lifecycle.js`).href);

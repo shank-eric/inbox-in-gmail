@@ -54,6 +54,7 @@ export const CLASSES = {
   MOVE_TO_INBOX_CLASS: 'move-to-inbox',
   APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
+  BUNDLE_MISSING_CLASS: 'bundle-missing',
 };
 
 export const GMAIL_CLASSES = {
@@ -136,6 +137,8 @@ export const GMAIL_SELECTORS = {
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,
+  BUNDLE_PANE_PAGING: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .amD:not([aria-disabled="true"])`,
+  LOADING_INDICATOR: '.sq.bjE.bFQ:not(.bFR)',
   BUNDLE_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] ${CLASS_SELECTORS.EMAIL_ROW}`,
   TOOLBAR_LABELS: '[gh="mtb"] .mw[aria-haspopup]',
   TOOLBAR_MORE: '[gh="mtb"] .nf[aria-haspopup]',
@@ -202,6 +205,7 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.APPLY_LABEL_CLASS}`,
     `#${SWEEP_NOTICE_ID}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
+    `.${CLASSES.BUNDLE_MISSING_CLASS}`,
     `#${QUICK_ACTION_STYLE_ID}`,
   ].join(', '),
   PREVIEW_PANE_CLASSES: ['show-preview'],

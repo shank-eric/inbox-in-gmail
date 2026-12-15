@@ -1,13 +1,15 @@
 // Every inline style or attribute we write on a Gmail or Outlook pane goes through here. Each write keeps the value
 // that was there before, so the stale-tab cleanup (lifecycle.ts) can put back exactly that, and only where we wrote.
 
+import { htmlToElements } from './utils.js';
+
 type Write = { original: string | null; written: string | null; read: () => string | null; put: (value: string | null) => void };
 
 const writes = new Map<Element, Map<string, Write>>();
 
 // a style value as it was in an old style attribute (a mutation's oldValue)
 const oldStyle = (oldValue: string | null, prop: string) => {
-  const probe = document.createElement('div');
+  const probe = htmlToElements('<div></div>');
   probe.setAttribute('style', oldValue ?? '');
   return readStyle(probe, prop);
 };

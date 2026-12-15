@@ -1,4 +1,4 @@
-import { addClass, hasClass, labelSearchSlug, observeForCondition, observeForElement } from '../shared/utils.js';
+import { addClass, hasClass, htmlToElements, labelSearchSlug, observeForCondition, observeForElement } from '../shared/utils.js';
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
@@ -126,8 +126,7 @@ export default {
     const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
     const mainContainer = document.querySelector(MAIN_CONTAINER)!;
     moveCompose(composeContainer, mainContainer);
-    const addReminder = document.createElement('div');
-    addReminder.className = 'add-reminder';
+    const addReminder = htmlToElements('<div class="add-reminder"></div>');
     addReminder.addEventListener('click', openReminder);
     composeContainer.querySelector('.z0')!.appendChild(addReminder);
     if (navExpanded && menuButton) {

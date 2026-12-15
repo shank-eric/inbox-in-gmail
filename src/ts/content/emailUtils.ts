@@ -1,7 +1,7 @@
 import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
-import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { isStopped } from '../shared/lifecycle.js';
 
 const { CURSOR_EMAIL_ROW } = GMAIL_SELECTORS;
@@ -16,8 +16,7 @@ export interface Participant {
 export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
   let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
-    avatarElement = document.createElement('div');
-    avatarElement.className = CLASSES.AVATAR_CLASS;
+    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}"></div>`);
     avatarWrapperEl.appendChild(avatarElement);
   }
 
@@ -156,6 +155,14 @@ export const openReminder = async () => {
 export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => {
   const selectedThread = emailEl.querySelector(`[${threadAttr}]`);
   return selectedThread && selectedThread.getAttribute(threadAttr);
+};
+
+export const getLegacyThreadId = (emailEl: Element) => getThreadId(emailEl, 'data-legacy-thread-id');
+
+export const describeRow = (row: Element) => {
+  const sender = row.querySelector(GMAIL_SELECTORS.EMAIL_PARTICIPANTS);
+  const parts = [sender?.getAttribute('name') || sender?.textContent, row.querySelector(GMAIL_SELECTORS.EMAIL_SUBJECT)?.textContent];
+  return parts.map(part => part?.trim()).filter(Boolean).join(', ') || '(no sender or subject)';
 };
 
 // aXw marks the unstarred star; older markup marked the starred one (T-KT-Jp, N6cuDc)
