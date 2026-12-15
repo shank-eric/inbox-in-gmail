@@ -43,14 +43,3 @@ export const createSweepButton = (tag: string, className: string, onSweep: () =>
   });
   return button;
 };
-
-export const waitFor = async <T>(fn: () => T | null | undefined, tries = 20): Promise<T | null> => {
-  for (let i = 0; i < tries; i++) {
-    const result = fn();
-    if (result) {
-      return result;
-    }
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
-  return null;
-};

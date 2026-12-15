@@ -1,6 +1,7 @@
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
 import { isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
-import { createSweepButton, waitFor } from '../shared/icons.js';
+import { waitFor } from '../shared/domHelpers.js';
+import { createSweepButton } from '../shared/icons.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
@@ -74,7 +75,7 @@ export const sweep = async (candidates: HTMLElement[]) => {
   // archive acts on the pane's whole selection, so press it only once exactly our rows are ticked
   const isExactSelection = () => rows.every(row => row.matches(SELECTED_ROW)) && !othersTicked();
   // gmail draws the selection toolbar a beat after the ticks
-  const archiveButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], ARCHIVE_BUTTON) : null));
+  const archiveButton = await waitFor(() => (isExactSelection() ? findToolbarButton(rows[0], ARCHIVE_BUTTON) : null), 1000);
   if (archiveButton) {
     // mark read first; gmail shows that button only while the selection has unread mail
     const markReadButton = rows.some(row => row.classList.contains(UNREAD_EMAIL_ROW)) ? findToolbarButton(rows[0], MARK_READ_BUTTON) : null;

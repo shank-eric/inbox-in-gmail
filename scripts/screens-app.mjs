@@ -3,6 +3,7 @@
 // applied, so a headless browser can screenshot the extension's UI without a login.
 //   node scripts/screens-app.mjs [--port 4931]
 //   /gmail/#inbox  /outlook/mail/   (?options=<json> presets the extension options)
+//   ?hover=<n> draws the n-th visible Gmail row as hovered (its hover actions show)
 //   ?dark=0 turns Gmail's dark look off (the capture's text is light, so the rows then read as blank: only for checking); Outlook is always the dark capture (its theme is baked into the saved page)
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -54,6 +55,8 @@ const kick = () => {
   setTimeout(kick, 100);
 };
 kick();
+const hover = Number(new URLSearchParams(${JSON.stringify(search)}).get('hover'));
+if (${JSON.stringify(kind)} === 'gmail' && hover) setInterval(() => [...document.querySelectorAll('tr.zA')].filter(r => r.getClientRects().length)[hover - 1]?.classList.add('aqw'), 100);
 </script>
 </body></html>`;
 }
