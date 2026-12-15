@@ -1,6 +1,8 @@
+import { QUICK_ACTION_NAMES } from './constants.js';
+
 // the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
 
-export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'reminderTreatment', 'rowChips', 'showAvatar'] as const;
+export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'quickActionOrder', 'reminderTreatment', 'rowChips', 'showAvatar'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const IMAGE_KEY = 'emptyInboxImage';
 export const LEGACY_KEY = 'options';
@@ -11,6 +13,7 @@ export const DEFAULT_OPTIONS: Required<InboxOptions> = {
   emailAliases: '',
   emailBundling: 'enabled',
   emptyInboxImage: '',
+  quickActionOrder: [],
   reminderTreatment: 'containing-word',
   rowChips: false,
   showAvatar: 'enabled',
@@ -24,13 +27,22 @@ export interface StoredOptions {
 
 export const COPIED_KEY = 'optionsCopiedToSync';
 
+export const normalizeQuickActionOrder = (value: unknown): string[] => {
+  const known = Array.isArray(value) ? [...new Set(value.filter((name): name is string => QUICK_ACTION_NAMES.includes(name)))] : [];
+  return known.length ? [...known, ...QUICK_ACTION_NAMES.filter(name => !known.includes(name))] : [];
+};
+
 export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required<InboxOptions> => {
   const { emptyInboxImage: legacyImage, ...legacySettings } = legacy ?? {};
-  return {
+  const merged = {
     ...DEFAULT_OPTIONS,
     ...legacySettings,
     ...(synced as InboxOptions),
+  };
+  return {
+    ...merged,
     emptyInboxImage: image ?? legacyImage ?? '',
+    quickActionOrder: normalizeQuickActionOrder(merged.quickActionOrder),
   };
 };
 

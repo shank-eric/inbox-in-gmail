@@ -2,7 +2,7 @@ import leftNav from './leftNav.js';
 import navigation from './navigation.js';
 import inbox from './inbox.js';
 import { observeForElement } from '../shared/utils.js';
-import { DARK_MODE_ATTRIBUTE } from './constants.js';
+import { DARK_MODE_ATTRIBUTE, GMAIL_QUICK_ACTIONS } from './constants.js';
 import keyboard from './keyboard.js';
 import markReadFirst from './markReadFirst.js';
 import { claimInstance } from './instance.js';
@@ -34,7 +34,7 @@ async function initInboxReborn() {
   }
   startContextWatch(cleanupGmail);
   checkForDarkMode();
-  await loadOptions();
+  await loadOptions(GMAIL_QUICK_ACTIONS);
   inbox.observeEmails();
   navigation.init();
   keyboard.init();
