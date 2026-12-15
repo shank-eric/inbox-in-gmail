@@ -21,12 +21,13 @@ export const createSweepIcon = () => {
 
 export const SWEEP_TITLE = 'Mark all as done (pinned stay)';
 
-export const createSweepButton = (tag: string, className: string, onSweep: () => void) => {
+export const createSweepButton = (tag: string, className: string, onSweep: () => void, getTitle: () => string = () => SWEEP_TITLE) => {
   const button = document.createElement(tag);
   button.className = className;
   button.setAttribute('role', 'button');
   button.setAttribute('tabindex', '0');
   button.title = SWEEP_TITLE;
+  ['mouseenter', 'focus'].forEach(type => button.addEventListener(type, () => (button.title = getTitle())));
   button.appendChild(createSweepIcon());
   ['mousedown', 'mouseup'].forEach(type => button.addEventListener(type, e => e.stopPropagation()));
   button.addEventListener('click', e => {
