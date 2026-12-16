@@ -9,7 +9,7 @@ import type Email from './email.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { ROW_CHECKBOX } = GMAIL_SELECTORS;
+const { EMAIL_DATE, ROW_CHECKBOX } = GMAIL_SELECTORS;
 
 export type BundleStats = LabelStats<Email>;
 
@@ -33,11 +33,25 @@ export default class Bundle {
       this.element = attrs.count ? this.buildBundleWrapper() : null;
     } else if (!this.element) {
       this.element = this.buildBundleWrapper();
+    } else if (this.element.getAttribute('data-show-emails') === 'true') {
+      const { emailEl } = attrs.latest;
+      if (emailEl.parentElement === this.element.parentElement && this.element.compareDocumentPosition(emailEl) & Node.DOCUMENT_POSITION_PRECEDING) {
+        emailEl.before(this.element);
+        this.showDate(this.element);
+      }
     }
   }
 
   hasRow() {
     return hasBundleRow(this.attrs.count, !!getOptions().bundleOne || isOpenBundle(this.attrs.slug));
+  }
+
+  showDate(row: HTMLElement) {
+    const { dateLabel, dateDisplay, rawDate } = this.attrs.latest.dateInfo;
+    row.setAttribute('data-date-label', String(dateLabel));
+    const dateEl = row.querySelector(EMAIL_DATE)!;
+    dateEl.setAttribute('title', String(rawDate));
+    dateEl.textContent = dateDisplay;
   }
 
   buildBundleWrapper() {
@@ -47,7 +61,6 @@ export default class Bundle {
     const labels = latest.getLabels();
     const label = labels.find(lab => lab.key === key)!;
     const { darkerBg, labelBGColor, rawBGColors, textColor } = label;
-    const { dateLabel, dateDisplay, rawDate } = latest.dateInfo;
     if (!this.hasRow()) {
       document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
@@ -75,7 +88,7 @@ export default class Bundle {
     const backgroundGradient = `background: linear-gradient(90deg, ${gradientColors.join(', ')});`;
 
     const bundleWrapper = htmlToElements(`
-        <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${key}" data-bundle-slug="${slug}" data-date-label="${dateLabel}" data-show-emails="false" style="">
+        <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${key}" data-bundle-slug="${slug}" data-show-emails="false" style="">
           <div class="PF xY"></div>
           <div class="apU xY"></div>
           <div class="WA xY ${importantMarkerClass}"></div>
@@ -93,7 +106,7 @@ export default class Bundle {
             </div>
           </div>
           <div class="xW xY">
-            <span title="${rawDate}">${dateDisplay}</span>
+            <span></span>
           </div>
           <div class="bq4 xY">
             <ul class="bqY" role="toolbar">
@@ -103,6 +116,7 @@ export default class Bundle {
         </div>
     `);
 
+    this.showDate(bundleWrapper);
     bundleWrapper.onclick = e => this.handleBundleClick(e);
 
     if (emailEl && emailEl.parentNode) {

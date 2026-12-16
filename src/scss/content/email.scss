@@ -1,3 +1,11 @@
+:root {
+  --inbox-reborn-preview-resize: 150ms;
+}
+
+.preview-placeholder {
+  transition: height var(--inbox-reborn-preview-resize) ease-out;
+}
+
 //preview-pane
 .Nu.S3.aZ6 {
   overflow: auto;
