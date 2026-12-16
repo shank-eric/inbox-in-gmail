@@ -32,6 +32,9 @@ const markKeyTargetsRead = (key: string) => {
     return;
   }
   const ticked = [...document.querySelectorAll(`[role=main] ${TICKED_EMAIL_ROW}`)];
+  if (!ticked.length && cursor.getAttribute('data-inbox') === 'bundled') {
+    return;
+  }
   const targets = ticked.length ? ticked : [cursor];
   if (!targets.some(row => row.matches(UNREAD_EMAIL_ROW))) {
     return;
