@@ -13,6 +13,7 @@ import { isStopped } from '../shared/lifecycle.js';
 import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
+import { processOpenReminders } from './calendarReminders.js';
 import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -86,6 +87,10 @@ export default {
     this.moveBundleElement();
     emailPreview.checkPreview();
     this.processEmails();
+    processOpenReminders(document.body);
+    if (emailPreview.previewShowing) {
+      processOpenReminders(emailPreview.getPreviewPane(), emailPreview.currentEmail);
+    }
     if (isInBundle()) {
       // processEmails may rebuild or re-bundle rows in the inbox pane (gmail re-rendered it, or new mail landed
       // above the open row), and that starts no new pass, so place the results pane under the row now

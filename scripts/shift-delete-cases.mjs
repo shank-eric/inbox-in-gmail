@@ -24,7 +24,7 @@ const SITES = {
     constants: 'content/constants.js',
     actions: 'GMAIL_QUICK_ACTIONS',
     row: (id, buttons, dim = []) =>
-      '<div class="zA zE" data-id="' + id + '"><div class="xY bq4"><ul class="bqY">' + buttons.map(name => '<li class="bqX ' + { archive: 'brq', delete: 'bru', markRead: 'brr', snooze: 'brv' }[name] + (dim.includes(name) ? ' pW' : '') + '" data-name="' + name + '"><span class="icon"></span></li>').join('') + '</ul></div></div>',
+      '<div class="zA zE" data-id="' + id + '"><div class="xY bq4"><ul class="bqY">' + buttons.map(name => '<li class="bqX ' + { archive: 'brq', delete: 'bru', markRead: 'brr', snooze: 'brv', edit: 'reminder-edit' }[name] + (dim.includes(name) ? ' pW' : '') + '" data-name="' + name + '"><span class="icon"></span></li>').join('') + '</ul></div></div>',
     rowSelector: '.zA',
     pressFn: 'button => button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))',
     tooltip: 'data-tooltip',
@@ -130,6 +130,8 @@ try {
   await sleep(20);
   out.plainClickDelete = [...log];
 
+  ${site === 'gmail' ? REMINDER_PROBE : ''}
+
   await setHidden(['markRead', 'flag']);
   key('keydown');
   out.userShowsDelete = row('A');
@@ -157,6 +159,25 @@ try {
 document.getElementById('out').textContent = JSON.stringify(out);
 </script></body>`;
 
+
+const REMINDER_PROBE = `
+  addRow('R', ['archive', 'delete', 'markRead', 'snooze', 'edit']);
+  root.querySelector('[data-id="R"]').setAttribute('data-reminder', 'calendar');
+  await sleep(20);
+  out.reminderPlain = row('R');
+  key('keydown');
+  out.reminderShift = row('R');
+  log.length = 0;
+  click('R', 'archive', true);
+  await sleep(20);
+  out.reminderShiftClickArchive = [...log];
+  key('keyup', { shiftKey: false });
+  await setHidden(['markRead', 'flag']);
+  out.reminderDeleteShown = row('R');
+  key('keydown');
+  out.reminderDeleteShownShift = row('R');
+  key('keyup', { shiftKey: false });
+  await setHidden(['delete', 'markRead', 'flag']);`;
 
 const SWEEP_PROBE = `
   {
@@ -516,6 +537,15 @@ for (const [site, out] of Object.entries(results)) {
     is('shiftClickArchive', ['delete:A']);
     is('plainClickDelete', ['delete:A']);
   });
+  if (site === 'gmail') {
+    test(`${site}: a calendar reminder row keeps Archive and no Delete, with or without Shift or the user showing Delete, and Shift-click presses Archive`, () => {
+      is('reminderPlain', 'archive -');
+      is('reminderShift', 'archive -');
+      is('reminderShiftClickArchive', ['archive:R:shift']);
+      is('reminderDeleteShown', 'archive -');
+      is('reminderDeleteShownShift', 'archive -');
+    });
+  }
   test(`${site}: Delete shown by the user, or Archive hidden by the user, changes nothing`, () => {
     is('userShowsDelete', 'archive delete');
     is('userHidesArchive', '- -');

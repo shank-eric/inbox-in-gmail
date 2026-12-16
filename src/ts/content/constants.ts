@@ -55,6 +55,11 @@ export const CLASSES = {
   APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
   BUNDLE_MISSING_CLASS: 'bundle-missing',
+  REMINDER_TITLE_CLASS: 'reminder-title',
+  REMINDER_EDIT_CLASS: 'reminder-edit',
+  REMINDER_DONE_CLASS: 'reminder-done',
+  REMINDER_DIALOG_CLASS: 'reminder-dialog-backdrop',
+  ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };
 
 export const GMAIL_CLASSES = {
@@ -157,11 +162,15 @@ export const GMAIL_SELECTORS = {
 };
 
 export const ARCHIVE_VIEW_ATTRIBUTE = 'data-inbox-archive-view';
+export const REMINDER_ATTRIBUTE = 'data-reminder';
+const CALENDAR_REMINDER_ROW = `${CLASS_SELECTORS.EMAIL_ROW}[${REMINDER_ATTRIBUTE}="calendar"]`;
 
 export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
   list: '.bqY',
   all: '.bqY .bqX',
   byName: {
+    reminderEdit: `.bqY .${CLASSES.REMINDER_EDIT_CLASS}`,
+    reminderDone: `.bqY .${CLASSES.REMINDER_DONE_CLASS}`,
     archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW)`,
     delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
     markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
@@ -170,9 +179,10 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
     label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
   },
   hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
-  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
+  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):not(${CALENDAR_REMINDER_ROW} *):has(~ .bru)`,
+  keep: CALENDAR_REMINDER_ROW,
   // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
-  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
+  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_DELETE_ACTION}, ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}:has(~ .bru.pW)`,
   count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },
 };
 
@@ -213,7 +223,13 @@ export const GMAIL_CLEANUP = {
     `#${SWEEP_NOTICE_ID}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
     `.${CLASSES.BUNDLE_MISSING_CLASS}`,
+    `.${CLASSES.REMINDER_TITLE_CLASS}`,
+    `.${CLASSES.REMINDER_EDIT_CLASS}`,
+    `.${CLASSES.REMINDER_DONE_CLASS}`,
+    `.${CLASSES.REMINDER_DIALOG_CLASS}`,
+    `.${CLASSES.ADD_CALENDAR_REMINDER_CLASS}`,
   ].join(', '),
+  ROW_ATTRIBUTES: [REMINDER_ATTRIBUTE],
   TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

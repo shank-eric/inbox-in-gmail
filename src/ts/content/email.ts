@@ -7,6 +7,7 @@ import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText } from '../shared/rowChips.js';
+import { addReminderActions, applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
 
 import {
   addClass,
@@ -114,8 +115,7 @@ export default class Email {
   }
 
   isCalendarReminder() {
-    const subjectText = querySelectorText(EMAIL_SUBJECT, this.emailEl).toLowerCase();
-    return subjectText.includes('notification') && subjectText.includes('(reminders)');
+    return isCalendarReminderRow(this.emailEl);
   }
 
   isUnread() {
@@ -127,6 +127,7 @@ export default class Email {
       this.processReminder();
       this.emailEl.setAttribute('data-icon', 'reminder');
     } else {
+      clearCalendarReminder(this.emailEl);
       this.processAvatar();
       this.emailEl.setAttribute('data-icon', 'avatar');
     }
@@ -243,21 +244,15 @@ export default class Email {
   }
 
   processReminder() {
-    const { element: subjectEl, text: subject } = querySelectorWithText('.bog span', this.emailEl);
-
-    // if subject is reminder, hide subject in the row and show the body instead
-    if (subject) {
+    if (applyCalendarTitle(this.emailEl)) {
+      addReminderActions(this.emailEl);
+    } else {
+      const { element: subjectEl, text: subject } = querySelectorWithText('.bog span', this.emailEl);
+      // if subject is reminder, hide subject in the row and show the body instead
       if (subject.toLowerCase() === 'reminder') {
         subjectEl!.outerHTML = '';
         this.emailEl.querySelectorAll('.Zt').forEach(node => (node.outerHTML = ''));
         this.emailEl.querySelectorAll<HTMLElement>('.y2').forEach(node => (node.style.color = '#202124'));
-      } else if (this.isCalendarReminder()) {
-        if (subject.indexOf('Notification: ') >= 0) {
-          let newSubject = subject.replace('Notification: ', '');
-          newSubject = newSubject.substring(0, newSubject.indexOf('@') - 1);
-          subjectEl!.innerText = newSubject;
-          this.emailEl.querySelector<HTMLElement>('.y2')!.style.display = 'none';
-        }
       }
     }
     // replace email with Reminder

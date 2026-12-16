@@ -209,7 +209,47 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
             background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
           }
         }
+
+        &.reminder-edit,
+        &.reminder-done {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #5f6368;
+          cursor: pointer;
+
+          &:hover {
+            color: #202124;
+          }
+
+          .reminder-icon {
+            flex: none;
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
+          }
+
+          body[data-inbox-dark-mode] &,
+          html[data-darkreader-scheme='dark'] & {
+            color: rgb(255 255 255 / 70%);
+
+            &:hover {
+              color: #fff;
+            }
+          }
+        }
       }
+    }
+  }
+
+  &[data-reminder='calendar'] {
+    .bog span:not(.reminder-title),
+    .y2 {
+      display: none;
+    }
+
+    &.zE .reminder-title {
+      font-weight: 700;
     }
   }
 

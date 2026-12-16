@@ -18,11 +18,14 @@ export const clearShiftHints = () => {
   document.querySelectorAll(`[${hintAttribute}$="${HINT}"]`).forEach(node => node.setAttribute(hintAttribute, (node.getAttribute(hintAttribute) ?? '').slice(0, -HINT.length).replace(/\. $/, '')));
 };
 
-export const initShiftArchive = ({ list, byName }: QuickActionSelectors, { isLive, press, tooltipAttribute }: ShiftArchiveOptions) => {
+export const initShiftArchive = ({ list, byName, keep }: QuickActionSelectors, { isLive, press, tooltipAttribute }: ShiftArchiveOptions) => {
   hintAttribute = tooltipAttribute;
   const rowButtons = (event: Event) => {
     const target = event.target instanceof Element && isLive() ? event.target : null;
     const buttons = target?.closest(`${byName.archive}, ${byName.delete}`)?.closest(list);
+    if (keep && buttons?.closest(keep)) {
+      return null;
+    }
     const archive = buttons?.querySelector(byName.archive);
     const remove = buttons?.querySelector<HTMLElement>(byName.delete);
     return archive && remove ? { archive, remove } : null;

@@ -63,7 +63,7 @@ const findEmailInElements = (elements: NodeListOf<ChildNode>): string | undefine
 const findEmailInTitle = () => {
   const title = document.querySelector('title');
   if (title) {
-    const titleArray = title.innerText.split('-').map(item => item.trim());
+    const titleArray = title.innerText.split(' - ').map(item => item.trim());
     return findEmailInArray(titleArray);
   }
 };
@@ -161,7 +161,8 @@ export const getLegacyThreadId = (emailEl: Element) => getThreadId(emailEl, 'dat
 
 export const describeRow = (row: Element) => {
   const sender = row.querySelector(GMAIL_SELECTORS.EMAIL_PARTICIPANTS);
-  const parts = [sender?.getAttribute('name') || sender?.textContent, row.querySelector(GMAIL_SELECTORS.EMAIL_SUBJECT)?.textContent];
+  const subject = row.querySelector(`.${CLASSES.REMINDER_TITLE_CLASS}`) ?? row.querySelector(GMAIL_SELECTORS.EMAIL_SUBJECT);
+  const parts = [sender?.getAttribute('name') || sender?.textContent, subject?.textContent];
   return parts.map(part => part?.trim()).filter(Boolean).join(', ') || '(no sender or subject)';
 };
 
