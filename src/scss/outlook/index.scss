@@ -36,6 +36,7 @@
       pointer-events: all;
       top: -5px;
       left: 20px;
+      height: 46px;
 
       // copilot "Your morning briefing" card
       .DBn2N {
@@ -45,6 +46,7 @@
       // inner container in Inbox bar
       .rEzfP {
         padding: 0;
+        height: 46px;
 
         // another container in Inbox bar
         .brFj8 {
@@ -93,6 +95,39 @@
         .p4pwT {
           display: none;
         }
+      }
+    }
+
+    .bkYAr:is(:has([role='tablist']), :has([role='heading']:not(.IG8s8))) {
+      width: max-content;
+      overflow: visible;
+
+      :is(.rEzfP, ._EhYJ, :has([role='tablist'])) {
+        width: max-content;
+        min-width: max-content;
+        flex: none;
+      }
+
+      [role='tab'] {
+        flex: none;
+        white-space: nowrap;
+      }
+
+      ~ .F24Ks > :first-child,
+      ~ .F24Ks > :first-child * {
+        color: transparent;
+      }
+    }
+
+    // the count can read "Everything in Archive is selected", wide enough to cover Subject too
+    .bkYAr:has([role='heading']:not(.IG8s8)) ~ .F24Ks {
+      > :nth-child(-n + 3),
+      > :nth-child(-n + 3) * {
+        color: transparent;
+      }
+
+      > .zzOrI:nth-child(2) {
+        visibility: hidden;
       }
     }
 
