@@ -43,6 +43,7 @@ export const QUICK_ACTIONS = [
 ];
 export const QUICK_ACTION_NAMES = QUICK_ACTIONS.map(action => action.name);
 export const SHIFT_ATTRIBUTE = 'data-inbox-shift';
+export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const QUICK_ACTION_STYLE_ID = 'inbox-quick-action-order';
 export const DEFAULT_QUICK_ACTION_HIDDEN = ['delete', 'markRead', 'flag'];
 export type QuickActionSelectors = {

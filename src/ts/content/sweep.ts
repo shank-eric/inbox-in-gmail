@@ -1,11 +1,12 @@
-import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
 import { getOptions } from '../shared/options.js';
 import { shiftDeletes } from '../shared/shiftArchive.js';
+import { showSweepNotice } from '../shared/sweepNotice.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
-import { el, hasClass } from '../shared/utils.js';
+import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
 const { ARCHIVE_BUTTON, BUNDLE_PANE_MORE_BUTTON, BUNDLE_PANE_ROWS, DELETE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
@@ -41,20 +42,6 @@ export const getDateGroupEmails = (timeRow: Element) => {
   return [...emails];
 };
 
-const NOTICE_MS = 4000;
-let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-
-const showNotice = (message: string) => {
-  document.getElementById(SWEEP_NOTICE_ID)?.remove();
-  clearTimeout(noticeTimer);
-  const notice = el('div', { id: SWEEP_NOTICE_ID, role: 'status', textContent: message });
-  notice.style.cssText =
-    'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:10px 16px;' +
-    'background:#323232;color:#fff;font:14px/20px Roboto,system-ui,sans-serif;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.3);';
-  document.body.appendChild(notice);
-  noticeTimer = setTimeout(() => notice.remove(), NOTICE_MS);
-};
-
 const sweepRows = (candidates: HTMLElement[]) => candidates.filter(row => row.querySelector(CHECKBOX) && !isStarredRow(row));
 
 const sweepWords = (candidates: HTMLElement[], rows: HTMLElement[]) => ({
@@ -72,12 +59,12 @@ export const sweep = async (candidates: HTMLElement[], deleteInstead = false) =>
   const words = sweepWords(candidates, rows);
   if (!rows.length) {
     if (words.stays) {
-      showNotice(sweepResult(words, deleteInstead));
+      showSweepNotice(sweepResult(words, deleteInstead));
     }
     return;
   }
   if (othersTicked(rows)) {
-    showNotice('Untick your selected mail to sweep this group');
+    showSweepNotice('Untick your selected mail to sweep this group');
     return;
   }
   const ticked = rows.filter(row => !row.matches(SELECTED_ROW));
@@ -94,7 +81,7 @@ export const sweep = async (candidates: HTMLElement[], deleteInstead = false) =>
       simulateClick(markReadButton);
     }
     simulateClick(actionButton);
-    showNotice(sweepResult({ ...words, marksRead: !!markReadButton }, deleteInstead));
+    showSweepNotice(sweepResult({ ...words, marksRead: !!markReadButton }, deleteInstead));
   } else {
     ticked.filter(row => row.matches(SELECTED_ROW)).forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
   }

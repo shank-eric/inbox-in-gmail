@@ -120,8 +120,9 @@ export default {
   },
   handlers: {
     // opens the email; on a bundle row (or an email hidden behind one) expands or collapses the bundle
-    Enter: ({ currentRow }) => {
-      if (!currentRow) {
+    Enter: ({ currentRow, target }) => {
+      const onList = target === document.body || (target instanceof Element && !!target.closest(EMAIL_ROW));
+      if (!onList || !currentRow) {
         return;
       }
       const row = currentRow.getAttribute('data-inbox') === 'bundled' ? bundleWrapperFor(currentRow) : currentRow;
