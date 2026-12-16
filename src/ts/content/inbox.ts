@@ -245,7 +245,7 @@ export default {
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {
-            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder"></div>');
+            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder" aria-hidden="true"></div>');
           }
           setPaneStyle(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it

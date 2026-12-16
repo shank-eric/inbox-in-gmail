@@ -57,7 +57,7 @@ const addOpenButton = (row: HTMLElement) => {
   if (!actions || actions.querySelector(`.${OPEN}`)) {
     return;
   }
-  const button = htmlToElements(`<li class="bqX ${OPEN}" data-tooltip="Open in Voice" role="button"></li>`);
+  const button = htmlToElements(`<li class="bqX ${OPEN}" data-tooltip="Open in Voice" aria-label="Open in Voice" role="button"></li>`);
   button.append(createVoiceOpenIcon());
   button.addEventListener('mousedown', stopEvent);
   button.addEventListener('mouseup', stopEvent);

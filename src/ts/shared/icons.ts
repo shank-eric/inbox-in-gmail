@@ -73,7 +73,13 @@ export const createSweepButton = (tag: string, className: string, onSweep: (even
   button.setAttribute('role', 'button');
   button.setAttribute('tabindex', '0');
   button.title = SWEEP_TITLE;
-  ['mouseenter', 'focus'].forEach(type => button.addEventListener(type, () => (button.title = getTitle())));
+  button.setAttribute('aria-label', SWEEP_TITLE);
+  ['mouseenter', 'focus'].forEach(type =>
+    button.addEventListener(type, () => {
+      button.title = getTitle();
+      button.setAttribute('aria-label', button.title);
+    }),
+  );
   button.append(createSweepIcon(), createTrashIcon());
   ['mousedown', 'mouseup'].forEach(type => button.addEventListener(type, e => e.stopPropagation()));
   button.addEventListener('mousedown', e => e.shiftKey && e.preventDefault());

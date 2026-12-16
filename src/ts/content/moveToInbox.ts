@@ -76,7 +76,7 @@ export const addMoveToInboxButton = (row: HTMLElement) => {
   if (!actions || actions.querySelector(`.${MOVE_TO_INBOX_CLASS}`)) {
     return;
   }
-  const button = htmlToElements(`<li class="bqX ${MOVE_TO_INBOX_CLASS}" data-tooltip="Move to Inbox" role="button"></li>`);
+  const button = htmlToElements(`<li class="bqX ${MOVE_TO_INBOX_CLASS}" data-tooltip="Move to Inbox" aria-label="Move to Inbox" role="button"></li>`);
   button.addEventListener('mousedown', stopEvent);
   button.addEventListener('mouseup', stopEvent);
   button.addEventListener('click', event => {

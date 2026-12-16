@@ -71,11 +71,22 @@ export const getOutlookSelectedRow = () =>
 export const setSelectedRow = (row: Element) => {
   document.querySelectorAll('[data-selected]').forEach(selectedEl => {
     selectedEl.setAttribute('data-selected', 'false');
+    if (isBundleWrapper(selectedEl)) {
+      selectedEl.setAttribute('aria-selected', 'false');
+    }
     removeClass(selectedEl.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
   });
   row.setAttribute('data-selected', 'true');
+  if (isBundleWrapper(row)) {
+    row.setAttribute('aria-selected', 'true');
+  }
   const outerContainer = row.querySelector<HTMLElement>(EMAIL_ROW_OUTER_CONTAINER)!;
-  outerContainer.focus();
+  if (isBundleWrapper(row)) {
+    // focusing a bundle row must not scroll: it never took focus before
+    (row as HTMLElement).focus({ preventScroll: true });
+  } else {
+    outerContainer.focus();
+  }
   addClass(outerContainer, SELECTED_ROW);
 };
 

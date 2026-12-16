@@ -130,12 +130,30 @@ export default {
     const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
     const mainContainer = document.querySelector(MAIN_CONTAINER)!;
     moveCompose(composeContainer, mainContainer);
-    const addReminder = htmlToElements('<div class="add-reminder"></div>');
+    const addReminder = htmlToElements('<div class="add-reminder" role="button" tabindex="0" aria-label="New reminder"></div>');
     addReminder.addEventListener('click', openReminder);
+    addReminder.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      openReminder();
+    });
     composeContainer.querySelector('.z0')!.appendChild(addReminder);
-    const addCalendarReminder = htmlToElements(`<div class="${ADD_CALENDAR_REMINDER_CLASS}" title="New calendar reminder"></div>`);
+    const addCalendarReminder = htmlToElements(`<div class="${ADD_CALENDAR_REMINDER_CLASS}" title="New calendar reminder" role="button" tabindex="0" aria-label="New calendar reminder"></div>`);
     addCalendarReminder.append(createCalendarReminderIcon());
     addCalendarReminder.addEventListener('click', () => !isStopped() && openReminderDialog());
+    addCalendarReminder.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (!isStopped()) {
+        openReminderDialog();
+      }
+    });
     composeContainer.querySelector('.z0')!.appendChild(addCalendarReminder);
     if (navExpanded && menuButton) {
       // nav was originally expanded, re-open it

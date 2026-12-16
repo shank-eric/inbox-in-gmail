@@ -9,17 +9,20 @@ export interface Shortcut {
 }
 
 const OVERLAY_CLASS = 'ifg-shortcut-overlay';
+const TITLE_ID = `${OVERLAY_CLASS}-title`;
 const CLOSE_KEYS = ['Escape', OVERLAY_KEY, '?'];
 
 let backdrop: HTMLElement | null = null;
+let returnFocus: HTMLElement | null = null;
 
 const build = (title: string, shortcuts: Shortcut[]) => {
   const root = el('div', { className: OVERLAY_CLASS });
   const panel = el('div', { className: `${OVERLAY_CLASS}__panel` });
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-labelledby', TITLE_ID);
   panel.tabIndex = -1;
-  panel.append(el('h2', { className: `${OVERLAY_CLASS}__title`, textContent: title }));
+  panel.append(el('h2', { id: TITLE_ID, className: `${OVERLAY_CLASS}__title`, textContent: title }));
   const list = el('dl', { className: `${OVERLAY_CLASS}__list` });
   shortcuts.forEach(({ keys, action }) => {
     const term = el('dt', { className: `${OVERLAY_CLASS}__keys` });
@@ -58,10 +61,15 @@ export const close = () => {
   window.removeEventListener('keydown', onKeydown, true);
   backdrop?.remove();
   backdrop = null;
+  if (returnFocus?.isConnected) {
+    returnFocus.focus({ preventScroll: true });
+  }
+  returnFocus = null;
 };
 
 export const open = (title: string, shortcuts: Shortcut[]) => {
   close();
+  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   backdrop = build(title, shortcuts);
   backdrop.addEventListener('click', onClick);
   window.addEventListener('keydown', onKeydown, true);

@@ -149,7 +149,7 @@ export default {
     // this creates a space for the preview and uses absolute positioning to make it look like it's under the current email
     let previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder');
     if (!previewPlaceholder) {
-      previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
+      previewPlaceholder = htmlToElements('<div class="preview-placeholder" aria-hidden="true"></div>');
     }
     const parentContainer = rowWrapper(this.currentEmail!)!;
     // already under the row: moving it again costs a layout read and re-renders the list (showPreviewPane positions the pane)
@@ -322,7 +322,9 @@ export default {
       });
       header.appendChild(button);
     }
-    const label = hasClass(previewPane, 'thread-expanded') ? 'Collapse all' : 'Expand all';
+    const expanded = hasClass(previewPane, 'thread-expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    const label = expanded ? 'Collapse all' : 'Expand all';
     if (button.textContent !== label) {
       button.textContent = label;
     }

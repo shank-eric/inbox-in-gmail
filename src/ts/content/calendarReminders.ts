@@ -164,7 +164,7 @@ export const addReminderActions = (row: HTMLElement) => {
   }
   const actions = row.querySelector('.bq4 .bqY');
   if (actions && !actions.querySelector(`.${DONE_CLASS}`)) {
-    const done = stopRowOpen(htmlToElements(`<li class="bqX ${DONE_CLASS}" data-tooltip="Done" role="button"></li>`), () => {
+    const done = stopRowOpen(htmlToElements(`<li class="bqX ${DONE_CLASS}" data-tooltip="Done" aria-label="Done" role="button"></li>`), () => {
       const remove = row.querySelector('.bq4 .bqY li.bqX.bru:not(.pW)');
       if (remove) {
         simulateClick(remove);
@@ -183,7 +183,7 @@ export const addReminderActions = (row: HTMLElement) => {
   const title = row.querySelector(GMAIL_SELECTORS.ROW_REMINDER_TITLE);
   if (title && title.nextElementSibling?.className !== EDIT_CLASS) {
     row.querySelectorAll(`.${EDIT_CLASS}`).forEach(node => node.remove());
-    const edit = stopRowOpen(htmlToElements(`<i class="${EDIT_CLASS}" data-tooltip="Edit" role="button"></i>`), () => {
+    const edit = stopRowOpen(htmlToElements(`<i class="${EDIT_CLASS}" data-tooltip="Edit" aria-label="Edit" role="button"></i>`), () => {
       editReminder(row).catch(error => console.error('Inbox for Gmail: edit reminder failed', error));
     });
     edit.append(createReminderEditIcon());

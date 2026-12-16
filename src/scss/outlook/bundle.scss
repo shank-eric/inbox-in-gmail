@@ -1,4 +1,9 @@
 .bundle-wrapper {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+
   .ms-Persona-imageArea {
     width: 28px;
     height: 28px;

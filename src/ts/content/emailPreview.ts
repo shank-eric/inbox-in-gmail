@@ -52,7 +52,7 @@ export default {
     // this creates a space for the preview and uses absolute positioning to make it look like it's under the current email
     let previewPlaceholder = document.querySelector('.preview-placeholder');
     if (!previewPlaceholder) {
-      previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
+      previewPlaceholder = htmlToElements('<div class="preview-placeholder" aria-hidden="true"></div>');
     }
     const currentEmail = this.currentEmail!;
     currentEmail.style.position = 'relative';

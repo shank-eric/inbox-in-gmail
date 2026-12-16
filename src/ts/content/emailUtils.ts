@@ -22,7 +22,7 @@ const setText = (element: HTMLElement, text: string) => {
 export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
   let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
-    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}"></div>`);
+    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}" aria-hidden="true"></div>`);
     avatarWrapperEl.appendChild(avatarElement);
   }
 
