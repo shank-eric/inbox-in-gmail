@@ -9,13 +9,20 @@
 
   //with-filter-bar
   &.PY {
-    height: 48px;
+    min-height: 48px;
+    height: auto;
     display: flex;
+    flex-wrap: wrap;
+
+    //toolbar-buttons
+    .aqK {
+      flex: 1 0 max-content;
+    }
   }
 
   //filter-bar
   .G6 {
-    display: none;
+    margin: 8px 24px 8px 0;
   }
 
   //toolbar-left
