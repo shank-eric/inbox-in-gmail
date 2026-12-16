@@ -2,6 +2,7 @@ import { hasClass, htmlToElements } from '../shared/utils.js';
 import { DATE_LABELS, MONTHS } from '../shared/constants.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import { createDateSweepButton } from './sweep.js';
+import { isRestingHidden } from './emailUtils.js';
 
 const { TIME_ROW } = CLASSES;
 const { EMAIL_CONTAINER, EMAIL_ROW } = GMAIL_SELECTORS;
@@ -15,6 +16,9 @@ export default {
     if (emailContainer) {
       const emailElements = emailContainer.querySelectorAll<HTMLElement>(`${EMAIL_ROW}:not([data-inbox="bundled"])`);
       emailElements.forEach(emailEl => {
+        if (isRestingHidden(emailEl)) {
+          return;
+        }
         const dateLabel = emailEl.getAttribute('data-date-label');
         // start the label run again in each list
         if (emailEl.parentElement !== lastList) {
@@ -29,6 +33,11 @@ export default {
         }
       });
     }
+  },
+  // an empty label stays hidden once rows show again under it, so a change in the resting rows redraws them all
+  refreshDateLabels() {
+    document.querySelectorAll(`${EMAIL_CONTAINER}[role=main] .${TIME_ROW}`).forEach(row => row.remove());
+    this.addDateLabels();
   },
   addDateLabel(email: HTMLElement, label: string | null) {
     if (!email.parentElement) {
@@ -91,7 +100,7 @@ export default {
     if (hasClass(sibling, TIME_ROW)) {
       return true;
     }
-    if (sibling.getAttribute('data-inbox') !== 'bundled') {
+    if (sibling.getAttribute('data-inbox') !== 'bundled' && !isRestingHidden(sibling)) {
       return false;
     }
     return this.isEmptyDateLabel(sibling);

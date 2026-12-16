@@ -33,7 +33,10 @@ const area = (name, hooks = {}) => {
         changes[key] = { oldValue: data[key], newValue: structuredClone(value) };
         data[key] = structuredClone(value);
       });
-      listeners.forEach(fn => fn(changes, name));
+      // hooks.echoes holds onChanged back until the case delivers it, like Chrome does after set resolves
+      const echo = () => listeners.forEach(fn => fn(changes, name));
+      if (hooks.echoes) hooks.echoes.push(echo);
+      else echo();
     },
     async remove(key) {
       delete data[key];
@@ -72,6 +75,7 @@ const fakeOptionsPage = () => {
     avatar: ['enabled', 'disabled'].map(v => input('avatar', v)),
     'bundle-one': [input('bundle-one', '')],
     'archive-marks-read': [input('archive-marks-read', '')],
+    'bundle-throttling': [input('bundle-throttling', '')],
     'row-chips': [input('row-chips', '')],
     'voice-texts': [input('voice-texts', '')],
     'email-aliases': [input('email-aliases', '')],
@@ -220,7 +224,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, bundleThrottle: [], bundleThrottling: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -1005,6 +1009,158 @@ await test('quick actions: the stale-tab cleanup leaves the style, so no button 
   assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}/src/ts/shared/options.ts`, 'utf8')));
 });
 
+const throttleSelectors = { all: '', byName: {} };
+
+await test('bundle throttling: off with no schedules by default, and the options page click saves only that setting', async () => {
+  const s = fresh();
+  const m = await load('shared/storage.js');
+  assert.equal(m.DEFAULT_OPTIONS.bundleThrottling, false);
+  assert.deepEqual(m.DEFAULT_OPTIONS.bundleThrottle, []);
+  assert.deepEqual((await m.readOptions()).bundleThrottle, []);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['bundle-throttling'][0];
+  assert.equal(box.checked, false);
+  box.checked = true;
+  page.click('bundle-throttling', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ bundleThrottling: true }]);
+});
+
+await test('bundle throttling: odd titles and junk in storage never break the list', async () => {
+  const s = fresh();
+  const m = await load('shared/storage.js');
+  const odd = ['__proto__', 'constructor', 'toString', 'a.b', 'has space/slash', '', 'ünïcode 📬'];
+  s.sync.data.bundleThrottle = [...odd.map(title => ({ title, mode: 'daily' })), { title: '__proto__', mode: 'weekly' }, { title: 'x', mode: 'always' }, { title: 3, mode: 'daily' }, null, 'junk', { mode: 'daily' }];
+  const list = (await m.readOptions()).bundleThrottle;
+  assert.deepEqual(list, odd.map(title => ({ title, mode: 'daily' })), 'valid entries kept, first of a title wins, the rest dropped');
+  for (const bad of ['x', {}, null, 3, true]) {
+    s.sync.data.bundleThrottle = bad;
+    assert.deepEqual((await m.readOptions()).bundleThrottle, [], String(bad));
+  }
+});
+
+await test('bundle throttling: a click saves the list, always takes the entry out, and the stored list survives a round trip with odd titles', async () => {
+  const s = fresh();
+  fakeDocument();
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  assert.equal(await m.saveBundleThrottle('__proto__', 'daily'), true);
+  assert.equal(await m.saveBundleThrottle('constructor', 'weekly'), true);
+  assert.equal(await m.saveBundleThrottle('__proto__', 'weekly'), true);
+  assert.deepEqual(m.getOptions().bundleThrottle, [{ title: 'constructor', mode: 'weekly' }, { title: '__proto__', mode: 'weekly' }]);
+  assert.deepEqual(s.sync.data.bundleThrottle, m.getOptions().bundleThrottle);
+  await m.saveBundleThrottle('constructor', 'always');
+  assert.deepEqual(s.sync.data.bundleThrottle, [{ title: '__proto__', mode: 'weekly' }]);
+  assert.deepEqual(
+    s.sync.writes.map(w => Object.keys(w)),
+    [['bundleThrottle'], ['bundleThrottle'], ['bundleThrottle'], ['bundleThrottle']],
+    'only the schedule key is written'
+  );
+  const again = await load('shared/storage.js');
+  assert.deepEqual((await again.readOptions()).bundleThrottle, [{ title: '__proto__', mode: 'weekly' }]);
+});
+
+await test('bundle throttling: after a failed read a click saves nothing and changes nothing', async () => {
+  const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  s.sync.data.bundleThrottle = [{ title: 'News', mode: 'daily' }];
+  fakeDocument();
+  const consoleError = console.error;
+  console.error = () => {};
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  console.error = consoleError;
+  assert.equal(await m.saveBundleThrottle('Promos', 'daily'), false);
+  assert.deepEqual(m.getOptions().bundleThrottle, [], 'this tab keeps the defaults it shows');
+  assert.deepEqual(s.sync.writes, []);
+  assert.deepEqual(s.sync.data.bundleThrottle, [{ title: 'News', mode: 'daily' }], 'the real list is kept');
+});
+
+await test('bundle throttling: three fast clicks end on the right stored mode, a late echo does not roll back', async () => {
+  const echoes = [];
+  const s = fresh({ sync: { echoes } });
+  fakeDocument();
+  const { nextMode } = await load('shared/bundling.js');
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  const mode = () => m.getOptions().bundleThrottle.find(entry => entry.title === 'News')?.mode ?? 'always';
+  const click = () => m.saveBundleThrottle('News', nextMode(mode()));
+  await click();
+  await click();
+  echoes.shift()();
+  assert.equal(mode(), 'weekly', 'the first echo leaves the second click in place');
+  await click();
+  echoes.shift()();
+  assert.equal(mode(), 'always', 'the second echo leaves the third click in place');
+  echoes.shift()();
+  assert.equal(mode(), 'always');
+  assert.deepEqual(s.sync.data.bundleThrottle, [], 'stored: always');
+  assert.deepEqual(
+    s.sync.writes.map(w => w.bundleThrottle),
+    [[{ title: 'News', mode: 'daily' }], [{ title: 'News', mode: 'weekly' }], []]
+  );
+  await s.sync.set({ bundleThrottle: [{ title: 'Promos', mode: 'daily' }] });
+  echoes.shift()();
+  assert.deepEqual(m.getOptions().bundleThrottle, [{ title: 'Promos', mode: 'daily' }], 'with none of this tab\'s out, another tab\'s list wins');
+});
+
+await test("bundle throttling: another tab's list wins over a pending click of this tab once its own echo is in", async () => {
+  const echoes = [];
+  const s = fresh({ sync: { echoes } });
+  fakeDocument();
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  await m.saveBundleThrottle('News', 'daily');
+  await s.sync.set({ bundleThrottle: [{ title: 'Promos', mode: 'weekly' }] });
+  echoes.shift()();
+  assert.deepEqual(m.getOptions().bundleThrottle, [{ title: 'News', mode: 'daily' }], 'own echo, nothing else out');
+  echoes.shift()();
+  assert.deepEqual(m.getOptions().bundleThrottle, [{ title: 'Promos', mode: 'weekly' }], 'the other tab wrote last');
+});
+
+await test('bundle throttling: a failed write leaves no echo pending, so the next echo is not held back', async () => {
+  const echoes = [];
+  const s = fresh({ sync: { echoes } });
+  fakeDocument();
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  const realSet = chrome.storage.sync.set;
+  chrome.storage.sync.set = async () => {
+    throw new Error('quota');
+  };
+  await assert.rejects(m.saveBundleThrottle('News', 'daily'), /quota/);
+  chrome.storage.sync.set = realSet;
+  await realSet.call(chrome.storage.sync, { bundleThrottle: [{ title: 'Promos', mode: 'daily' }] });
+  echoes.shift()();
+  assert.deepEqual(m.getOptions().bundleThrottle, [{ title: 'Promos', mode: 'daily' }]);
+});
+
+await test('bundle throttling: the body attribute follows the option, and nothing is set while it is off', async () => {
+  const s = fresh();
+  const d = fakeDocument();
+  const { OPTION_ATTRIBUTES } = await load('shared/constants.js');
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  assert.equal(document.body.hasAttribute(OPTION_ATTRIBUTES.THROTTLING), false, 'off by default');
+  assert.deepEqual(d.writes, []);
+  await s.sync.set({ bundleThrottling: true });
+  assert.equal(document.body.hasAttribute(OPTION_ATTRIBUTES.THROTTLING), true);
+  await s.sync.set({ bundleThrottling: false });
+  assert.equal(document.body.hasAttribute(OPTION_ATTRIBUTES.THROTTLING), false);
+});
+
+await test('bundle throttling: the stale-tab cleanup takes the body attributes, the resting row and the clocks with it', async () => {
+  fresh();
+  const c = await load('content/constants.js');
+  const k = await load('shared/constants.js');
+  assert.ok(c.GMAIL_CLEANUP.BODY_ATTRIBUTES.includes(c.SHOW_RESTING_ATTRIBUTE));
+  assert.ok(c.GMAIL_CLEANUP.BODY_ATTRIBUTES.includes(k.OPTION_ATTRIBUTES.THROTTLING));
+  assert.ok(c.GMAIL_CLEANUP.OWN_NODES.split(', ').includes(`.${c.CLASSES.RESTING_ROW_CLASS}`));
+  assert.ok(c.GMAIL_CLEANUP.OWN_NODES.split(', ').includes(`.${c.CLASSES.BUNDLE_WRAPPER_CLASS}`), 'the clock lives in the bundle row, which goes whole');
+  assert.ok((await load('outlook/constants.js')).OUTLOOK_CLEANUP.BODY_ATTRIBUTES.includes(k.OPTION_ATTRIBUTES.THROTTLING));
+});
+
 const SHOWN_BY_DEFAULT = ['Archive', 'Snooze', 'Pin', 'Move to Inbox', 'Label'];
 const HIDDEN_BY_DEFAULT = ['Delete', 'Mark read / unread', 'Flag'];
 
@@ -1637,6 +1793,18 @@ await test('move to inbox: a row that never goes gets the menu closed, a warning
     assert.equal(rig.state.checked, rowWasChecked, `ticks restored (was ${rowWasChecked})`);
   }
 });
+
+// last: a dead context stops lifecycle.js for every case after it
+await test('bundle throttling: a dead context or missing sync storage saves nothing', async () => {
+  const s = fresh();
+  fakeDocument();
+  const m = await load('shared/options.js');
+  await m.loadOptions(throttleSelectors);
+  delete chrome.runtime.id;
+  assert.equal(await m.saveBundleThrottle('News', 'daily'), false);
+  assert.deepEqual(s.sync.writes, []);
+});
+
 
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

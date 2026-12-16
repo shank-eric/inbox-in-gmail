@@ -1,4 +1,4 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, RESTING_ATTRIBUTE, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
 import { type LabelStats, hasBundleRow, labelSearchSlug, uniqueSenders } from '../shared/bundling.js';
@@ -6,6 +6,8 @@ import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openIn
 
 import { getOptions } from '../shared/options.js';
 import type Email from './email.js';
+import dateLabels from './dateLabels.js';
+import { bundleRests, foldAway, markRestingChanged, syncThrottleButton, takeRestingChanged, updateRestingRow } from './resting.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
@@ -29,6 +31,9 @@ export default class Bundle {
     // a bundle that dropped to one mail (the other was starred out) shows that mail unless bundleOne is on;
     // updateStats skips that case, so the old row would keep its stale count and senders
     if (!this.hasRow() && this.element) {
+      if (this.element.hasAttribute(RESTING_ATTRIBUTE)) {
+        markRestingChanged();
+      }
       this.element.remove();
       this.element = attrs.count ? this.buildBundleWrapper() : null;
     } else if (!this.element) {
@@ -37,7 +42,12 @@ export default class Bundle {
   }
 
   hasRow() {
-    return hasBundleRow(this.attrs.count, !!getOptions().bundleOne || isOpenBundle(this.attrs.slug));
+    return hasBundleRow(this.attrs.count, !!getOptions().bundleOne || isOpenBundle(this.attrs.slug) || this.isResting());
+  }
+
+  // an open bundle never rests: its row anchors the results pane
+  isResting() {
+    return !isOpenBundle(this.attrs.slug) && bundleRests(this.attrs.title, this.attrs.dates);
   }
 
   buildBundleWrapper() {
@@ -104,6 +114,8 @@ export default class Bundle {
     `);
 
     bundleWrapper.onclick = e => this.handleBundleClick(e);
+    bundleWrapper.toggleAttribute(RESTING_ATTRIBUTE, this.isResting());
+    syncThrottleButton(bundleWrapper, title, () => this.refreshResting());
 
     if (emailEl && emailEl.parentNode) {
       emailEl.parentElement!.insertBefore(bundleWrapper, emailEl);
@@ -152,9 +164,36 @@ export default class Bundle {
     if (!this.hasRow()) {
       return;
     }
+    this.updateResting();
+    syncThrottleButton(this.element!, this.attrs.title, () => this.refreshResting());
     this.addCount();
     this.addSenders();
     this.checkUnread();
+  }
+
+  updateResting() {
+    const resting = this.isResting();
+    if (!this.element || this.element.hasAttribute(RESTING_ATTRIBUTE) === resting) {
+      return;
+    }
+    this.element.toggleAttribute(RESTING_ATTRIBUTE, resting);
+    markRestingChanged();
+    if (resting) {
+      foldAway(this.element);
+    }
+  }
+
+  refreshResting() {
+    if (this.hasRow()) {
+      this.updateResting();
+      syncThrottleButton(this.element!, this.attrs.title, () => this.refreshResting());
+    } else {
+      this.element = new Bundle(this.attrs).element;
+    }
+    updateRestingRow();
+    if (takeRestingChanged()) {
+      dateLabels.refreshDateLabels();
+    }
   }
 
   addCount() {

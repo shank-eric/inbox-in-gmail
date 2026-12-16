@@ -1,6 +1,13 @@
+interface BundleSchedule {
+  title: string;
+  mode: 'daily' | 'weekly';
+}
+
 interface InboxOptions {
   archiveMarksRead?: boolean;
   bundleOne?: boolean;
+  bundleThrottle?: BundleSchedule[];
+  bundleThrottling?: boolean;
   emailAliases?: string;
   emailBundling?: string;
   emptyInboxImage?: string;

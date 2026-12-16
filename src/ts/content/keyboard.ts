@@ -1,14 +1,23 @@
 import { canHandleKey, hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
-import { isInBundle, isMailRoute, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
+import { isInBundle, isMailRoute, isRestingHidden, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { isHiddenRestingMail } from './resting.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 
-const { CURSOR_EMAIL_ROW, EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { CURSOR_EMAIL_ROW, EMAIL_ROW, SELECTED_EMAIL, TICKED_EMAIL_ROW } = GMAIL_SELECTORS;
 const { EMAIL_ROW: EMAIL_ROW_CLASS } = GMAIL_CLASSES;
-const { BUNDLE_WRAPPER_CLASS } = CLASSES;
+const { BUNDLE_WRAPPER_CLASS, RESTING_ROW_CLASS, THROTTLE_CLASS } = CLASSES;
+
+const RESTING_BLOCKED_KEYS = ['enter', 'o', 'x', 'e', '#'];
+const TICKED_ONLY_KEYS = ['e', '#'];
+
+const isRestingKey = (event: KeyboardEvent) => {
+  const key = event.key.toLowerCase();
+  return RESTING_BLOCKED_KEYS.includes(key) && (!event.shiftKey || key === '#');
+};
 
 const SHORTCUTS: shortcutOverlay.Shortcut[] = [
   { keys: ['j', 'k', '↓', '↑'], action: 'Next / previous row (a bundle counts as one row)' },
@@ -31,6 +40,7 @@ interface KeyParameters {
 
 export default {
   init() {
+    window.addEventListener('keydown', this.handleRestingKeys.bind(this), true);
     window.addEventListener('keydown', this.dropXOnHiddenMail, true);
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
   },
@@ -45,6 +55,25 @@ export default {
       canHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW }) &&
       !isInBundle()
     ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },
+  // Gmail's cursor can sit on hidden resting mail (page load, after an archive); with rows ticked e and # act on those, so they pass
+  handleRestingKeys(event: KeyboardEvent) {
+    const key = event.key.toLowerCase();
+    if (isStopped() || !isActiveInstance() || !isRestingKey(event)) {
+      return;
+    }
+    if (event.target instanceof Element && event.target.closest(`.${RESTING_ROW_CLASS}, .${THROTTLE_CLASS}`)) {
+      return;
+    }
+    if (!canHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW })) {
+      return;
+    }
+    const row = document.querySelector(CURSOR_EMAIL_ROW);
+    const hasTicked = !!document.querySelector(`[role=main] ${TICKED_EMAIL_ROW}`);
+    if (row && isHiddenRestingMail(row) && !(hasTicked && TICKED_ONLY_KEYS.includes(key))) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
@@ -172,13 +201,13 @@ export default {
     // - bundled emails
     // - the bundle row from the previously selected email
     let isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
-    let isEmailBundled = nextRow?.getAttribute('data-inbox') === 'bundled';
+    let isEmailBundled = nextRow?.getAttribute('data-inbox') === 'bundled' || isRestingHidden(nextRow);
     let isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
     while (nextRow && (!isEmailRow || isEmailBundled || isPreviousBundle)) {
       nextRow = nextRow[navigator] as Element | null;
       if (nextRow) {
         isEmailRow = hasClass(nextRow, EMAIL_ROW_CLASS);
-        isEmailBundled = nextRow.getAttribute('data-inbox') === 'bundled';
+        isEmailBundled = nextRow.getAttribute('data-inbox') === 'bundled' || isRestingHidden(nextRow);
         isPreviousBundle = previousEmail.getAttribute('data-inbox') === 'bundled' && nextRow === previousBundle;
       }
     }

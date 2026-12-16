@@ -37,6 +37,7 @@ export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',
   ROW_CHIPS: 'data-inbox-row-chips',
+  THROTTLING: 'data-inbox-throttling',
 };
 
 export const QUICK_ACTIONS = [

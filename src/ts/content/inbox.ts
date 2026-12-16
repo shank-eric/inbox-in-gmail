@@ -4,6 +4,7 @@ import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrent
 import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
 import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
+import { removeRestingRow, showRestingRowForView, stopRestingTimer, syncRestingTimer, takeRestingChanged, updateRestingRow } from './resting.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, SWEEP_ATTRIBUTE, bundleRowSelector } from './constants.js';
@@ -32,7 +33,7 @@ export default {
   bundleObserved: null as { pane: HTMLElement; row: HTMLElement; placeholder: HTMLElement } | null,
   async observeEmails() {
     const mainContainer = await observeForElement(document, '.AO');
-    const observer = new MutationObserver(() => {
+    const runPass = () => {
       observer.disconnect();
       if (!isActiveInstance()) {
         return; // a newer copy of the content script owns the page now
@@ -49,9 +50,19 @@ export default {
       } finally {
         // re-arm even after an error, or list processing stops until reload
         observer.observe(mainContainer, { subtree: true, childList: true });
+        syncRestingTimer(runPass);
+      }
+    };
+    const observer = new MutationObserver(runPass);
+    observer.observe(mainContainer, { subtree: true, childList: true });
+    syncRestingTimer(runPass);
+    // a sleeping machine delays the timer: check the clock when the tab is seen again
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && getOptions().bundleThrottling) {
+        stopRestingTimer();
+        runPass();
       }
     });
-    observer.observe(mainContainer, { subtree: true, childList: true });
   },
   processPage() {
     const { hash } = document.location;
@@ -168,6 +179,7 @@ export default {
           sender: email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null)),
           unread: !!email.isUnread(),
           item: email,
+          date: email.dateInfo.restDate,
         });
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
@@ -195,10 +207,25 @@ export default {
         }
       });
       setCurrentBundle();
+      if (options.bundleThrottling) {
+        updateRestingRow();
+      } else {
+        removeRestingRow();
+      }
+    } else if (!isInBundle()) {
+      if (isInInboxFlag) {
+        removeRestingRow();
+      } else {
+        showRestingRowForView();
+      }
     }
 
     document.body.toggleAttribute(SWEEP_ATTRIBUTE, isSweepView());
-    dateLabels.addDateLabels();
+    if (takeRestingChanged()) {
+      dateLabels.refreshDateLabels();
+    } else {
+      dateLabels.addDateLabels();
+    }
 
     const imgData = options.emptyInboxImage || '';
     if (isInInboxFlag) {

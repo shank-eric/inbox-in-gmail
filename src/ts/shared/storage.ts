@@ -3,7 +3,7 @@ import { cleanPresets } from './snooze.js';
 
 // the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
 
-export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'quickActionHidden', 'quickActionOrder', 'reminderTreatment', 'remindersCalendarId', 'rowChips', 'showAvatar', 'snoozePresets', 'voiceTexts'] as const;
+export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'bundleThrottle', 'bundleThrottling', 'emailAliases', 'emailBundling', 'quickActionHidden', 'quickActionOrder', 'reminderTreatment', 'remindersCalendarId', 'rowChips', 'showAvatar', 'snoozePresets', 'voiceTexts'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const IMAGE_KEY = 'emptyInboxImage';
 export const LEGACY_KEY = 'options';
@@ -11,6 +11,8 @@ export const LEGACY_KEY = 'options';
 export const DEFAULT_OPTIONS: Required<InboxOptions> = {
   archiveMarksRead: true,
   bundleOne: false,
+  bundleThrottle: [],
+  bundleThrottling: false,
   emailAliases: '',
   emailBundling: 'enabled',
   emptyInboxImage: '',
@@ -40,6 +42,16 @@ export const normalizeQuickActionOrder = (value: unknown): string[] => {
 export const normalizeQuickActionHidden = (value: unknown): string[] =>
   Array.isArray(value) ? [...new Set(value.filter((name): name is string => QUICK_ACTION_NAMES.includes(name)))] : [...DEFAULT_QUICK_ACTION_HIDDEN];
 
+const isBundleSchedule = (entry: Partial<Record<keyof BundleSchedule, unknown>> | null): entry is BundleSchedule =>
+  !!entry && typeof entry.title === 'string' && (entry.mode === 'daily' || entry.mode === 'weekly');
+
+// a list, not a map: no label title (__proto__, constructor) can clash with an object key
+export const normalizeBundleThrottle = (value: unknown): BundleSchedule[] => {
+  const seen = new Set<string>();
+  const schedules = (Array.isArray(value) ? value : []).filter(isBundleSchedule);
+  return schedules.filter(({ title }) => !seen.has(title) && !!seen.add(title)).map(({ title, mode }) => ({ title, mode }));
+};
+
 export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required<InboxOptions> => {
   const { emptyInboxImage: legacyImage, ...legacySettings } = legacy ?? {};
   const merged = {
@@ -50,6 +62,7 @@ export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required
   return {
     ...merged,
     emptyInboxImage: image ?? legacyImage ?? '',
+    bundleThrottle: normalizeBundleThrottle(merged.bundleThrottle),
     quickActionHidden: normalizeQuickActionHidden(merged.quickActionHidden),
     quickActionOrder: normalizeQuickActionOrder(merged.quickActionOrder),
     snoozePresets: cleanPresets(merged.snoozePresets),

@@ -15,6 +15,41 @@ export const bundleKey = (labelTitle: string) => `bk${fnv1a32(labelTitle).toStri
 
 export const hasBundleRow = (count: number, bundleOne: boolean) => count > 1 || (count === 1 && bundleOne);
 
+export type ThrottleMode = 'always' | 'daily' | 'weekly';
+
+const DELIVERY_HOUR = 7;
+const MONDAY = 1;
+
+export const lastDelivery = (mode: 'daily' | 'weekly', now: Date) => {
+  const delivery = new Date(now);
+  delivery.setHours(DELIVERY_HOUR, 0, 0, 0);
+  if (mode === 'weekly') {
+    delivery.setDate(delivery.getDate() - ((delivery.getDay() - MONDAY + 7) % 7));
+  }
+  if (delivery > now) {
+    delivery.setDate(delivery.getDate() - (mode === 'weekly' ? 7 : 1));
+  }
+  return delivery;
+};
+
+export const isResting = (mode: ThrottleMode | undefined, dates: (Date | undefined)[], now: Date) => {
+  if (!mode || mode === 'always' || !dates.length) {
+    return false;
+  }
+  const delivery = lastDelivery(mode, now);
+  return dates.every(date => !!date && !Number.isNaN(date.getTime()) && date > delivery);
+};
+
+export const nextDelivery = (now: Date) => {
+  const delivery = lastDelivery('daily', now);
+  delivery.setDate(delivery.getDate() + 1);
+  return delivery;
+};
+
+const NEXT_MODE: Record<ThrottleMode, ThrottleMode> = { always: 'daily', daily: 'weekly', weekly: 'always' };
+
+export const nextMode = (mode: ThrottleMode | undefined): ThrottleMode => NEXT_MODE[mode ?? 'always'];
+
 export interface Sender {
   name: string | null | undefined;
   isUnread: boolean;
@@ -62,6 +97,7 @@ export interface LabelRecord<T> {
   sender: string | null | undefined;
   unread: boolean;
   item: T;
+  date?: Date;
 }
 
 export interface LabelStats<T> {
@@ -73,17 +109,29 @@ export interface LabelStats<T> {
   containsUnread: boolean;
   latest: T;
   oldest: T;
+  dates: (Date | undefined)[];
 }
 
 export const collectLabelStats = <T>(records: LabelRecord<T>[]) => {
   const stats: Record<string, LabelStats<T>> = {};
-  records.forEach(({ labels, sender, unread, item }) => {
+  records.forEach(({ labels, sender, unread, item, date }) => {
     labels.forEach(title => {
       const key = bundleKey(title);
-      const entry = (stats[key] ??= { title, key, slug: labelSearchSlug(title), count: 0, senders: [], containsUnread: false, latest: item, oldest: item });
+      const entry = (stats[key] ??= {
+        title,
+        key,
+        slug: labelSearchSlug(title),
+        count: 0,
+        senders: [],
+        containsUnread: false,
+        latest: item,
+        oldest: item,
+        dates: [],
+      });
       entry.count++;
       entry.senders.push({ name: sender, isUnread: unread });
       entry.latest = item;
+      entry.dates.push(date);
       if (unread) {
         entry.containsUnread = true;
       }

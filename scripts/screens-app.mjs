@@ -3,6 +3,7 @@
 // applied, so a headless browser can screenshot the extension's UI without a login.
 //   node scripts/screens-app.mjs [--port 4931]
 //   /gmail/#inbox  /outlook/mail/   (?options=<json> presets the extension options)
+//   ?now=<iso date> sets the page's clock (the fixture's mail is dated 11/26-12/9/2026, so bundle throttling needs a clock near then)
 //   ?hover=<n> draws the n-th visible Gmail row as hovered (its hover actions show)
 //   ?dark=0 turns Gmail's dark look off (the capture's text is light, so the rows then read as blank: only for checking); Outlook is always the dark capture (its theme is baked into the saved page)
 import http from 'node:http';
@@ -22,6 +23,10 @@ const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png'
 const shim = (search) => `<script>
 const q = new URLSearchParams(${JSON.stringify(search)});
 const options = Object.assign({}, q.get('options') ? JSON.parse(q.get('options')) : {});
+if (q.get('now')) {
+  const RealDate = Date, offset = new RealDate(q.get('now')).getTime() - RealDate.now();
+  window.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [RealDate.now() + offset])); } static now() { return RealDate.now() + offset; } };
+}
 window.chrome = { runtime: { id: 'screens-fixture' }, storage: { local: { get: async () => ({ options }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } };
 </script>`;
 

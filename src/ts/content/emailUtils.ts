@@ -1,4 +1,5 @@
-import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
+import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS, RESTING_ATTRIBUTE, SHOW_RESTING_ATTRIBUTE } from './constants.js';
+import { OPTION_ATTRIBUTES } from '../shared/constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
@@ -226,3 +227,6 @@ export const openInbox = () => {
 };
 
 export const isDarkMode = () => document.body.hasAttribute(DARK_MODE_ATTRIBUTE);
+
+export const isRestingHidden = (row: Element | null | undefined) =>
+  !!row?.hasAttribute(RESTING_ATTRIBUTE) && document.body.hasAttribute(OPTION_ATTRIBUTES.THROTTLING) && !document.body.hasAttribute(SHOW_RESTING_ATTRIBUTE);

@@ -26,6 +26,8 @@ const createIcon = (className: string, paths: string[], { filled = false, size =
 
 const createSweepIcon = () => createIcon('sweep-icon', ['M2.4 12.9l3.7 3.1 9.2-8.6', 'M17.6 10h3.6M14.4 13.1h3.6M11 16.2h3.6']);
 
+export const createClockIcon = () => createIcon('clock-icon', ['M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0', 'M12 7.5V12l3 2']);
+
 const createTrashIcon = () => createIcon('sweep-trash', ['M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6']);
 
 export const createReminderEditIcon = () =>

@@ -4,6 +4,7 @@ import { restoreCompose } from './composeMove.js';
 import { GMAIL_CLEANUP, GMAIL_SELECTORS } from './constants.js';
 import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 import { clearShiftHints } from '../shared/shiftArchive.js';
+import { stopRestingTimer } from './resting.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
 const { EMAIL_LABEL_TEXTS, LABEL_HIDDEN, LABEL_TITLE, PREVIEW_PANE } = GMAIL_SELECTORS;
@@ -18,6 +19,7 @@ export const cleanupGmail = () => {
     }
     calendarNode.remove();
   });
+  stopRestingTimer();
   removeAll(OWN_NODES);
   clearShiftHints();
   document.querySelectorAll(TRACK_BUTTONS).forEach(button => button.removeAttribute(TRACK_BUTTON_ATTRIBUTE));

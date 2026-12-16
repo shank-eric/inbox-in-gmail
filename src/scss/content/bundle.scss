@@ -72,3 +72,55 @@
   color: #3c4043;
   font: 13px/18px Roboto, system-ui, sans-serif;
 }
+
+body[data-inbox-throttling]:not([data-inbox-show-resting]) .zA.bundle-wrapper[data-resting] {
+  display: none;
+}
+
+.zA.bundle-wrapper .bundle-throttle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #000;
+  cursor: pointer;
+  opacity: 0.71;
+
+  &:hover,
+  &[data-throttle='daily'],
+  &[data-throttle='weekly'] {
+    opacity: 1;
+  }
+
+  &[data-throttle='daily'],
+  &[data-throttle='weekly'] {
+    color: #1a73e8;
+  }
+}
+
+.resting-row {
+  padding: 16px 4px 8px;
+  color: #666;
+  font-size: 13px;
+  cursor: pointer;
+
+  &::before {
+    content: '\25B8';
+    display: inline-block;
+    margin-right: 8px;
+  }
+
+  body[data-inbox-show-resting] &::before {
+    transform: rotate(90deg);
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+body:not([data-inbox-throttling]) {
+  .resting-row,
+  .bundle-throttle {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import { addClass, hasClass, htmlToElements, observeForCondition, observeForElem
 import { labelSearchSlug } from '../shared/bundling.js';
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
+import { showRestingRowForView } from './resting.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
@@ -90,6 +91,7 @@ export default {
       return;
     }
     document.documentElement.toggleAttribute(ARCHIVE_VIEW_ATTRIBUTE, isInArchive());
+    showRestingRowForView();
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];

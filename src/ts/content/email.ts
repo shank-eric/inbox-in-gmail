@@ -30,6 +30,7 @@ const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMA
 
 export interface EmailDateInfo {
   date: Date;
+  restDate: Date | undefined;
   dateLabel: string | null;
   readonly dateDisplay: string;
   rawDate: string | null | undefined;
@@ -166,9 +167,11 @@ export default class Email {
     const dateElement = this.emailEl.querySelector<HTMLElement>(EMAIL_DATE);
     const rawDate = dateElement && dateElement.getAttribute('title');
     // a missing date gives an invalid Date (undefined) or the epoch (null), as before
-    let date = new Date(rawDate!);
+    const titleDate = new Date(rawDate!);
+    let date = titleDate;
     const snoozeEl = this.emailEl.querySelector<HTMLElement>('.by1.cL');
-    const isSnoozed = (snoozeEl?.textContent?.trim() && snoozeEl.innerText) || (prevDate && date < prevDate);
+    const snoozeString = snoozeEl?.textContent?.trim() && snoozeEl.innerText;
+    const isSnoozed = snoozeString || (prevDate && date < prevDate);
     if (isSnoozed) {
       date = prevDate || new Date();
     }
@@ -176,6 +179,8 @@ export default class Email {
     const dateLabel = dateLabels.buildDateLabel(date);
     this.dateInfo = {
       date,
+      // a snoozed mail back in the inbox is overdue and an unreadable date proves nothing: no date, so the bundle shows
+      restDate: snoozeString || Number.isNaN(titleDate.getTime()) ? undefined : titleDate,
       dateLabel,
       get dateDisplay() {
         return dateElement ? dateElement.innerText : '';

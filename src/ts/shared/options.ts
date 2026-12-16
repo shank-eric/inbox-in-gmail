@@ -2,12 +2,44 @@ import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors
 import { clearVoiceRow } from './domHelpers.js';
 import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
-import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
+import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, normalizeBundleThrottle, readStoredOptions, writeSetting } from './storage.js';
+import type { ThrottleMode } from './bundling.js';
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 let stored: StoredOptions = { synced: {} };
+let readFailed = false;
 let quickActions: QuickActionSelectors = { list: '', all: '', byName: {} };
 export const getOptions = () => options;
+
+// this tab's schedule writes whose echo is still to come: an older echo must not roll back a newer click
+let throttleWrites: string[] = [];
+const throttleKey = (list: unknown) => JSON.stringify(normalizeBundleThrottle(list));
+
+export const saveBundleThrottle = async (title: string, mode: ThrottleMode) => {
+  // after a failed read this tab holds defaults: a write would replace the real list
+  if (readFailed || checkContext() || !chrome.storage?.sync) {
+    return false;
+  }
+  const rest = options.bundleThrottle.filter(entry => entry.title !== title);
+  const bundleThrottle: BundleSchedule[] = mode === 'always' ? rest : [...rest, { title, mode }];
+  options.bundleThrottle = bundleThrottle;
+  const written = throttleKey(bundleThrottle);
+  throttleWrites.push(written);
+  try {
+    await writeSetting('bundleThrottle', bundleThrottle);
+  } catch (error) {
+    throttleWrites = throttleWrites.filter(entry => entry !== written);
+    throw error;
+  }
+  return true;
+};
+
+const settleThrottleWrites = (changes: Record<string, chrome.storage.StorageChange>) => {
+  if ('bundleThrottle' in changes) {
+    const echoed = throttleWrites.indexOf(throttleKey(changes.bundleThrottle.newValue));
+    throttleWrites = echoed === -1 ? [] : throttleWrites.slice(echoed + 1);
+  }
+};
 
 const setBodyAttribute = (name: string, on: boolean) => {
   if (document.body.hasAttribute(name) === on) {
@@ -68,6 +100,7 @@ export const applyBodyAttributes = () => {
     setBodyAttribute(OPTION_ATTRIBUTES.BUNDLING, options.emailBundling === 'enabled');
   }
   setBodyAttribute(OPTION_ATTRIBUTES.ROW_CHIPS, options.rowChips);
+  setBodyAttribute(OPTION_ATTRIBUTES.THROTTLING, options.bundleThrottling);
   applyActionOrder();
 };
 
@@ -111,6 +144,7 @@ const handleStorageChange = (changes: Record<string, chrome.storage.StorageChang
       }
     });
     stored = { ...stored, synced };
+    settleThrottleWrites(changes);
   } else if (areaName === 'local' && IMAGE_KEY in changes) {
     changed = true;
     stored = { ...stored, image: changes[IMAGE_KEY].newValue as string | undefined };
@@ -120,6 +154,9 @@ const handleStorageChange = (changes: Record<string, chrome.storage.StorageChang
   }
   const previous = options;
   options = mergeOptions(stored);
+  if (throttleWrites.length) {
+    options.bundleThrottle = previous.bundleThrottle;
+  }
   applyOptions(previous);
 };
 
@@ -141,6 +178,7 @@ export const loadOptions = (selectors: QuickActionSelectors) => {
       options = mergeOptions(stored);
     } catch (error) {
       console.error('Inbox: could not read options, using defaults', error);
+      readFailed = true;
     }
     applyOptions(null);
     chrome.storage.onChanged.addListener(handleStorageChange);

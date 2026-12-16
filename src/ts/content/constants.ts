@@ -15,6 +15,8 @@ export const CLASSES = {
   REMINDER_DONE_CLASS: 'reminder-done',
   REMINDER_DIALOG_CLASS: 'reminder-dialog-backdrop',
   ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
+  RESTING_ROW_CLASS: 'resting-row',
+  THROTTLE_CLASS: 'bundle-throttle',
 };
 
 export const GMAIL_CLASSES = {
@@ -152,6 +154,8 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
+export const SHOW_RESTING_ATTRIBUTE = 'data-inbox-show-resting';
+export const RESTING_ATTRIBUTE = 'data-resting';
 export const TRACK_BUTTON_LABELS = ['Track package', 'View order'];
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
@@ -192,11 +196,21 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.REMINDER_DONE_CLASS}`,
     `.${CLASSES.REMINDER_DIALOG_CLASS}`,
     `.${CLASSES.ADD_CALENDAR_REMINDER_CLASS}`,
+    `.${CLASSES.RESTING_ROW_CLASS}`,
   ].join(', '),
   ROW_ATTRIBUTES: [REMINDER_ATTRIBUTE, VOICE_ATTRIBUTE],
   TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
-  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, DARK_MODE_ATTRIBUTE, LABEL_PICK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING, OPTION_ATTRIBUTES.ROW_CHIPS],
+  BODY_ATTRIBUTES: [
+    SWEEP_ATTRIBUTE,
+    DARK_MODE_ATTRIBUTE,
+    LABEL_PICK_ATTRIBUTE,
+    SHOW_RESTING_ATTRIBUTE,
+    OPTION_ATTRIBUTES.AVATARS,
+    OPTION_ATTRIBUTES.BUNDLING,
+    OPTION_ATTRIBUTES.ROW_CHIPS,
+    OPTION_ATTRIBUTES.THROTTLING,
+  ],
 };
