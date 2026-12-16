@@ -1,17 +1,17 @@
 import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
 import calendar from './calendar.js';
 import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText } from '../shared/rowChips.js';
+import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, rowInboxState } from '../shared/bundling.js';
+import { isReminder } from '../shared/reminder.js';
 
 import {
   addClass,
-  bundleKey,
-  labelSearchSlug,
   querySelectorText,
   querySelectorWithText,
   hasClass,
@@ -87,30 +87,14 @@ export default class Email {
   }
 
   isReminder() {
-    const options = getOptions();
-    // if user doesn't want reminders treated special,
-    // then just return as though current email is not a reminder
-    if (options.reminderTreatment === 'none') {
-      return false;
-    }
-    if (hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder') {
-      return true;
-    }
-
     const participants = this.getParticipants();
-    const allNamesMe = participants.length > 0 && participants.every(participant => participant.email === getMyEmailAddress());
-    if (this.isCalendarReminder()) {
-      return true;
-    }
-    if (options.reminderTreatment === 'all') {
-      return allNamesMe;
-    }
-    if (options.reminderTreatment === 'containing-word') {
-      const subjectText = querySelectorText(EMAIL_SUBJECT, this.emailEl);
-      return allNamesMe && subjectText.match(/reminder/i);
-    }
-
-    return false;
+    return isReminder({
+      treatment: getOptions().reminderTreatment,
+      marked: hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder',
+      allFromMe: participants.length > 0 && participants.every(participant => participant.email === getMyEmailAddress()),
+      calendarReminder: this.isCalendarReminder(),
+      subject: querySelectorText(EMAIL_SUBJECT, this.emailEl),
+    });
   }
 
   isCalendarReminder() {
@@ -186,20 +170,26 @@ export default class Email {
 
     if (this.isBundleable()) {
       const isStarred = isStarredRow(this.emailEl);
-      const isUnbundled = labels.some(label => label.title.includes(UNBUNDLED_PARENT_LABEL));
-      const shouldBundle = labels.length > 0 && !isStarred && !isUnbundled;
-      if (shouldBundle) {
-        if (this.emailEl.getAttribute('data-inbox') !== 'show-bundled') {
-          this.emailEl.setAttribute('data-inbox', 'bundled');
-        }
+      const isUnbundled = labels.some(label => isUnbundledLabel(label.title));
+      const keys = bundleKeysFor(labels.map(label => label.title), isStarred);
+      const prevKeys = this.emailEl.getAttribute('data-bundle-keys') ?? '';
+      const expandedKeys = new Set<string>();
+      if (keys.length && keys.join(' ') !== prevKeys) {
+        document.querySelectorAll(bundleRowSelector('[data-show-emails="true"]')).forEach(row => expandedKeys.add(row.getAttribute('data-inbox') ?? ''));
+      }
+      const prevState = this.emailEl.getAttribute('data-inbox');
+      const state = rowInboxState({ keys, prevKeys, prevState, expandedKeys });
+      if (state !== prevState) {
+        this.emailEl.setAttribute('data-inbox', state);
+      }
+      if (keys.length) {
         // one list attribute rewritten from the current labels, so a label gmail dropped can't keep matching
-        this.emailEl.setAttribute('data-bundle-keys', labels.map(label => label.key).join(' '));
+        this.emailEl.setAttribute('data-bundle-keys', keys.join(' '));
       } else {
-        this.emailEl.setAttribute('data-inbox', 'email');
         this.emailEl.removeAttribute('data-bundle-keys');
         if (isUnbundled) {
           labels.forEach(label => {
-            if (label.title.includes(UNBUNDLED_PARENT_LABEL)) {
+            if (isUnbundledLabel(label.title)) {
               // Remove 'Unbundled/' from display in the UI; the kept title lets cleanup put it back (lifecycle.ts)
               const labelDisplay = label.title.replace(`${UNBUNDLED_PARENT_LABEL}/`, '');
               label.element.setAttribute('data-label-title', label.title);

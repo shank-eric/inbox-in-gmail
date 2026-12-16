@@ -1,7 +1,8 @@
 import Email from './email.js';
-import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
+import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addPixels, bundleKey, htmlToElements, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
+import { addPixels, htmlToElements, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
@@ -119,7 +120,7 @@ export default {
     const options = getOptions();
 
     const currentTab = tabs.length && document.querySelector<HTMLElement>('.aAy[aria-selected="true"]');
-    const labelStats: Record<string, BundleStats> = {};
+    const labelRecords: LabelRecord<Email>[] = [];
     const participantEmails = new Set<string | null>();
     let prevDate: Date | undefined;
     let prevList: HTMLElement | null = null;
@@ -156,39 +157,17 @@ export default {
 
       // Collect senders, message count and unread stats for each label
       if (emailLabels.length && email.isBundled()) {
-        const firstParticipant = email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null);
-        emailLabels.forEach(label => {
-          const key = bundleKey(label);
-          if (!labelStats[key]) {
-            labelStats[key] = {
-              title: label,
-              key,
-              slug: labelSearchSlug(label),
-              count: 1,
-              senders: [
-                {
-                  name: firstParticipant,
-                  isUnread: email.isUnread(),
-                },
-              ],
-            };
-          } else {
-            labelStats[key].count++;
-            labelStats[key].senders.push({
-              name: firstParticipant,
-              isUnread: email.isUnread(),
-            });
-          }
-          labelStats[key].email = email;
-          labelStats[key].emailEl = email.emailEl;
-          if (email.isUnread()) {
-            labelStats[key].containsUnread = true;
-          }
+        labelRecords.push({
+          labels: emailLabels,
+          sender: email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null),
+          unread: !!email.isUnread(),
+          item: email,
         });
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
     profilePhoto.fetchProfilePhotos([...participantEmails]);
+    const labelStats = collectLabelStats(labelRecords);
 
     // Update bundle stats
     if ((isInInboxFlag || isInBundle()) && options.emailBundling === 'enabled') {
