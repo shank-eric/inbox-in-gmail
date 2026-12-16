@@ -150,12 +150,76 @@ try {
   out.orderShownShift = row('A');
   key('keyup', { shiftKey: false });
   out.css = css();
+  ${site === 'gmail' ? SWEEP_PROBE : ''}
 } catch (error) {
   out.error = String(error && error.stack || error);
 }
 document.getElementById('out').textContent = JSON.stringify(out);
 </script></body>`;
 
+
+const SWEEP_PROBE = `
+  {
+    await new Promise(resolve => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/css/content.css';
+      link.onload = resolve;
+      link.onerror = resolve;
+      document.head.appendChild(link);
+    });
+    const { createSweepButton } = await import('/js/shared/icons.js');
+    root.innerHTML = '';
+    const bundle = document.createElement('div');
+    bundle.className = 'AO';
+    bundle.innerHTML = '<div class="bGI nH oy8Mbf" data-pane="bundle"></div>';
+    const timeRow = document.createElement('div');
+    timeRow.className = 'time-row';
+    root.append(bundle, timeRow);
+    const buttons = [createSweepButton('div', 'bundle-sweep', () => {}), createSweepButton('div', 'sweep-button', () => {})];
+    bundle.firstChild.appendChild(buttons[0]);
+    timeRow.appendChild(buttons[1]);
+    const probe = () =>
+      buttons.map(button => {
+        const icons = [...button.querySelectorAll('svg')].filter(svg => getComputedStyle(svg).display !== 'none');
+        const box = icons[0]?.getBoundingClientRect();
+        return { icons: icons.map(svg => svg.getAttribute('class')), box: box && [box.x, box.y, box.width, box.height].join(','), color: icons[0] && getComputedStyle(icons[0]).color };
+      });
+    out.sweepRest = probe();
+    document.documentElement.setAttribute('data-inbox-shift', '');
+    out.sweepShift = probe();
+    document.documentElement.removeAttribute('data-inbox-shift');
+    out.sweepReleased = probe();
+    out.trashPaths = buttons[0].querySelectorAll('.sweep-trash path').length;
+  }`;
+
+const SWEEP_CDP_SETUP = `
+await new Promise(resolve => {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/css/content.css';
+  link.onload = resolve;
+  link.onerror = resolve;
+  document.head.appendChild(link);
+});
+const { createSweepButton } = await import('/js/shared/icons.js');
+const { shiftDeletes } = await import('/js/shared/shiftArchive.js');
+const sweepLog = [];`;
+
+const SWEEP_CDP_CASES = `
+  addSweep: () => {
+    const timeRow = document.createElement('div');
+    timeRow.className = 'time-row';
+    timeRow.appendChild(createSweepButton('div', 'sweep-button', event => sweepLog.push(shiftDeletes(event) ? 'delete' : 'archive')));
+    root.appendChild(timeRow);
+  },
+  sweepCenter: () => {
+    const { left, top, width, height } = root.querySelector('.sweep-button').getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  },
+  sweepIcon: () => [...root.querySelectorAll('.sweep-button svg')].filter(svg => getComputedStyle(svg).display !== 'none').map(svg => svg.getAttribute('class')).join(),
+  sweepScripted: shiftKey => root.querySelector('.sweep-button').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey })),
+  sweepLog,`;
 
 const cdpPage = site => `<!doctype html><body style="margin:0">
 <style>.zA, .l8vF9 { display: block; height: 40px } .bqY, .bvdCQ { display: flex; margin: 0; padding: 0; list-style: none } [data-name] { display: block; width: 30px; height: 30px; border: 0; padding: 0 } .icon { display: block; width: 100%; height: 100% }</style>
@@ -167,6 +231,7 @@ const { loadOptions } = await import('/js/shared/options.js');
 const { ${SITES[site].actions}: ACTIONS } = await import('/js/${SITES[site].constants}');
 const { initShiftArchive } = await import('/js/shared/shiftArchive.js');
 await loadOptions(ACTIONS);
+${site === 'gmail' ? SWEEP_CDP_SETUP : ''}
 const root = document.getElementById('root');
 const log = [];
 root.addEventListener('click', event => {
@@ -203,6 +268,7 @@ window.cases = {
   shown: id => ['archive', 'delete'].map(name => (button(id, name) && getComputedStyle(button(id, name)).display !== 'none' ? name : '-')).join(' '),
   orderOf: (id, name) => getComputedStyle(button(id, name)).order,
   held: () => document.documentElement.hasAttribute('data-inbox-shift'),
+  ${site === 'gmail' ? SWEEP_CDP_CASES : ''}
 };
 window.ready = true;
 </script></body>`;
@@ -269,7 +335,7 @@ const driveSite = async (site, url) => {
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16, modifiers: 0 });
       await mouse('mouseMoved', { x: 800, y: 600 });
       await sleep(SETTLE);
-      await run('document.getElementById("root").innerHTML = ""; cases.log.length = 0; document.activeElement?.blur?.()');
+      await run('document.getElementById("root").innerHTML = ""; cases.log.length = 0; cases.sweepLog && (cases.sweepLog.length = 0); document.activeElement?.blur?.()');
     };
 
     await send('Page.navigate', { url });
@@ -354,6 +420,38 @@ const driveSite = async (site, url) => {
     out.shiftClick = await run('cases.log.slice()');
     await reset();
 
+    if (site === 'gmail') {
+      const sweepAt = async () => {
+        await run('cases.addSweep()');
+        const point = await run('cases.sweepCenter()');
+        await mouse('mouseMoved', point);
+        return point;
+      };
+      const pressed = async (shiftBefore, shiftDuring) => {
+        const point = await sweepAt();
+        if (shiftBefore) {
+          await shiftKey(true);
+        }
+        await mouse('mousePressed', point, 1);
+        if (shiftDuring !== shiftBefore) {
+          await shiftKey(shiftDuring);
+        }
+        const shown = await run('cases.sweepIcon()');
+        await mouse('mouseReleased', point);
+        await sleep(SETTLE);
+        const acted = await run('cases.sweepLog.slice()');
+        await reset();
+        return { shown, acted };
+      };
+      out.sweepPlain = await pressed(false, false);
+      out.sweepShiftClick = await pressed(true, true);
+      out.sweepShiftPressedMidClick = await pressed(false, true);
+      out.sweepShiftReleasedMidClick = await pressed(true, false);
+      await sweepAt();
+      out.sweepScripted = [await run('cases.sweepScripted(false); cases.sweepScripted(true); cases.sweepLog.slice()')];
+      await reset();
+    }
+
     socket.close();
     return out;
   } finally {
@@ -432,10 +530,32 @@ for (const [site, out] of Object.entries(results)) {
     assert.equal(deleteShift, '3');
     is('orderShownShift', '- delete');
   });
+  if (site === 'gmail') {
+    test(`${site}: holding Shift swaps each sweep button's icon for a trash icon in the same box and colour, and releasing brings it back`, () => {
+      out.sweepRest.forEach((rest, index) => {
+        assert.deepEqual(rest.icons, ['sweep-icon']);
+        assert.equal(rest.box.split(',')[2] + ',' + rest.box.split(',')[3], '20,20');
+        assert.deepEqual(out.sweepShift[index].icons, ['sweep-trash']);
+        assert.deepEqual(out.sweepShift[index].box, rest.box);
+        assert.equal(out.sweepShift[index].color, rest.color);
+      });
+      assert.deepEqual(out.sweepReleased, out.sweepRest);
+    });
+    test(`${site}: the trash icon is one path, so its translucent strokes do not overlap`, () => assert.equal(out.trashPaths, 1));
+  }
 }
 
 for (const [site, out] of Object.entries(driven)) {
   const is = (key, expected) => assert.deepEqual(out[key], expected, `${site}: ${key}`);
+  if (site === 'gmail') {
+    test(`${site}: a mouse click on a sweep button does what its icon shows, even if Shift changes while the button is down`, () => {
+      is('sweepPlain', { shown: 'sweep-icon', acted: ['archive'] });
+      is('sweepShiftClick', { shown: 'sweep-trash', acted: ['delete'] });
+      is('sweepShiftPressedMidClick', { shown: 'sweep-icon', acted: ['archive'] });
+      is('sweepShiftReleasedMidClick', { shown: 'sweep-trash', acted: ['delete'] });
+    });
+    test(`${site}: a keyboard or scripted click on a sweep button follows its Shift key`, () => is('sweepScripted', [['archive', 'delete']]));
+  }
   test(`${site}: real Shift over a still pointer swaps and keeps the swap through Chrome's own pointer events until Shift goes up`, () => {
     is('holdStill', '- delete');
     is('holdAfterStaleMouseover', '- delete');

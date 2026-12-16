@@ -3,6 +3,7 @@ import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick }
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
 import { getOptions } from '../shared/options.js';
+import { shiftDeletes } from '../shared/shiftArchive.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { el, hasClass } from '../shared/utils.js';
 
@@ -107,14 +108,14 @@ const groupTooltip = (candidates: HTMLElement[]) => {
 export const createDateSweepButton = (timeRow: Element) => createSweepButton(
     'div',
     'sweep-button',
-    event => sweep(getDateGroupEmails(timeRow), event.shiftKey),
+    event => sweep(getDateGroupEmails(timeRow), shiftDeletes(event)),
     () => groupTooltip(getDateGroupEmails(timeRow))
   );
 
 const paneRows = () => Array.from(document.querySelectorAll<HTMLElement>(BUNDLE_PANE_ROWS));
 
 const createBundleSweepButton = () =>
-  createSweepButton('div', BUNDLE_SWEEP_CLASS, event => sweep(paneRows(), event.shiftKey), () => groupTooltip(paneRows()));
+  createSweepButton('div', BUNDLE_SWEEP_CLASS, event => sweep(paneRows(), shiftDeletes(event)), () => groupTooltip(paneRows()));
 
 export const syncBundleSweepButton = (bundlePane: Element | null) => {
   const anchor = bundlePane?.querySelector(BUNDLE_PANE_MORE_BUTTON)?.parentElement ?? null;
