@@ -51,6 +51,10 @@ This option is used to bundle emails by label in the inbox.
 This option will show a circle with the first letter initial of the sender, to the left of the email in your folder.
 - Toggle Enable/Disable
 
+#### Row Chips
+This option adds small link chips to list rows, and shows Gmail's own Track package and View order buttons on Gmail rows (Gmail hides them in this layout). Off by default.
+- Toggle Enable/Disable
+
 #### Archive and Delete
 This option marks unread mail as read when you archive or delete it, and is on by default. On Gmail it applies to a row's buttons, the e and # keys and sweeps. On Outlook it applies to a row's Archive and Delete buttons and to Shift-click on Archive (which deletes); Outlook's keys and ribbon don't mark mail read yet, and nothing changes in Deleted Items or while Outlook's Unread filter is on.
 - Toggle Enable/Disable

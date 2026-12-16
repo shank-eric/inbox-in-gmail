@@ -1,4 +1,4 @@
-import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors } from './constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE } from './constants.js';
 import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
@@ -81,6 +81,7 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (!options.rowChips && previous.rowChips) {
     document.querySelectorAll(`.${CLASSES.ROW_CHIPS_CLASS}`).forEach(chipsEl => chipsEl.remove());
     document.querySelectorAll<HTMLElement>('[data-chips-key]').forEach(rowEl => delete rowEl.dataset.chipsKey);
+    document.querySelectorAll(`[${TRACK_BUTTON_ATTRIBUTE}]`).forEach(buttonEl => buttonEl.removeAttribute(TRACK_BUTTON_ATTRIBUTE));
   }
 };
 
