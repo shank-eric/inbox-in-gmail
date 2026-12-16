@@ -191,6 +191,8 @@ export default {
           labels: emailLabels,
           sender: email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name,
           unread: !!email.isUnread(),
+          subject: email.getSubject(),
+          time: email.getTime(),
           item: email,
         });
       }

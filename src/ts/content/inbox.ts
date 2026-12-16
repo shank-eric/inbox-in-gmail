@@ -167,6 +167,8 @@ export default {
           labels: emailLabels,
           sender: email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null)),
           unread: !!email.isUnread(),
+          subject: email.getSubject(),
+          time: email.getTime(),
           item: email,
         });
       }

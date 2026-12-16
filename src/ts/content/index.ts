@@ -8,6 +8,7 @@ import { watchGmailSnooze } from './snooze.js';
 import markReadFirst from './markReadFirst.js';
 import { simulateClick } from './emailUtils.js';
 import { initShiftArchive } from '../shared/shiftArchive.js';
+import { startBundleAgeTimer } from '../shared/bundleAge.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
@@ -36,6 +37,7 @@ async function initInboxReborn() {
     return;
   }
   startContextWatch(cleanupGmail);
+  startBundleAgeTimer();
   checkForDarkMode();
   await loadOptions(GMAIL_QUICK_ACTIONS);
   inbox.observeEmails();

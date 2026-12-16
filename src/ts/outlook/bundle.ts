@@ -1,8 +1,8 @@
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_CLASSES, getCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { addClass, htmlToElements, removeClass } from '../shared/utils.js';
-import { type LabelStats, hasBundleRow, uniqueSenders } from '../shared/bundling.js';
+import { addClass, el, escapeHtml, htmlToElements, removeClass } from '../shared/utils.js';
+import { type LabelStats, bundleCountHTML, hasBundleRow, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundling.js';
 
 import { getOptions } from '../shared/options.js';
 import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';
@@ -76,10 +76,13 @@ export default class Bundle {
     }
     emailEl.style.width = '';
     addClass(emailEl, 'bundle-email');
-    const abbrev = title
-      .split(' ')
-      .map(word => word.substring(0, 1))
-      .join('');
+    const safeTitle = escapeHtml(title);
+    const abbrev = escapeHtml(
+      title
+        .split(' ')
+        .map(word => word.substring(0, 1))
+        .join('')
+    );
     const bundleWrapper = htmlToElements(`
     <div>
       <div
@@ -102,7 +105,7 @@ export default class Bundle {
                       tabindex="-1" role="checkbox" aria-checked="false" aria-label="Select a conversation"
                     >
                       <span
-                        role="img" id="avatar-${key}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${title}"
+                        role="img" id="avatar-${key}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${safeTitle}"
                       >
                         <span id="avatar-${key}__initials" class="fui-Avatar__initials rip04v ___456t1b0"
                         style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}"
@@ -123,7 +126,7 @@ export default class Bundle {
                     <div class="${EMAIL_PARTICIPANT_CONTAINERS} gy2aJ Ejrkd">
                       <span class="label-link"
                       style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}">
-                        ${title}
+                        ${safeTitle}
                       </span>
                     </div>
                   </div>
@@ -273,13 +276,21 @@ export default class Bundle {
   }
 
   addCount() {
-    const replacementHTML = `<span>${this.attrs.title}</span> <span class="bundle-count">(${this.attrs.count})</span>`;
+    const { title, count, emails } = this.attrs;
+    const since = oldestUnreadSince(emails);
+    const age = since === null ? '' : ageText(since, Date.now());
+    const ageHTML = age ? `<span class="bundle-age" title="Oldest unread" data-since="${since}">${age}</span>` : '';
+    const replacementHTML = `<span>${escapeHtml(title)}</span>${bundleCountHTML(count, emails)}${ageHTML}`;
     this.replaceHtml('.label-link', replacementHTML);
   }
 
   addSenders() {
-    const replacementHTML = `${uniqueSenders(this.attrs.senders).map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(',&nbsp;')}`;
-    this.replaceHtml('.bundle-senders', replacementHTML);
+    const names = uniqueSenders(this.attrs.senders)
+      .map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${escapeHtml(String(sender.name))}</span>`)
+      .join(',&nbsp;');
+    const subject = newestSubject(this.attrs.emails);
+    const subjectHTML = subject ? el('span', { className: 'bundle-subject', textContent: `\u00a0- ${subject}` }).outerHTML : '';
+    this.replaceHtml('.bundle-senders', names + subjectHTML);
   }
 
   checkUnread() {
@@ -302,9 +313,13 @@ export default class Bundle {
   }
 
   replaceHtml(selector: string, html: string) {
-    const el = this.element!.querySelector(selector);
-    if (el && el.innerHTML !== html) {
-      el.innerHTML = html;
+    const target = this.element!.querySelector(selector);
+    const parsed = target?.cloneNode(false) as Element | undefined;
+    if (target && parsed) {
+      parsed.innerHTML = html;
+      if (target.innerHTML !== parsed.innerHTML) {
+        target.innerHTML = html;
+      }
     }
   }
 }

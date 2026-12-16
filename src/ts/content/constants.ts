@@ -113,6 +113,7 @@ export const GMAIL_SELECTORS = {
   ROW_ARCHIVE_ACTION: '.bqY .brq',
   ROW_DELETE_ACTION: '.bqY .bru',
   ROW_REMINDER_TITLE: `.bog > .${CLASSES.REMINDER_TITLE_CLASS}`,
+  ROW_VOICE_TEXT: `.bog > .${VOICE_CLASSES.TEXT}`,
   ROW_MARK_READ_ACTION: '.bqY .brr',
   // a ticked row (gmail marks it x7)
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,

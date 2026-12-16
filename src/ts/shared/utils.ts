@@ -104,6 +104,9 @@ export const htmlToElements = (html: string) => {
   return template.content.firstElementChild as HTMLElement;
 };
 
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' };
+export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
+
 type ElProps = Partial<{
   id: string;
   className: string;
