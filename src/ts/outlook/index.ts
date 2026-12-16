@@ -1,6 +1,7 @@
 import inbox from './inbox.js';
 import { addClass, observeForElement } from '../shared/utils.js';
 import keyboard from './keyboard.js';
+import { watchOutlookSnooze } from './snooze.js';
 import { DELETED_ITEMS_ATTRIBUTE, OUTLOOK_QUICK_ACTIONS, OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
 import { isDeletedItemsPath, isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
@@ -49,6 +50,7 @@ function initInboxReborn() {
   startContextWatch(cleanupOutlook);
   // the key handler checks the route itself
   keyboard.init();
+  watchOutlookSnooze();
   initShiftArchive(OUTLOOK_QUICK_ACTIONS, { isLive: () => !isStopped() && !isDeletedItemsPath(document.location.pathname), press: button => button.click(), tooltipAttribute: 'title' });
   archiveMarksRead.init();
   onRouteChange(onRoute);

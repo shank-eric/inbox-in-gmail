@@ -79,6 +79,9 @@ const fakeOptionsPage = () => {
     children: [],
     handlers: {},
     dataset: {},
+    attrs: {},
+    setAttribute(name, value) { this.attrs[name] = value; },
+    removeAttribute(name) { delete this.attrs[name]; },
     focus() { globalThis.focused = this; },
     getBoundingClientRect() {
       const kids = [ids['#quick-action-order'], ids['#quick-action-hidden']].find(area => area.children.includes(this)).children;
@@ -100,6 +103,10 @@ const fakeOptionsPage = () => {
     '#quick-action-order': element(),
     '#quick-action-hidden': element(),
     '#quick-action-reset': { ...element(), disabled: false },
+    '#snooze-presets': element(),
+    '#snooze-preset-add': { ...element(), hidden: false },
+    '#snooze-presets-error': { hidden: true },
+    '#snooze-presets-incomplete': { hidden: true },
   };
   const parse = selector => selector.match(/input\[name=([\w-]+)\](:checked)?/);
   const ready = [];
@@ -126,6 +133,7 @@ const fakeOptionsPage = () => {
     handlers['email-aliases::input']();
     handlers['email-aliases::change']();
   };
+  const presetRows = () => ids['#snooze-presets'].children.map(row => ({ day: row.children[0], time: row.children[1], remove: row.children[2] }));
   const chips = (key = 'order') => ids[`#quick-action-${key}`].children;
   const names = (key = 'order') => chips(key).map(chip => chip.children[0]);
   const list = (key = 'order') => ids[`#quick-action-${key}`];
@@ -141,7 +149,7 @@ const fakeOptionsPage = () => {
   };
   const dragTo = (from, to, side = 'before') => dragAt(from, (to % 4) * 108 + (side === 'after' ? 75 : 25), Math.floor(to / 4) * 50 + 10)?.split(':')[1];
   const press = (index, key, area = 'order') => chips(area)[index].handlers.keydown({ key, preventDefault() {} });
-  return { inputs, ids, click, typeAliases, chips, names, list, event, dragAt, dragTo, press, restore: () => Promise.all(ready.map(fn => fn())) };
+  return { inputs, ids, click, typeAliases, presetRows, chips, names, list, event, dragAt, dragTo, press, restore: () => Promise.all(ready.map(fn => fn())) };
 };
 
 const SAVED = { archiveMarksRead: true, bundleOne: true, emailAliases: 'me@work.com', emailBundling: 'disabled', reminderTreatment: 'none', rowChips: false, showAvatar: 'disabled' };
@@ -204,7 +212,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [] });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], snoozePresets: m.DEFAULT_OPTIONS.snoozePresets });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -351,6 +359,111 @@ await test('popup: after a failed read the aliases box does not save over the re
   assert.deepEqual(s.sync.writes, [], 'nothing written');
   assert.equal(s.sync.data.emailAliases, 'me@work.com', 'real aliases kept');
   assert.equal(page.ids['#email-aliases-error'].hidden, false, 'error visible');
+});
+
+await test('snooze presets: missing from sync reads an empty list, as a copy nothing can edit', async () => {
+  fresh();
+  const m = await load('shared/storage.js');
+  const o = await m.readOptions();
+  assert.deepEqual(o.snoozePresets, []);
+  assert.notEqual(o.snoozePresets, m.DEFAULT_OPTIONS.snoozePresets, 'not the default list itself');
+  o.snoozePresets.push({ day: 'sun', time: '10:00' });
+  assert.deepEqual((await m.readOptions()).snoozePresets, []);
+  assert.deepEqual(m.DEFAULT_OPTIONS.snoozePresets, []);
+});
+
+await test('snooze presets: a synced empty list stays empty, junk entries are dropped', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [];
+  const m = await load('shared/storage.js');
+  assert.deepEqual((await m.readOptions()).snoozePresets, []);
+  s.sync.data.snoozePresets = [{ day: 'mon', time: '07:15' }, { day: 'mon' }, 'junk', { day: 'today', time: '25:00' }];
+  assert.deepEqual((await m.readOptions()).snoozePresets, [{ day: 'mon', time: '07:15' }]);
+  s.sync.data.snoozePresets = 'not a list';
+  assert.deepEqual((await m.readOptions()).snoozePresets, m.DEFAULT_OPTIONS.snoozePresets);
+});
+
+await test('snooze presets: a synced change reaches getOptions, cleaned; removing the key brings the empty list back', async () => {
+  const s = fresh();
+  globalThis.document = { body: { hasAttribute: () => false, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, querySelectorAll: () => [], getElementById: () => null };
+  const m = await load('shared/options.js');
+  const { DEFAULT_OPTIONS } = await load('shared/storage.js');
+  await m.loadOptions({ all: '', byName: {} });
+  assert.deepEqual(m.getOptions().snoozePresets, DEFAULT_OPTIONS.snoozePresets);
+  await s.sync.set({ snoozePresets: [{ day: 'fri', time: '16:00' }, { day: 'nope', time: '16:00' }] });
+  assert.deepEqual(m.getOptions().snoozePresets, [{ day: 'fri', time: '16:00' }]);
+  listeners.forEach(fn => fn({ snoozePresets: { oldValue: [] } }, 'sync'));
+  assert.deepEqual(m.getOptions().snoozePresets, DEFAULT_OPTIONS.snoozePresets);
+});
+
+const flush = () => new Promise(r => setTimeout(r, 500));
+
+await test('popup: the preset rows show the saved list, an edit saves only snoozePresets, Add and Remove follow', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [{ day: 'mon', time: '07:15' }, { day: 'sat', time: '09:00' }];
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const rows = page.presetRows();
+  assert.deepEqual(rows.map(r => [r.day.value, r.time.value]), [['mon', '07:15'], ['sat', '09:00']]);
+  rows[0].time.value = '08:30';
+  rows[0].time.handlers.input();
+  await flush();
+  assert.deepEqual(s.sync.writes, [{ snoozePresets: [{ day: 'mon', time: '08:30' }, { day: 'sat', time: '09:00' }] }]);
+  page.presetRows()[1].day.value = 'sun';
+  page.presetRows()[1].day.handlers.change();
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'mon', time: '08:30' }, { day: 'sun', time: '09:00' }]);
+  page.ids['#snooze-preset-add'].click();
+  assert.equal(page.presetRows().length, 3);
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets[2], { day: 'tomorrow', time: '09:00' });
+  page.presetRows()[0].remove.handlers.click();
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets.map(p => p.day), ['sun', 'tomorrow']);
+  assert.ok(s.sync.writes.every(write => Object.keys(write).join() === 'snoozePresets'), 'no other setting written');
+});
+
+await test('popup: a row with a blank time is flagged and left out of the save, the other rows still save', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [{ day: 'today', time: '13:00' }, { day: 'today', time: '18:00' }, { day: 'tomorrow', time: '08:00' }, { day: 'sat', time: '09:00' }];
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const [first, second] = page.presetRows();
+  first.time.value = '';
+  first.time.handlers.input();
+  second.time.value = '19:00';
+  second.time.handlers.input();
+  await flush();
+  assert.equal(s.sync.data.snoozePresets.length, 3, 'the blank row was left out');
+  assert.equal(s.sync.data.snoozePresets[0].time, '19:00');
+  assert.equal(page.presetRows()[0].time.attrs['aria-invalid'], 'true');
+  assert.equal(page.ids['#snooze-presets-incomplete'].hidden, false);
+  first.time.value = '12:00';
+  first.time.handlers.input();
+  await flush();
+  assert.equal(page.presetRows()[0].time.attrs['aria-invalid'], undefined);
+  assert.equal(page.ids['#snooze-presets-incomplete'].hidden, true);
+  assert.equal(s.sync.data.snoozePresets.length, 4);
+});
+
+await test('popup: after a failed read the presets do not save over the real list, and show an error', async () => {
+  const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  s.sync.data.snoozePresets = [{ day: 'fri', time: '16:00' }];
+  const page = fakeOptionsPage();
+  const consoleError = console.error;
+  console.error = () => {};
+  await load('options.js');
+  await page.restore();
+  console.error = consoleError;
+  assert.equal(page.ids['#snooze-presets-error'].hidden, false, 'error visible');
+  page.ids['#snooze-preset-add'].click();
+  page.presetRows()[0].time.value = '10:00';
+  page.presetRows()[0].time.handlers.input();
+  await flush();
+  assert.deepEqual(s.sync.writes, []);
+  assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'fri', time: '16:00' }]);
 });
 
 await test('round 1 finding 1: applyBodyAttributes restores a clobbered bundling attribute, no-op when present', async () => {

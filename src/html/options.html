@@ -87,6 +87,21 @@
         </div>
       </div>
       <div class="setting">
+        <div class="setting-title">Snooze Presets</div>
+        <div class="setting-content">
+          Your own snooze times, added to the Snooze menu in Gmail and Outlook, above Pick date. Gmail's and Outlook's own times stay. A "Today" time that
+          has already passed snoozes to the same time tomorrow.<br /><br />
+          <ol id="snooze-presets" class="snooze-presets"></ol>
+          <button type="button" id="snooze-preset-add">Add preset</button>
+          <p id="snooze-presets-error" class="setting-error" role="alert" hidden>
+            Couldn't load your saved presets, so changes here won't be saved. Close and reopen this page to try again.
+          </p>
+          <p id="snooze-presets-incomplete" class="setting-error" role="alert" hidden>
+            A preset without a time isn't saved. Set its time or remove it.
+          </p>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">Empty Inbox Image</div>
         <div class="setting-content">
           Choose an image to display when your inbox is empty<br /><br />

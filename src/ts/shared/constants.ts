@@ -24,6 +24,8 @@ export const CLASSES = {
 };
 
 export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
+export const NOTICE_ID = 'inbox-notice';
+export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';
 
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',

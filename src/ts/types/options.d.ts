@@ -9,4 +9,11 @@ interface InboxOptions {
   reminderTreatment?: string;
   rowChips?: boolean;
   showAvatar?: string;
+  snoozePresets?: SnoozePreset[];
+}
+
+type SnoozeDay = 'today' | 'tomorrow' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+interface SnoozePreset {
+  day: SnoozeDay;
+  time: string;
 }

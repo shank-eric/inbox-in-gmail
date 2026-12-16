@@ -1,5 +1,5 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
+import { CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, SNOOZE_ITEM_CLASS, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
 export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
@@ -43,6 +43,8 @@ const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 // outlook's own section / id hooks, picked over its hashed classes (Q8TCC, Mq3cC, MtujV) on the 12/5 selector check
 const PREVIEW_CONTAINER = '[data-app-section="MailReadCompose"]';
 const READING_PANE = '#ReadingPaneContainerId';
+const SNOOZE_DROPDOWN = '#Ribbon-571Dropdown';
+const SNOOZE_DIALOG = '.fui-DialogSurface[role="dialog"][aria-modal="true"]';
 export const TOP_BAR_CLASS = 'top-bar';
 
 export const OUTLOOK_SELECTORS = {
@@ -69,6 +71,19 @@ export const OUTLOOK_SELECTORS = {
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .ESO13 span, .LCQlV span, .uSUBc span`,
   EMAIL_LABELS: `${CLASS_SELECTORS.EMAIL_LABEL_CONTAINERS} ${CLASS_SELECTORS.EMAIL_LABEL_TEXTS}`,
   EMAIL_ROW_OUTER_CONTAINER: `${CLASS_SELECTORS.EMAIL_ROW_OUTER_CONTAINER_PRIMARY}, ${CLASS_SELECTORS.EMAIL_ROW_OUTER_CONTAINER_SECONDARY}`,
+  SNOOZE_BUTTON: 'button[data-unique-id="Ribbon-571"]',
+  SNOOZE_MENU: SNOOZE_DROPDOWN,
+  SNOOZE_SEPARATOR: '[role="separator"]',
+  SNOOZE_CHOOSE_DATE: '[data-ktp-target="ktp-h-s-z-c"]',
+  SNOOZE_DIALOG,
+  SNOOZE_DIALOG_SUGGESTION: `${SNOOZE_DIALOG} .fui-DialogContent button[value]`,
+  SNOOZE_DIALOG_CUSTOM_TIME: `${SNOOZE_DIALOG} .fui-DialogContent button:not([value])`,
+  SNOOZE_DATE_INPUT: `${SNOOZE_DIALOG} .fui-DatePicker input.fui-Input__input`,
+  SNOOZE_TIME_INPUT: `${SNOOZE_DIALOG} .fui-TimePicker input.fui-TimePicker__input`,
+  SNOOZE_TIME_EXPAND: `${SNOOZE_DIALOG} .fui-TimePicker .fui-Combobox__expandIcon`,
+  SNOOZE_TIME_OPTION: '.fui-TimePicker__listbox .fui-Option[role="option"]',
+  SNOOZE_DIALOG_SAVE: `${SNOOZE_DIALOG} .fui-DialogActions button:first-of-type`,
+  SNOOZE_DIALOG_CANCEL: `${SNOOZE_DIALOG} .fui-DialogActions button:last-of-type`,
 };
 
 // outlook's fluent v9 checkbox keeps its state on the outer span and the check icon, so we copy their whole classNames
@@ -136,7 +151,7 @@ export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}`,
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}, #${NOTICE_ID}, .${SNOOZE_ITEM_CLASS}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],
