@@ -1,13 +1,16 @@
 @import 'email-list';
 @import 'empty-inbox';
+@import 'folder-pane';
 @import 'dark-mode';
 @import '../shared/shortcut-overlay';
+@import '../row-chips';
+
+// BNwHL (hashed, no stable hook) is only the Promotions pill; outside the fallback nesting so it holds there too
+.l8vF9 span.BNwHL.levwU {
+  display: none;
+}
 
 #app {
-  #LeftRail {
-    display: none;
-  }
-
   // same level as #LeftRail
   .gU1Tf {
     width: 100%;

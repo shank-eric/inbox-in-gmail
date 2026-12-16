@@ -1,7 +1,9 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES, OPTION_ATTRIBUTES } from '../shared/constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
+export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
+export const DELETED_ITEMS_ATTRIBUTE = 'data-inbox-deleted-items';
 export const OUTLOOK_CLASSES = {
   EMAIL_ROW: 'l8vF9',
   EMAIL_ROW_OUTER_CONTAINER_PRIMARY: 'gDC9O',
@@ -15,8 +17,9 @@ export const OUTLOOK_CLASSES = {
   EMAIL_LABEL_CONTAINERS: 'F6Q1l',
   EMAIL_LABEL_TEXTS: 'cFOen',
   EMAIL_PARTICIPANT_CONTAINERS: 'DOWm0',
-  // container of the subject text in the email row
-  EMAIL_SUBJECT: 'apfbR',
+  // subject + snippet column of the row
+  EMAIL_TEXT_COLUMN: 'ovvvr',
+  EMAIL_SUBJECT_TEXT: 'TtcXM',
   HIDDEN_EMAIL_ROW: 'l9cM7',
   // list + preview wrapper; our scroll container
   LIST_SCROLL_CONTAINER: 'G8_Dc',
@@ -44,6 +47,8 @@ export const TOP_BAR_CLASS = 'top-bar';
 
 export const OUTLOOK_SELECTORS = {
   ...CLASS_SELECTORS,
+  // the subject's wrapper: .apfbR on a read row, .VEaov on an unread one
+  EMAIL_SUBJECT: `${CLASS_SELECTORS.EMAIL_TEXT_COLUMN} > :has(> ${CLASS_SELECTORS.EMAIL_SUBJECT_TEXT})`,
   PREVIEW_WRAPPER: '[data-app-section="ConversationContainer"]',
   PREVIEW_CONTAINER,
   PREVIEW_CONVERSATION_CONTAINER: '#ConversationReadingPaneContainer',
@@ -57,6 +62,9 @@ export const OUTLOOK_SELECTORS = {
   // date group headers ("Today", "Yesterday", ...)
   TIME_ROW: '[id^="groupHeader"]',
   ROW_CHECKBOX: '[role="checkbox"]',
+  APP_ROOT: '#app',
+  ROW_MARK_READ_ACTION: '.bvdCQ > button[aria-label="Mark as read"]',
+  UNREAD_FILTER_ON: '#mailListFilterMenu[aria-label="Unread"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}[aria-selected="true"]`,
   EMAIL_PARTICIPANTS: `${CLASS_SELECTORS.EMAIL_PARTICIPANT_CONTAINERS} span, .ESO13 span, .LCQlV span, .uSUBc span`,
   EMAIL_LABELS: `${CLASS_SELECTORS.EMAIL_LABEL_CONTAINERS} ${CLASS_SELECTORS.EMAIL_LABEL_TEXTS}`,
@@ -110,10 +118,25 @@ export const findCheckboxClasses = async () => {
   });
 };
 
+// outlook's hover buttons have no stable class, only an English aria-label
+export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
+  list: '.bvdCQ',
+  all: '.bvdCQ > *',
+  byName: {
+    archive: '.bvdCQ > button[aria-label="Archive"]',
+    delete: '.bvdCQ > button[aria-label="Delete"]',
+    markRead: '.bvdCQ > button[aria-label="Mark as read"], .bvdCQ > button[aria-label="Mark as unread"]',
+    pin: '.bvdCQ > button[aria-label^="Pin"], .bvdCQ > button[aria-label^="Unpin"]',
+    flag: '.bvdCQ > button[aria-label^="Flag"], .bvdCQ > button[aria-label^="Unflag"]',
+  },
+  hide: { delete: `html:not([${DELETED_ITEMS_ATTRIBUTE}]) .bvdCQ > button[aria-label="Archive"] ~ button[aria-label="Delete"]` },
+  swap: `html[${SHIFT_ATTRIBUTE}]:not([${DELETED_ITEMS_ATTRIBUTE}]) .bvdCQ > button[aria-label="Archive"]:has(~ button[aria-label="Delete"])`,
+};
+
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: '.preview-placeholder, .thread-snippet, .thread-collapse-toggle',
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],
@@ -128,6 +151,5 @@ export const OUTLOOK_CLEANUP = {
   PREVIEW_PANE_CLASSES: ['show-preview', 'bundle-preview', 'preview-compose', 'thread-expanded'],
   TOP_BAR: `.${TOP_BAR_CLASS}`,
   TOP_BAR_CLASS,
-  BODY_CLASSES: ['native-list-fallback'],
-  BODY_ATTRIBUTES: [OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [NATIVE_LIST_FALLBACK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING, OPTION_ATTRIBUTES.ROW_CHIPS],
 };

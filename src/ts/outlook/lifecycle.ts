@@ -1,17 +1,19 @@
 // Outlook's part of the stale-tab cleanup (see shared/lifecycle.ts).
 
 import { OUTLOOK_CLEANUP } from './constants.js';
+import { clearShiftHints } from '../shared/shiftArchive.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
 const {
   BUNDLE_ROW, OWN_NODES, DATE_HEADER, DATE_HEADER_PROPS, LABEL_HIDDEN, LABEL_TITLE, LABEL_TEXT, ORDERED_ROW, STICKY_ROWS, STICKY_CLASSES,
-  PREVIEW_PANE, PREVIEW_PANE_CLASSES, TOP_BAR, TOP_BAR_CLASS, BODY_CLASSES, BODY_ATTRIBUTES,
+  PREVIEW_PANE, PREVIEW_PANE_CLASSES, TOP_BAR, TOP_BAR_CLASS, BODY_ATTRIBUTES,
 } = OUTLOOK_CLEANUP;
 
 export const cleanupOutlook = () => {
   // the bundle row sits in an outer div of ours (bundle.ts:94)
   document.querySelectorAll(BUNDLE_ROW).forEach(row => (row.parentElement ?? row).remove());
   removeAll(OWN_NODES);
+  clearShiftHints();
   // outlook's own date headers: we only hid them (inbox.ts:134-137)
   clearStyles(DATE_HEADER, DATE_HEADER_PROPS);
   // category pills on Unbundled rows (email.ts:139-151): we hid the others and rewrote the Unbundled one's text
@@ -22,6 +24,5 @@ export const cleanupOutlook = () => {
   removeClasses(STICKY_ROWS, STICKY_CLASSES);
   removeClasses(PREVIEW_PANE, PREVIEW_PANE_CLASSES);
   removeClasses(TOP_BAR, [TOP_BAR_CLASS]);
-  removeClasses('body', BODY_CLASSES);
   BODY_ATTRIBUTES.forEach(attribute => document.body.removeAttribute(attribute));
 };

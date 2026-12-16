@@ -58,6 +58,35 @@
         </div>
       </div>
       <div class="setting">
+        <div class="setting-title">Row Chips</div>
+        <div class="setting-content">
+          Adds a small link chip to list rows that mention a tracking number, a GitHub or ADO link, a meeting link or a calendar invite, and shows Gmail's own Track package and View order buttons on Gmail rows<br /><br />
+          <input type="checkbox" name="row-chips" id="row-chips" />
+          <label for="row-chips">Show chips for tracking numbers, GitHub/ADO links and meeting links, and Gmail's Track package button (experimental)</label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-title">Archive and Delete</div>
+        <div class="setting-content">
+          Gmail: when you archive or delete from a row, with e or #, or with a sweep. Outlook: when you click a row's Archive or Delete button, or Shift-click Archive, but not with its Unread filter on. Outlook's keys and ribbon don't mark it read yet<br /><br />
+          <input type="checkbox" name="archive-marks-read" id="archive-marks-read" />
+          <label for="archive-marks-read">Mark unread mail as read when you archive or delete it</label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-title">Quick Actions</div>
+        <div class="setting-content">
+          The buttons that appear when you hover a row, left to right. Drag a button between the two areas to show or hide it, or focus one and press Left or Right to move it, Down to hide it, Up to show it. Hiding is visual only. Delete is hidden only beside a working Archive, so it still shows in the Archive view. Greyed-out buttons and Snooze in the Archive view are always hidden. Each site keeps its own order until you reorder. Actions a site doesn't have are skipped there, and Outlook only shows the buttons turned on in Outlook's own settings.<br /><br />
+          <ul id="quick-action-order" class="quick-actions"></ul>
+          <div class="quick-action-heading">Hidden</div>
+          <ul id="quick-action-hidden" class="quick-actions"></ul>
+          <button type="button" id="quick-action-reset">Reset to defaults</button>
+          <p id="quick-action-error" class="setting-error" role="alert" hidden>
+            Couldn't load your saved buttons, so changes here won't be saved. Close and reopen this page to try again.
+          </p>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">Empty Inbox Image</div>
         <div class="setting-content">
           Choose an image to display when your inbox is empty<br /><br />

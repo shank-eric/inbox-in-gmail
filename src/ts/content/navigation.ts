@@ -1,15 +1,15 @@
-import { addClass, hasClass, labelSearchSlug, observeForCondition, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, hasClass, htmlToElements, labelSearchSlug, observeForCondition, observeForElement } from '../shared/utils.js';
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { ARCHIVE_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { isStopped } from '../shared/lifecycle.js';
 
 const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
-const { BUNDLE_PAGE_CLASS, BUNDLE_WRAPPER_CLASS } = CLASSES;
+const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { HEADER_LOGO_CLASS } = ContentClasses;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 const BUNDLE_ROW_TIMEOUT_MS = 15000;
@@ -66,10 +66,6 @@ export default {
   },
   async updateHeader() {
     await observeForElement(document, HEADER_LOGO);
-    const gSuiteLogo = document.querySelector('.gb_ua.gb_ra.gb_va');
-    if (gSuiteLogo) {
-      addClass(document.body, 'g-suite');
-    }
     this.handleSearchSubmit();
     this.handleHashChange();
   },
@@ -86,10 +82,11 @@ export default {
     }
   },
   handleHashChange() {
-    // stopped after an extension reload: gmail handles the hash, no title or bundle-page class from us
+    // stopped after an extension reload: gmail handles the hash, no title from us
     if (isStopped()) {
       return;
     }
+    document.documentElement.toggleAttribute(ARCHIVE_VIEW_ATTRIBUTE, isInArchive());
     let { hash } = window.location;
     // eslint-disable-next-line prefer-destructuring
     hash = hash.split('/')[0].split('?')[0];
@@ -97,9 +94,7 @@ export default {
     if (isInBundle()) {
       hash = '#inbox';
       title = 'inbox';
-      addClass(document.body, BUNDLE_PAGE_CLASS);
     } else {
-      removeClass(document.body, BUNDLE_PAGE_CLASS);
       if (isInArchive()) {
         hash = ARCHIVE_HASH;
         title = 'archive';
@@ -132,8 +127,7 @@ export default {
     const composeContainer = await observeForElement(document, COMPOSE_CONTAINER);
     const mainContainer = document.querySelector(MAIN_CONTAINER)!;
     moveCompose(composeContainer, mainContainer);
-    const addReminder = document.createElement('div');
-    addReminder.className = 'add-reminder';
+    const addReminder = htmlToElements('<div class="add-reminder"></div>');
     addReminder.addEventListener('click', openReminder);
     composeContainer.querySelector('.z0')!.appendChild(addReminder);
     if (navExpanded && menuButton) {

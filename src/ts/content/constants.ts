@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -42,18 +42,19 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
+  ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled',
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  MOVE_TO_INBOX_CLASS: 'move-to-inbox',
+  APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
-  LEFT_HAND_CHAT_CLASS: 'left-hand-chat',
-  RIGHT_HAND_CHAT_CLASS: 'right-hand-chat',
+  BUNDLE_MISSING_CLASS: 'bundle-missing',
 };
 
 export const GMAIL_CLASSES = {
@@ -63,7 +64,9 @@ export const GMAIL_CLASSES = {
   EMAIL_LABEL_TEXTS: 'av',
   EMAIL_LABELS: 'at',
   EMAIL_PARTICIPANT_CONTAINERS: 'yW',
+  EMAIL_SNIPPET: 'y2',
   EMAIL_SUBJECT: 'y6',
+  EMAIL_SUBJECT_LINE: 'xT',
   EMAIL_ROW: 'zA',
   // star button: current gmail marks only the unstarred one (aXw); older markup marked the starred one instead
   STAR_UNSTARRED: 'aXw',
@@ -80,7 +83,6 @@ export const GMAIL_CLASSES = {
   LEFT_NAV_LABEL_OPTIONS: 'nL',
   LEFT_NAV_LABEL_ICON: 'qj',
   LEFT_NAV_COLLAPSED: 'bhZ',
-  CHAT_SIDE_CONTAINER: 'aeN',
 };
 
 const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
@@ -113,7 +115,6 @@ export const GMAIL_SELECTORS = {
   IMPORTANT_ROW: '.aHS-bns',
   LEFT_NAV_ROW_PREFIX: 'aHS-',
   LEFT_NAV_CONTAINER: '.ajl.aib .wT',
-  CHAT_CONTAINER: 'div[aria-label="Hangouts"][role="complementary"]',
   NAVIGATION: '[role=navigation]',
   CATEGORY_ROWS: '.byl.aJZ .aim .TO',
   CATEGORY_UPDATES: '.aS4',
@@ -123,17 +124,64 @@ export const GMAIL_SELECTORS = {
   ANY_CATEGORY_ROW: '.byl.aJZ .aim .TO[class*="aS"]',
   ROW_CHECKBOX: '.aid [role="checkbox"]',
   SELECTED_EMAIL: `${CLASS_SELECTORS.EMAIL_ROW}.btb`,
+  // gmail's keyboard cursor row, which exists only while its keyboard shortcuts are on
+  CURSOR_EMAIL_ROW: `[role=main] ${CLASS_SELECTORS.EMAIL_ROW}.btb:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the tagged inbox pane, whose own rows stay in the DOM under an open bundle's results pane
   INBOX_PANE: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"]`,
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
   MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
+  TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
+  MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"], [role="menu"] [role="menuitem"][act="304"]',
+  TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
+  MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
+  BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,
+  BUNDLE_PANE_PAGING: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .amD:not([aria-disabled="true"])`,
+  LOADING_INDICATOR: '.sq.bjE.bFQ:not(.bFR)',
+  BUNDLE_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] ${CLASS_SELECTORS.EMAIL_ROW}`,
+  TOOLBAR_LABELS: '[gh="mtb"] .mw[aria-haspopup]',
+  TOOLBAR_MORE: '[gh="mtb"] .nf[aria-haspopup]',
+  MENU_SUBMENU_ITEM: '[role="menu"] [role="menuitem"][aria-haspopup="true"]',
+  MENU_LABEL_ITEM: '.J-M [role="menuitemcheckbox"]',
+  LABEL_MENU: '.J-M',
+  LABEL_DIALOG: '[role="alertdialog"]',
   ARCHIVE_BUTTON: '.G-atb [act="7"]',
+  DELETE_BUTTON: '.G-atb [act="10"]',
   MARK_READ_BUTTON: '.G-atb [act="1"]',
+  ROW_ARCHIVE_ACTION: '.bqY .brq',
+  ROW_DELETE_ACTION: '.bqY .bru',
+  ROW_MARK_READ_ACTION: '.bqY .brr',
+  // a ticked row (gmail marks it x7)
+  TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
+};
+
+export const ARCHIVE_VIEW_ATTRIBUTE = 'data-inbox-archive-view';
+
+export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
+  list: '.bqY',
+  all: '.bqY .bqX',
+  byName: {
+    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW)`,
+    delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
+    markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
+    snooze: '.bqY .brv',
+    moveToInbox: `.bqY .${CLASSES.MOVE_TO_INBOX_CLASS}`,
+    label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
+  },
+  hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
+  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
+  // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
+  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
+  count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },
 };
 
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
+export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
+export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
+export const TRACK_BUTTON_LABELS = ['Track package', 'View order'];
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
+export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
@@ -151,10 +199,24 @@ export const GMAIL_CLEANUP = {
   // gmail's own RSVP action, which our calendar node holds
   CALENDAR_RSVP_ACTION: '.aKS',
   // our nodes to remove outright; .main-menu (leftNav.ts:56) and .google-menu-placeholder (leftNav.ts:36-43) stay
-  OWN_NODES: `.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.TIME_ROW}, .${CLASSES.AVATAR_CLASS}, .bundle-placeholder, .preview-placeholder, .add-reminder, .${CLASSES.ARCHIVE_ITEM_CLASS}, #${SWEEP_NOTICE_ID}`,
+  OWN_NODES: [
+    `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
+    `.${CLASSES.TIME_ROW}`,
+    `.${CLASSES.AVATAR_CLASS}`,
+    '.bundle-placeholder',
+    `.${BUNDLE_SWEEP_CLASS}`,
+    '.preview-placeholder',
+    '.add-reminder',
+    `.${CLASSES.ARCHIVE_ITEM_CLASS}`,
+    `.${CLASSES.MOVE_TO_INBOX_CLASS}`,
+    `.${CLASSES.APPLY_LABEL_CLASS}`,
+    `#${SWEEP_NOTICE_ID}`,
+    `.${CLASSES.ROW_CHIPS_CLASS}`,
+    `.${CLASSES.BUNDLE_MISSING_CLASS}`,
+  ].join(', '),
+  TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,
-  BODY_CLASSES: ['dark-mode', CLASSES.BUNDLE_PAGE_CLASS],
-  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING],
+  BODY_ATTRIBUTES: [SWEEP_ATTRIBUTE, DARK_MODE_ATTRIBUTE, LABEL_PICK_ATTRIBUTE, OPTION_ATTRIBUTES.AVATARS, OPTION_ATTRIBUTES.BUNDLING, OPTION_ATTRIBUTES.ROW_CHIPS],
 };

@@ -1,10 +1,10 @@
-import { DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
+import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
-import { addClass, hasClass, observeForElement, removeClass } from '../shared/utils.js';
+import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { isStopped } from '../shared/lifecycle.js';
 
-const { SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { CURSOR_EMAIL_ROW } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { STAR_STARRED_LEGACY, STAR_STARRED_LEGACY_ALT, STAR_UNSTARRED } = GMAIL_CLASSES;
 
@@ -16,8 +16,7 @@ export interface Participant {
 export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
   let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
-    avatarElement = document.createElement('div');
-    avatarElement.className = CLASSES.AVATAR_CLASS;
+    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}"></div>`);
     avatarWrapperEl.appendChild(avatarElement);
   }
 
@@ -96,6 +95,12 @@ export const simulateClick = (element: Element) => {
   ['mousedown', 'mouseup', 'click'].forEach(type => element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window })));
 };
 
+// gmail's selection toolbar button, or null while it is hidden (nothing ticked, or the view has no such action)
+export const findToolbarButton = (row: Element, selector: string) => {
+  const button = row.closest('[role=main]')?.querySelector<HTMLElement>(`:scope > ${selector}`);
+  return button && button.getClientRects().length > 0 ? button : null;
+};
+
 // the classic compose button, then the newer one
 const COMPOSE_BUTTONS = [GMAIL_SELECTORS.COMPOSE_BUTTON_CLASSIC, GMAIL_SELECTORS.COMPOSE_BUTTON_NEW, GMAIL_SELECTORS.COMPOSE_BUTTON_ATTR];
 
@@ -152,10 +157,22 @@ export const getThreadId = (emailEl: Element, threadAttr = 'data-thread-id') => 
   return selectedThread && selectedThread.getAttribute(threadAttr);
 };
 
+export const getLegacyThreadId = (emailEl: Element) => getThreadId(emailEl, 'data-legacy-thread-id');
+
+export const describeRow = (row: Element) => {
+  const sender = row.querySelector(GMAIL_SELECTORS.EMAIL_PARTICIPANTS);
+  const parts = [sender?.getAttribute('name') || sender?.textContent, row.querySelector(GMAIL_SELECTORS.EMAIL_SUBJECT)?.textContent];
+  return parts.map(part => part?.trim()).filter(Boolean).join(', ') || '(no sender or subject)';
+};
+
 // aXw marks the unstarred star; older markup marked the starred one (T-KT-Jp, N6cuDc)
 export const isStarredRow = (emailEl: Element) => {
   const starContainer = emailEl.querySelector('.T-KT');
-  return (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) || !!hasClass(starContainer, STAR_STARRED_LEGACY) || !!hasClass(starContainer, STAR_STARRED_LEGACY_ALT);
+  return (
+    (!!starContainer && !hasClass(starContainer, STAR_UNSTARRED)) ||
+    !!hasClass(starContainer, STAR_STARRED_LEGACY) ||
+    !!hasClass(starContainer, STAR_STARRED_LEGACY_ALT)
+  );
 };
 export const checkImportantMarkers = () => document.querySelector(`${GMAIL_SELECTORS.EMAIL_ROW}:not(.${BUNDLE_WRAPPER_CLASS}) td.WA.xY`);
 export const getTabs = () => Array.from(document.querySelectorAll<HTMLElement>('.aKz')).map(el => el.innerText);
@@ -182,7 +199,7 @@ export const setCurrentBundle = () => {
   if (slug) {
     selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`);
   } else {
-    const selectedEmail = document.querySelector(`[role=main] ${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
+    const selectedEmail = document.querySelector(CURSOR_EMAIL_ROW);
     if (selectedEmail && selectedEmail.getAttribute('data-inbox') === 'bundled') {
       const [key] = (selectedEmail.getAttribute('data-bundle-keys') || '').split(' ');
       if (key) selectedBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-inbox="${key}"]`);
@@ -201,4 +218,4 @@ export const openInbox = () => {
   window.location.href = '#inbox';
 };
 
-export const isDarkMode = () => hasClass(document.querySelector('body'), 'dark-mode');
+export const isDarkMode = () => document.body.hasAttribute(DARK_MODE_ATTRIBUTE);

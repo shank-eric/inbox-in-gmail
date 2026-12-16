@@ -1,10 +1,14 @@
 import leftNav from './leftNav.js';
 import navigation from './navigation.js';
 import inbox from './inbox.js';
-import { addClass, observeForElement } from '../shared/utils.js';
+import { observeForElement } from '../shared/utils.js';
+import { DARK_MODE_ATTRIBUTE, GMAIL_QUICK_ACTIONS } from './constants.js';
 import keyboard from './keyboard.js';
-import { claimInstance } from './instance.js';
-import { startContextWatch } from '../shared/lifecycle.js';
+import markReadFirst from './markReadFirst.js';
+import { simulateClick } from './emailUtils.js';
+import { initShiftArchive } from '../shared/shiftArchive.js';
+import { isStopped, startContextWatch } from '../shared/lifecycle.js';
+import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
 
@@ -16,7 +20,7 @@ async function checkForDarkMode() {
   const darkThemeColors = ['rgb(0, 0, 0)', 'rgb(24, 26, 27)', 'rgb(17, 17, 17)', 'rgb(13, 14, 14)', 'rgb(34, 34, 34)'];
   const gmailDarkTheme = darkThemeColors.includes(backgroundColor);
   if (gmailDarkTheme) {
-    addClass(document.body, 'dark-mode');
+    document.body.setAttribute(DARK_MODE_ATTRIBUTE, '');
   }
 }
 
@@ -32,10 +36,12 @@ async function initInboxReborn() {
   }
   startContextWatch(cleanupGmail);
   checkForDarkMode();
-  await loadOptions();
+  await loadOptions(GMAIL_QUICK_ACTIONS);
   inbox.observeEmails();
   navigation.init();
   keyboard.init();
+  initShiftArchive(GMAIL_QUICK_ACTIONS, { isLive: () => isActiveInstance() && !isStopped(), press: simulateClick, tooltipAttribute: 'data-tooltip' });
+  markReadFirst.init();
   leftNav.init();
 }
 

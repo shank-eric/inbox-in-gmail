@@ -1,10 +1,12 @@
 import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS } from './constants.js';
 import calendar from './calendar.js';
+import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { applyRowChips, collapseText } from '../shared/rowChips.js';
 
 import {
   addClass,
@@ -18,9 +20,10 @@ import {
 } from '../shared/utils.js';
 
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
-const { REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
+const { CALENDAR_ATTACHMENT_CLASS, REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT } = GMAIL_SELECTORS;
+const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET, EMAIL_SUBJECT, EMAIL_SUBJECT_LINE } =
+  GMAIL_SELECTORS;
 
 export interface EmailDateInfo {
   date: Date;
@@ -43,6 +46,10 @@ export default class Email {
     }
     this.processCalendar();
     this.processDate(prevDate);
+    if (options.rowChips) {
+      this.processChips();
+      this.processTrackButton();
+    }
     this.setupPreview();
   }
 
@@ -217,6 +224,24 @@ export default class Email {
     }
   }
 
+  processChips() {
+    const subjectEl = this.emailEl.querySelector(`${EMAIL_SUBJECT_LINE} > ${EMAIL_SUBJECT}`);
+    if (!subjectEl) {
+      return;
+    }
+    const subject = collapseText(subjectEl.textContent);
+    const snippet = collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
+    // .aKS also holds non-invite quick actions, so only our calendar marker counts
+    const hasInvite = !!this.emailEl.querySelector(`.${CALENDAR_ATTACHMENT_CLASS}`);
+    applyRowChips(this.emailEl, subjectEl, subject, snippet, 'https://calendar.google.com/calendar/r', hasInvite);
+  }
+
+  processTrackButton() {
+    const buttons = Array.from(this.emailEl.querySelectorAll<HTMLElement>('.aKS'));
+    const shown = buttons.find(button => TRACK_BUTTON_LABELS.includes(querySelectorText('.aJ6', button)));
+    buttons.forEach(button => (button === shown ? button.setAttribute(TRACK_BUTTON_ATTRIBUTE, 'true') : button.removeAttribute(TRACK_BUTTON_ATTRIBUTE)));
+  }
+
   processReminder() {
     const { element: subjectEl, text: subject } = querySelectorWithText('.bog span', this.emailEl);
 
@@ -262,6 +287,9 @@ export default class Email {
       return;
     }
     const target = event.target as HTMLElement;
+    if (target.closest(`[${TRACK_BUTTON_ATTRIBUTE}]`)) {
+      return;
+    }
     this.emailEl.setAttribute('data-selected', 'true');
 
     if (this.emailEl.getAttribute('data-inbox') && isInBundle()) {

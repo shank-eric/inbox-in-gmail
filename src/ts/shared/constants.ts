@@ -13,19 +13,47 @@ export const DATE_LABELS = {
 export const CLASSES = {
   AVATAR_EMAIL_CLASS: 'email-with-avatar',
   AVATAR_CLASS: 'avatar',
-  BUNDLE_PAGE_CLASS: 'bundle-page',
   BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
+  ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
 };
 
+export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
+
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',
+  ROW_CHIPS: 'data-inbox-row-chips',
+};
+
+export const QUICK_ACTIONS = [
+  { name: 'archive', label: 'Archive', sites: 'Gmail, Outlook' },
+  { name: 'delete', label: 'Delete', sites: 'Gmail, Outlook' },
+  { name: 'markRead', label: 'Mark read / unread', sites: 'Gmail, Outlook' },
+  { name: 'snooze', label: 'Snooze', sites: 'Gmail' },
+  { name: 'pin', label: 'Pin', sites: 'Outlook' },
+  { name: 'flag', label: 'Flag', sites: 'Outlook' },
+  { name: 'moveToInbox', label: 'Move to Inbox', sites: 'Gmail' },
+  { name: 'label', label: 'Label', sites: 'Gmail' },
+];
+export const QUICK_ACTION_NAMES = QUICK_ACTIONS.map(action => action.name);
+export const SHIFT_ATTRIBUTE = 'data-inbox-shift';
+export const QUICK_ACTION_STYLE_ID = 'inbox-quick-action-order';
+export const DEFAULT_QUICK_ACTION_HIDDEN = ['delete', 'markRead', 'flag'];
+export type QuickActionSelectors = {
+  list: string;
+  all: string;
+  byName: Record<string, string>;
+  hide?: Record<string, string>;
+  // the Archive button of a row that also has Delete, which Delete replaces while Shift is held
+  swap?: string;
+  inactive?: string;
+  count?: { row: string; buttons: string };
 };
 
 export const RELOAD_BAR_ID = 'inbox-reload-bar';

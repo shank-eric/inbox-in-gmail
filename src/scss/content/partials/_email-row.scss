@@ -175,6 +175,40 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
       //action-button-item
       .bqX {
         margin: 0 10px;
+
+        &.apply-label {
+          background: url('https://www.gstatic.com/images/icons/material/system/2x/label_black_20dp.png') center / 20px no-repeat;
+          opacity: 0.71;
+          cursor: pointer;
+
+          &:hover {
+            opacity: 1;
+          }
+
+          body[data-inbox-dark-mode] &,
+          html[data-darkreader-scheme='dark'] & {
+            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/label_white_20dp.png');
+          }
+
+          &.picking {
+            anchor-name: --ig-label-pick;
+          }
+        }
+
+        &.move-to-inbox {
+          background: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_black_20dp.png') center / 20px no-repeat;
+          opacity: 0.71;
+          cursor: pointer;
+
+          &:hover {
+            opacity: 1;
+          }
+
+          body[data-inbox-dark-mode] &,
+          html[data-darkreader-scheme='dark'] & {
+            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
+          }
+        }
       }
     }
   }

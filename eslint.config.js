@@ -34,6 +34,14 @@ export default defineConfig(
       'no-plusplus': 'off',
       quotes: ['error', 'single'],
       radix: ['error', 'as-needed'],
+      'no-restricted-properties': [
+        'error',
+        { object: 'document', property: 'createElement', message: 'Use htmlToElements() from shared/utils for markup of our own constants, and el() when the text comes from mail, labels or the page (createElementNS is fine for SVG).' },
+      ],
     },
+  },
+  {
+    files: ['src/ts/shared/utils.ts'],
+    rules: { 'no-restricted-properties': 'off' },
   }
 );

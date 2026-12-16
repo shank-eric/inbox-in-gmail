@@ -1,0 +1,39 @@
+//classes are hashed and data-folder-name is localised: anchor on ids, roles and aria-selected only
+//never a region that also holds role=main or role=listbox
+[role='region']:has(#folderPaneDroppableContainer):not(:has([role='region'] #folderPaneDroppableContainer)):not(:has([role='main'], [role='listbox'])) {
+  background-color: rgb(255, 255, 255);
+}
+
+#folderPaneDroppableContainer {
+  background-color: rgb(255, 255, 255);
+
+  [role='tree'] {
+    > div:has(#favoritesRoot),
+    > #folderPanePinFavoritesFolderContainer {
+      padding: 8px 0;
+    }
+
+    > div:has(#favoritesRoot) {
+      border-bottom: 1px solid rgb(221, 221, 221);
+    }
+  }
+
+  [role='treeitem'] {
+    height: 40px;
+    border-radius: 2px;
+    font-weight: normal;
+
+    //a chevron span can come before the icon, so the label is the span after the icon div
+    > div + span {
+      font-weight: normal;
+    }
+
+    > div + span ~ span:last-child:not(.screenReaderOnly) {
+      display: none;
+    }
+
+    &[aria-selected='true'] > div + span {
+      font-weight: bold;
+    }
+  }
+}

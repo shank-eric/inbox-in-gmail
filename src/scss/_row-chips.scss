@@ -1,0 +1,49 @@
+body:not([data-inbox-row-chips]) .row-chips {
+  display: none;
+}
+
+.row-chips {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+
+  .row-chip {
+    border: 1px solid #c4c7c5;
+    border-radius: 8px;
+    color: #444746;
+    font-size: 11px;
+    line-height: 14px;
+    padding: 0 6px;
+    text-decoration: none;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    &[data-kind='tracking'] {
+      border-color: #a8c7fa;
+    }
+
+    &[data-kind='meeting'],
+    &[data-kind='invite'] {
+      border-color: #9fd5b0;
+    }
+  }
+}
+
+//dark reader flattens page variables, so dark colours are literal
+body[data-inbox-dark-mode],
+html.dark,
+html[data-darkreader-scheme='dark'] {
+  .row-chips .row-chip {
+    border-color: #5f6368;
+    color: #e3e3e3;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+}

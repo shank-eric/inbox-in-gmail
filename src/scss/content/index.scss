@@ -4,6 +4,7 @@
 @import 'email-list';
 @import 'email-list-skinny';
 @import 'email';
+@import 'track-button';
 @import 'reminder';
 @import 'floating-buttons';
 @import 'header';
@@ -11,18 +12,11 @@
 @import 'dark-mode';
 @import 'categories';
 @import '../shared/shortcut-overlay';
+@import '../row-chips';
 
 //email-grouping-headers
 .Wg.aAr {
   display: none;
-}
-
-.left-hand-chat,
-.g-suite {
-  //popup-container (holds hangouts chats and email compose)
-  .dw {
-    left: -40px;
-  }
 }
 
 .bkK > .nH {
@@ -123,4 +117,33 @@ div[aria-label='Inbox tip'] {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: 0 -1px 0 #e0e0e0, 0 0 2px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.24) !important;
+}
+
+body[data-inbox-label-pick] {
+  .J-M:not(:has([role='menuitemcheckbox'])) {
+    visibility: hidden;
+  }
+
+  .J-M:has([role='menuitemcheckbox']) {
+    position-anchor: --ig-label-pick;
+    position-visibility: always; // the button's row loses its hover while the menu is open
+    top: anchor(bottom) !important;
+    left: auto !important;
+    right: anchor(right) !important;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+.sweep-trash {
+  display: none;
+}
+
+html[data-inbox-shift] {
+  .sweep-icon {
+    display: none;
+  }
+
+  .sweep-trash {
+    display: block;
+  }
 }

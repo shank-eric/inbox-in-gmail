@@ -1,4 +1,4 @@
-import { addClass, hasClass } from '../shared/utils.js';
+import { hasClass, htmlToElements } from '../shared/utils.js';
 import { DATE_LABELS, MONTHS } from '../shared/constants.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
 import { createDateSweepButton } from './sweep.js';
@@ -42,11 +42,9 @@ export default {
       }
       previousSibling.remove();
     }
-    const timeRow = document.createElement('div');
-    addClass(timeRow, TIME_ROW);
+    const timeRow = htmlToElements(`<div class="${TIME_ROW}"></div>`);
 
-    const time = document.createElement('div');
-    time.className = 'time';
+    const time = htmlToElements('<div class="time"></div>');
     // innerText treats null as ''
     time.innerText = label ?? '';
     timeRow.appendChild(time);

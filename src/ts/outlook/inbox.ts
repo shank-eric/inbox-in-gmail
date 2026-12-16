@@ -1,9 +1,9 @@
-import { addClass, bundleKey, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
+import { addClass, bundleKey, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
 import { CLASSES } from '../shared/constants.js';
-import { findCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
+import { findCheckboxClasses, NATIVE_LIST_FALLBACK_ATTRIBUTE, OUTLOOK_SELECTORS } from './constants.js';
 
 import Email from './email.js';
 import Bundle, { type BundleStats } from './bundle.js';
@@ -40,9 +40,7 @@ const showEmptyInboxImage = (container: Element, imgData: string) => {
   document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
   addClass(container, EMPTY_INBOX_CLASS);
   if (!container.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
-    const image = document.createElement('div');
-    image.className = `${EMPTY_INBOX_CLASS}__image`;
-    container.prepend(image);
+    container.prepend(htmlToElements(`<div class="${EMPTY_INBOX_CLASS}__image"></div>`));
   }
 };
 
@@ -100,7 +98,7 @@ export default {
         applyBodyAttributes();
         // kill-switch: if outlook floods our full-height list with rows, fall back to its native list before the page locks up
         const runawayRows = document.querySelectorAll(EMAIL_ROW).length > 300;
-        document.body.classList.toggle('native-list-fallback', runawayRows);
+        document.body.toggleAttribute(NATIVE_LIST_FALLBACK_ATTRIBUTE, runawayRows);
         if (runawayRows) {
           await emailPreview.hidePreview();
         } else {

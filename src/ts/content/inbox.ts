@@ -1,9 +1,9 @@
 import Email from './email.js';
 import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addClass, addPixels, bundleKey, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { addPixels, bundleKey, htmlToElements, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
-import { isSweepView } from './sweep.js';
+import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 import { CLASSES, GMAIL_SELECTORS, SWEEP_ATTRIBUTE, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
@@ -11,8 +11,11 @@ import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
+import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
+import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
+import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
-const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
 // document.querySelectorAll('.v1') -- gmail's loading indicator
@@ -79,6 +82,7 @@ export default {
         setPaneStyle(inbox, 'display', 'none');
       }
     }
+    dropStaleAlert();
     this.moveBundleElement();
     emailPreview.checkPreview();
     this.processEmails();
@@ -87,6 +91,7 @@ export default {
       // above the open row), and that starts no new pass, so place the results pane under the row now
       this.moveBundleElement();
     }
+    syncMissingAlert();
   },
   processEmails() {
     // stopped after an extension reload: our rows and labels were removed, do not add them back
@@ -99,6 +104,9 @@ export default {
     const emailElements = Array.from(document.querySelectorAll<HTMLElement>(isInBundle() ? `${MAIN_PANE_ROWS}, ${INBOX_PANE_ROWS}` : MAIN_PANE_ROWS));
     // rows on show before this pass; any of them a bundle hides below gets unticked
     const shownRows = emailElements.filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
+    const isInMoveToInboxViewFlag = isInMoveToInboxView();
+    removeStaleMoveToInboxButtons();
+    removeStaleApplyLabelButtons();
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
       selectedEmail = document.querySelector(`[role="main"] ${SELECTED_EMAIL}`);
@@ -129,6 +137,10 @@ export default {
       }
       const email = new Email(emailElement, prevDate);
       prevDate = email.dateInfo.date;
+      if (isInMoveToInboxViewFlag) {
+        addMoveToInboxButton(emailElement);
+      }
+      addApplyLabelButton(emailElement);
 
       const emailLabels = email.getLabels().map(label => label.title);
 
@@ -230,23 +242,24 @@ export default {
       const bundlePane = bundlePanes[bundlePanes.length - 1];
 
       if (inboxPane && bundlePane && inboxPane !== bundlePane) {
-        const loading = document.querySelectorAll('.sq.bjE.bFQ:not(.bFR)').length > 0;
+        const loading = document.querySelectorAll(LOADING_INDICATOR).length > 0;
         const bundleEmails = bundlePane.querySelectorAll(`${EMAIL_ROW}`);
         if (!bundleEmails.length && !loading) {
           this.disconnectBundleObserver();
+          setEmptyBundle(getCurrentBundle());
           openInbox();
           return;
         }
         // guarded writes: the kept observer watches bundlePane's attributes (setPaneAttribute/setPaneStyle skip an unchanged value)
         setPaneAttribute(bundlePane, 'data-pane', 'bundle');
+        syncBundleSweepButton(bundlePane);
         const bundleId = getCurrentBundle();
         setPaneStyle(inboxPane, 'display', '');
         const bundleRow = inboxPane.querySelector<HTMLElement>(`${EMAIL_ROW}.${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(bundleId ?? '')}"]`);
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {
-            bundlePlaceholder = document.createElement('div');
-            addClass(bundlePlaceholder, 'bundle-placeholder');
+            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder"></div>');
           }
           setPaneStyle(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it
@@ -283,6 +296,7 @@ export default {
         }
       }
     } else {
+      syncBundleSweepButton(null);
       this.disconnectBundleObserver();
       const bundlePlaceholder = document.querySelector('.bundle-placeholder');
       if (bundlePlaceholder) {
@@ -305,6 +319,7 @@ export default {
     const inboxPane = document.querySelector<HTMLElement>(INBOX_PANE);
     const bundlePane = document.querySelector(`${EMAIL_CONTAINER}[data-pane="bundle"]`);
     if (inboxPane && bundlePane) {
+      syncBundleSweepButton(null);
       inboxPane.parentNode!.appendChild(bundlePane);
       setPaneStyle(inboxPane, 'display', 'none');
       setPaneAttribute(bundlePane, 'data-pane', null);
