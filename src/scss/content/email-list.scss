@@ -60,6 +60,10 @@
       margin-left: 1px;
       z-index: 1;
 
+      .G6 {
+        display: none;
+      }
+
       .bundle-sweep {
         display: flex;
         align-items: center;
@@ -69,12 +73,15 @@
         height: 20px;
         margin: 0 24px 0 12px;
         position: relative; // gmail's toolbar ::before covers static children
-        border-radius: 2px;
         color: rgb(0 0 0 / 70%);
         cursor: pointer;
 
-        &:hover {
-          background-color: rgb(32 33 36 / 6%);
+        &:hover::before {
+          content: '';
+          position: absolute;
+          inset: -10px;
+          border-radius: 50%;
+          background-color: rgb(32 33 36 / 8%);
         }
       }
 
