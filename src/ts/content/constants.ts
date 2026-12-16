@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QuickActionSelectors } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -178,6 +178,7 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
 export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
+export const TRACK_BUTTON_LABELS = ['Track package', 'View order'];
 export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
@@ -212,6 +213,7 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.ROW_CHIPS_CLASS}`,
     `.${CLASSES.BUNDLE_MISSING_CLASS}`,
   ].join(', '),
+  TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',
   SENDER_NAME: `${GMAIL_SELECTORS.EMAIL_ROW} .y2`,

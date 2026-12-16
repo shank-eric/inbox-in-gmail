@@ -1,0 +1,47 @@
+// gmail's own Track package / View order action (marked by content/email.ts), which gmail hides in this layout
+body[data-inbox-row-chips] .zA > .a4W {
+  &:has(.aKS[data-track-button]) {
+    padding-right: 42px; // the date cell overlaps this one by 32px (partials/_email-row.scss)
+
+    > .a4X > .xS {
+      min-width: 0;
+    }
+  }
+
+  .aKS[data-track-button] {
+    display: flex;
+    margin-left: 8px;
+    padding-left: 0;
+    height: 20px;
+
+    .aOd.T-I-awv {
+      border: 1px solid #c4c7c5;
+      border-radius: 8px;
+      background-color: transparent;
+      color: #444746;
+      cursor: pointer;
+
+      &:hover {
+        background-color: rgba(0, 0, 0, 0.06);
+      }
+
+      .aJ6 {
+        color: inherit;
+      }
+    }
+  }
+}
+
+//dark reader flattens page variables, so dark colours are literal
+body[data-inbox-dark-mode],
+html.dark,
+html[data-darkreader-scheme='dark'] {
+  .zA > .a4W .aKS[data-track-button] .aOd.T-I-awv {
+    border-color: #5f6368;
+    color: #e3e3e3;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+}

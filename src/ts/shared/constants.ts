@@ -23,6 +23,8 @@ export const CLASSES = {
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
 };
 
+export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
+
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',

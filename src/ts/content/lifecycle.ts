@@ -2,11 +2,12 @@
 
 import { restoreCompose } from './composeMove.js';
 import { GMAIL_CLEANUP, GMAIL_SELECTORS } from './constants.js';
+import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 import { clearShiftHints } from '../shared/shiftArchive.js';
 import { clearStyles, removeAll, removeClasses, restoreLabels } from '../shared/lifecycle.js';
 
 const { EMAIL_LABEL_TEXTS, LABEL_HIDDEN, LABEL_TITLE, PREVIEW_PANE } = GMAIL_SELECTORS;
-const { CALENDAR_NODE, CALENDAR_RSVP_ACTION, OWN_NODES, PREVIEW_PANE_CLASSES, HEADER_IMAGE, SENDER_NAME, BODY_ATTRIBUTES } = GMAIL_CLEANUP;
+const { CALENDAR_NODE, CALENDAR_RSVP_ACTION, OWN_NODES, TRACK_BUTTONS, PREVIEW_PANE_CLASSES, HEADER_IMAGE, SENDER_NAME, BODY_ATTRIBUTES } = GMAIL_CLEANUP;
 
 export const cleanupGmail = () => {
   // our calendar node holds gmail's own RSVP action (calendar.ts:40); hand it back before removing ours
@@ -19,6 +20,7 @@ export const cleanupGmail = () => {
   });
   removeAll(OWN_NODES);
   clearShiftHints();
+  document.querySelectorAll(TRACK_BUTTONS).forEach(button => button.removeAttribute(TRACK_BUTTON_ATTRIBUTE));
   // the panes' display, position and data-pane go back through restorePanes (shared/lifecycle.ts)
   removeClasses(PREVIEW_PANE, PREVIEW_PANE_CLASSES);
   clearStyles(HEADER_IMAGE, ['display']);

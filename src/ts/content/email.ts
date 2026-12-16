@@ -1,7 +1,8 @@
 import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS } from './constants.js';
 import calendar from './calendar.js';
+import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
@@ -47,6 +48,7 @@ export default class Email {
     this.processDate(prevDate);
     if (options.rowChips) {
       this.processChips();
+      this.processTrackButton();
     }
     this.setupPreview();
   }
@@ -234,6 +236,12 @@ export default class Email {
     applyRowChips(this.emailEl, subjectEl, subject, snippet, 'https://calendar.google.com/calendar/r', hasInvite);
   }
 
+  processTrackButton() {
+    const buttons = Array.from(this.emailEl.querySelectorAll<HTMLElement>('.aKS'));
+    const shown = buttons.find(button => TRACK_BUTTON_LABELS.includes(querySelectorText('.aJ6', button)));
+    buttons.forEach(button => (button === shown ? button.setAttribute(TRACK_BUTTON_ATTRIBUTE, 'true') : button.removeAttribute(TRACK_BUTTON_ATTRIBUTE)));
+  }
+
   processReminder() {
     const { element: subjectEl, text: subject } = querySelectorWithText('.bog span', this.emailEl);
 
@@ -279,6 +287,9 @@ export default class Email {
       return;
     }
     const target = event.target as HTMLElement;
+    if (target.closest(`[${TRACK_BUTTON_ATTRIBUTE}]`)) {
+      return;
+    }
     this.emailEl.setAttribute('data-selected', 'true');
 
     if (this.emailEl.getAttribute('data-inbox') && isInBundle()) {
