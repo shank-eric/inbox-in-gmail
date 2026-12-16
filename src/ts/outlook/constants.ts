@@ -1,5 +1,5 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors } from '../shared/constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
 export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
@@ -130,6 +130,7 @@ export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
     flag: '.bvdCQ > button[aria-label^="Flag"], .bvdCQ > button[aria-label^="Unflag"]',
   },
   hide: { delete: `html:not([${DELETED_ITEMS_ATTRIBUTE}]) .bvdCQ > button[aria-label="Archive"] ~ button[aria-label="Delete"]` },
+  swap: `html[${SHIFT_ATTRIBUTE}]:not([${DELETED_ITEMS_ATTRIBUTE}]) .bvdCQ > button[aria-label="Archive"]:has(~ button[aria-label="Delete"])`,
 };
 
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page

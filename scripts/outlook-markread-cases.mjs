@@ -70,7 +70,10 @@ try {
       }
     }
   });
-  const click = (id, name, shiftKey = false) => rowOf(id).querySelector('[aria-label="' + name + '"] .icon').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, shiftKey }));
+  const click = (id, name, shiftKey = false) => {
+    document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, shiftKey }));
+    return rowOf(id).querySelector('[aria-label="' + name + '"] .icon').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, shiftKey }));
+  };
   const scenario = async (name, setup, act) => {
     root.innerHTML = '';
     log = [];
