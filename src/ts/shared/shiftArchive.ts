@@ -11,6 +11,8 @@ type ShiftArchiveOptions = {
 
 const setShiftHeld = (held: boolean) => document.documentElement.toggleAttribute(SHIFT_ATTRIBUTE, held);
 
+export const shiftDeletes = (event: MouseEvent | KeyboardEvent) => (event.detail > 0 ? document.documentElement.hasAttribute(SHIFT_ATTRIBUTE) : event.shiftKey);
+
 export const clearShiftHints = () => {
   setShiftHeld(false);
   document.querySelectorAll(`[${hintAttribute}$="${HINT}"]`).forEach(node => node.setAttribute(hintAttribute, (node.getAttribute(hintAttribute) ?? '').slice(0, -HINT.length).replace(/\. $/, '')));

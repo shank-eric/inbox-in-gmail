@@ -133,3 +133,17 @@ body[data-inbox-label-pick] {
     position-try-fallbacks: flip-block;
   }
 }
+
+.sweep-trash {
+  display: none;
+}
+
+html[data-inbox-shift] {
+  .sweep-icon {
+    display: none;
+  }
+
+  .sweep-trash {
+    display: block;
+  }
+}
