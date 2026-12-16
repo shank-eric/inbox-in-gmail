@@ -65,17 +65,34 @@ This option chooses which buttons appear when you hover a row, on Gmail and Outl
 Drag a button between the order and Hidden areas to hide or show it, or focus one and use the arrow keys: Left and Right move it within its area, Down hides it and Up shows it again. Until you reorder them, each site keeps its own order. "Reset to defaults" restores the hidden buttons and each site's own order.
 
 
-## Recommended Gmail™ Settings
+## Needed Gmail™ Settings
 
-Using these settings will more closely replicate the visual style of Inbox:
+Each was switched on a test account and the inbox checked, then put back. Required means the extension breaks without it, recommended means it looks or works best, no effect means nothing changed, not tested means nobody has checked it.
 
-- Settings/Inbox/Categories -> Leave only Primary ticked
-- Settings/Inbox/Inbox Type -> Default or Starred First
-- Settings/Advanced/Multiple Inbox -> Disabled
-- Settings/Advanced/Preview Pane -> Disabled
-- Settings/General/Maximum Page Size -> Show 100 conversations per page
-- Settings/General/Personal level indicators -> No indicators
-- Settings/Inbox/Importance markers -> No markers
+- Settings/General/Hover actions -> Enable hover actions. Required: with it off, rows lose the archive, snooze and label buttons on hover
+- Settings/General/Conversation View -> On. Recommended: with it off, a bundle holding a multi-message thread showed as an ordinary row (seen on one bundle)
+- Settings/Inbox/Reading pane -> Ticked, position Below inbox. Recommended: Right of inbox also opens mail under its row but the list then shows stars beside the avatars; No split, or unticked, opens mail as a full page
+- Settings/General/Personal level indicators -> No indicators. Recommended: Show indicators adds a `>>` column before the sender and pushes the row right
+- Density (gear/Quick settings) -> Default. Recommended: file chips under the subject show at Default and not at Comfortable or Compact. Hover buttons work at all three
+- Settings/Inbox/Inbox Type -> Default. Recommended. Starred first and Unread first also draw fine (Starred first adds an empty starred section on top; Unread first lists unread bundles in their own section first). Multiple Inboxes breaks it: only the Starred and Drafts panes drew, the inbox rows had no height. Important first and Priority Inbox: not tested
+- Settings/Inbox/Importance markers -> No markers. Recommended: Show markers adds an arrow before the sender and shifts the row right, nothing overlaps. Gmail switches this to Show markers by itself when you change the Inbox Type
+- Settings/Inbox/Categories -> Only Primary ticked. No effect: with Promotions and Social ticked a tab row appears above the list and the list, bundles and hover buttons still work
+- Settings/General/Maximum Page Size -> 100. Recommended: a bundle only holds and counts the mail on the current page, so a small page splits it. Everything else works at 10
+- Settings/General/Snippets -> Any. No effect: No snippets only hides the grey preview text
+
+Settings/Advanced/Preview Pane and Settings/Advanced/Multiple Inbox no longer exist; Gmail moved them to Settings/Inbox/Reading pane and the Inbox Type list.
+
+
+## Needed Outlook Settings
+
+Each was switched on a personal outlook.live.com account (gear, then Mail) and the inbox checked, then put back. Opening a mail under its row was not checked, as the account had no mail of ours to open. Every check was made with Message organization at "Do not group messages"; grouped messages are not tested.
+
+- Reading Pane/Layout -> Fill screen or Bottom. Required: Right drops the extension's list (stock narrow list, no column headings, no Focused/Other tabs). Popout only: not tested
+- Message List/Focused Inbox -> Either. No effect: with it on, the Focused and Other tabs take the place of the From heading
+- Message List/Message organization -> Do not group messages. Recommended: it was the value for every check. Grouped: not tested
+- Message List/Show preview text -> Any. No effect: Off only hides the preview text
+- Message List/Text size and spacing -> Any. No effect: Small and Large both draw, Small tightens the rows
+- Customize actions/Quick actions -> Tick Archive, Delete and Mark as read or unread (Pin is also ticked here; Move and Flag are off). The extension can only show buttons Outlook draws on the row. Archive is required for the Archive button. Delete is required for the hold-Shift swap, which hides Delete until Shift is held. Mark as read is required for the option that marks mail read when you archive it
 
 
 ## Email Bundling Tips
