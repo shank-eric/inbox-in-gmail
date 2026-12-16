@@ -4,7 +4,7 @@ import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
-import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
+import { cancelPendingSelect, isInInbox, isPinnedRow, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import { bundleKey, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;
@@ -113,7 +113,7 @@ export default class Email {
     const labels = this.getLabels(); // .filter(label => !tabs.includes(label.title));
 
     // only process bundles on the inbox page
-    const isStarred = this.emailEl.querySelector('[data-icon-name="PinFilled"]');
+    const isStarred = isPinnedRow(this.emailEl);
     const isUnbundled = labels.some(label => label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL));
 
     // show chips an earlier pass hid; the unbundled branch below hides the ones that still need it

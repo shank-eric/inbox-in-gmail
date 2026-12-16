@@ -1,5 +1,5 @@
 import { buildSelectors, observeForElement } from '../shared/utils.js';
-import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE } from '../shared/constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QuickActionSelectors, SHIFT_ATTRIBUTE, SWEEP_NOTICE_ID } from '../shared/constants.js';
 
 export const DEFAULT_PROFILE_URL = '';
 export const NATIVE_LIST_FALLBACK_ATTRIBUTE = 'data-inbox-native-list-fallback';
@@ -42,7 +42,7 @@ const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 
 // outlook's own section / id hooks, picked over its hashed classes (Q8TCC, Mq3cC, MtujV) on the 12/5 selector check
 const PREVIEW_CONTAINER = '[data-app-section="MailReadCompose"]';
-const READING_PANE = '#ReadingPaneContainerId';
+export const READING_PANE = '#ReadingPaneContainerId';
 export const TOP_BAR_CLASS = 'top-bar';
 
 export const OUTLOOK_SELECTORS = {
@@ -136,7 +136,7 @@ export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}`,
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}, .sweep-group, #${SWEEP_NOTICE_ID}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],

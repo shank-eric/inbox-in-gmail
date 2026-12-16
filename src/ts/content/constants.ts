@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors, SWEEP_NOTICE_ID, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -180,7 +180,6 @@ export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
 export const TRACK_BUTTON_LABELS = ['Track package', 'View order'];
-export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
