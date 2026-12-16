@@ -73,6 +73,7 @@ const fakeOptionsPage = () => {
     'bundle-one': [input('bundle-one', '')],
     'archive-marks-read': [input('archive-marks-read', '')],
     'row-chips': [input('row-chips', '')],
+    'voice-texts': [input('voice-texts', '')],
     'email-aliases': [input('email-aliases', '')],
   };
   const element = () => ({
@@ -204,7 +205,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [] });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -305,6 +306,19 @@ await test('popup: archive-marks-read is on by default and a click saves only it
   page.click('archive-marks-read', '');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ archiveMarksRead: false }]);
+});
+
+await test('popup: Google Voice rows are on by default and a click saves only that setting', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['voice-texts'][0];
+  assert.equal(box.checked, true);
+  box.checked = false;
+  page.click('voice-texts', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ voiceTexts: false }]);
 });
 
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {
@@ -697,6 +711,9 @@ await test('quick actions: a saved order writes one style that maps each name to
     const expected = order.flatMap((name, index) => (selectors.byName[name] ? [`${selectors.byName[name]} { order: ${index + 1} !important; }`] : []));
     assert.deepEqual(lines.slice(1, 1 + expected.length), expected, site);
     assert.ok(lines[1].startsWith(selectors.byName.markRead), `${site} markRead is first`);
+    if (selectors.first) {
+      assert.equal(lines[1 + expected.length], `${selectors.first} { order: 0 !important; }`, `${site}: our own buttons stay ahead of the saved order`);
+    }
   }
   const [[, gmail], [, outlook]] = await siteMaps();
   assert.ok(gmail.byName.snooze && !outlook.byName.snooze, 'snooze is Gmail only');
@@ -713,7 +730,7 @@ await test('quick actions: ordering and hiding share the one style, order lines 
   assert.equal(d.nodes.length, 1);
   const lines = d.css().split('\n');
   assert.equal(lines[0], `${gmail.all} { order: 99 !important; }`);
-  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1, 'after the six mapped order rules and Delete\'s Shift slot');
+  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1 + 1, 'after the six mapped order rules, our own buttons\' rule and Delete\'s Shift slot');
   const slot = lines.find(line => line.includes('data-inbox-shift'));
   assert.ok(slot.startsWith(`${gmail.hide.delete}:is(html[data-inbox-shift] *) { order: `), 'the slot applies only to a Delete that follows an active Archive');
 });

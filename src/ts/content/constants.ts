@@ -1,5 +1,5 @@
 import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from '../shared/constants.js';
+import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -170,6 +170,7 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
     label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
   },
   hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
+  first: `.bqY .${VOICE_CLASSES.OPEN}`,
   swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
   // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
   inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
@@ -213,7 +214,9 @@ export const GMAIL_CLEANUP = {
     `#${SWEEP_NOTICE_ID}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
     `.${CLASSES.BUNDLE_MISSING_CLASS}`,
+    VOICE_OWN_NODES,
   ].join(', '),
+  ROW_ATTRIBUTES: [VOICE_ATTRIBUTE],
   TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

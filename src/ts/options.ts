@@ -8,6 +8,7 @@ const BUNDLED_EMAIL_SELECTOR = 'input[name=email-bundling]';
 const AVATAR_SELECTOR = 'input[name=avatar]';
 const BUNDLE_ONE_SELECTOR = 'input[name=bundle-one]';
 const ROW_CHIPS_SELECTOR = 'input[name=row-chips]';
+const VOICE_TEXTS_SELECTOR = 'input[name=voice-texts]';
 const ARCHIVE_MARKS_READ_SELECTOR = 'input[name=archive-marks-read]';
 const EMPTY_IMAGE_INPUT = '#empty-inbox-image';
 const EMPTY_IMAGE_DATA = '#empty-inbox-image-data';
@@ -184,6 +185,7 @@ async function restoreOptions() {
   selectRadioWithValue(AVATAR_SELECTOR, options.showAvatar);
   setCheckbox(BUNDLE_ONE_SELECTOR, options.bundleOne);
   setCheckbox(ROW_CHIPS_SELECTOR, options.rowChips);
+  setCheckbox(VOICE_TEXTS_SELECTOR, options.voiceTexts);
   setCheckbox(ARCHIVE_MARKS_READ_SELECTOR, options.archiveMarksRead);
   $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
   restored = true;
@@ -230,6 +232,7 @@ monitorRadios(BUNDLED_EMAIL_SELECTOR, 'emailBundling');
 monitorRadios(AVATAR_SELECTOR, 'showAvatar');
 $input(BUNDLE_ONE_SELECTOR).addEventListener('click', () => saveSetting('bundleOne', $input(BUNDLE_ONE_SELECTOR).checked));
 $input(ROW_CHIPS_SELECTOR).addEventListener('click', () => saveSetting('rowChips', $input(ROW_CHIPS_SELECTOR).checked));
+$input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);
 (Object.keys(listElements) as ListKey[]).forEach(key => {

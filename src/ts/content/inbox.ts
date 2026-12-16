@@ -156,7 +156,7 @@ export default {
 
       // Collect senders, message count and unread stats for each label
       if (emailLabels.length && email.isBundled()) {
-        const firstParticipant = email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null);
+        const firstParticipant = email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null));
         emailLabels.forEach(label => {
           const key = bundleKey(label);
           if (!labelStats[key]) {

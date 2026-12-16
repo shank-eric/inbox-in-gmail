@@ -82,6 +82,17 @@ try {
     return tr;
   };
   const SNIPPET = 'Your package is on its way and should arrive on Thursday, between 9am and 1pm at the address on file';
+  const voiceRow = (text, snippet) => {
+    const tr = row('New text message from Pat Example (555) 010-0123', snippet);
+    tr.querySelector('.xY.yX').innerHTML = '<div class="yW"><span class="bA4"><span email="15550100.15550123.abcd@txt.voice.google.com" name="Pat Example (SMS)">Pat Example (SMS)</span></span></div>';
+    tr.querySelector('.y2').textContent = ' - Google Voice. ' + snippet;
+    return tr;
+  };
+  const FOOT = '. To respond to this text message, reply to this email or visit Google Voice.';
+  const teamsLink = 'https://teams.microsoft.com/meet/123456?p=abc';
+  const voiceTeams = voiceRow('', 'join ' + teamsLink + FOOT);
+  const voiceCut = voiceRow('', 'the room is https://zoom.us/j/123456789');
+  const chipsOf = el => [...el.querySelectorAll('.row-chip')].map(chip => chip.textContent + ' ' + chip.getAttribute('href'));
   const run = el => new Email(el, undefined);
   const rect = el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
   const state = el => {
@@ -119,6 +130,9 @@ try {
   const attached = withFile('Your invoice is ready', SNIPPET, 'View order');
   const attachedPlain = withFile('Your invoice is ready', SNIPPET);
   [plain, track, order, rsvp, other, dup, longSubject, reused, attached, attachedPlain].forEach(run);
+  run(voiceTeams);
+  run(voiceCut);
+  out.voiceChips = [chipsOf(voiceTeams), chipsOf(voiceCut)];
   out.plain = state(plain);
   out.track = state(track);
   out.order = state(order);
@@ -249,6 +263,11 @@ if (process.argv.includes('--serve')) {
       assert.ok(out.hover.btn.right <= out.hover.date.left);
     });
   }
+  test('a Voice row gets one chip for a link in its text, none for a link cut off at the end of the snippet', () => {
+    assert.equal(light.voiceChips[0].length, 1);
+    assert.match(light.voiceChips[0][0], /^Teams https:\/\/teams\.microsoft\.com\/meet\/123456\?p=abc/);
+    assert.deepEqual(light.voiceChips[1], []);
+  });
   test('the button text is readable in light mode and dark mode', () => {
     assert.equal(light.track.btnColor, 'rgb(68, 71, 70)');
     assert.equal(dark.track.btnColor, 'rgb(227, 227, 227)');

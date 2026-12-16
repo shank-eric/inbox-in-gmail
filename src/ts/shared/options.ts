@@ -1,4 +1,5 @@
-import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from './constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE } from './constants.js';
+import { clearVoiceRow } from './domHelpers.js';
 import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
 import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, readStoredOptions } from './storage.js';
@@ -28,7 +29,7 @@ const hoverWidthRules = ({ row, buttons }: NonNullable<QuickActionSelectors['cou
 
 const applyActionOrder = () => {
   const { quickActionOrder: order, quickActionHidden: hidden } = options;
-  const { all, byName, count, inactive, hide, swap } = quickActions;
+  const { all, byName, count, first, inactive, hide, swap } = quickActions;
   const hideSelector = (name: string) => hide?.[name] ?? byName[name];
   const hiddenNames = hidden.filter(name => byName[name]);
   const hiddenAtRest = [...hiddenNames.map(hideSelector), ...(inactive ? [inactive] : [])];
@@ -39,7 +40,7 @@ const applyActionOrder = () => {
   const hiddenWithShift = swapping ? [...hiddenAtRest.map(selector => (selector === deleteRule ? `${selector}:not(${shiftHeld})` : selector)), swap] : hiddenAtRest;
   const archiveSlot = order.indexOf('archive') + 1;
   const lines = [
-    ...(order.length ? [`${all} { order: 99 !important; }`, ...order.flatMap((name, index) => (byName[name] ? [`${byName[name]} { order: ${index + 1} !important; }`] : []))] : []),
+    ...(order.length ? [`${all} { order: 99 !important; }`, ...order.flatMap((name, index) => (byName[name] ? [`${byName[name]} { order: ${index + 1} !important; }`] : [])), ...(first ? [`${first} { order: 0 !important; }`] : [])] : []),
     ...(swapping && archiveSlot ? [`${deleteRule}:is(${shiftHeld}) { order: ${archiveSlot} !important; }`] : []),
     ...(hiddenAtRest.length ? [`${hiddenWithShift.join(', ')} { display: none !important; }`] : []),
     ...(hiddenAtRest.length && count ? hoverWidthRules(count, hiddenAtRest.join(', ')) : []),
@@ -91,6 +92,9 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
     document.querySelectorAll(`.${CLASSES.ROW_CHIPS_CLASS}`).forEach(chipsEl => chipsEl.remove());
     document.querySelectorAll<HTMLElement>('[data-chips-key]').forEach(rowEl => delete rowEl.dataset.chipsKey);
     document.querySelectorAll(`[${TRACK_BUTTON_ATTRIBUTE}]`).forEach(buttonEl => buttonEl.removeAttribute(TRACK_BUTTON_ATTRIBUTE));
+  }
+  if (!options.voiceTexts && previous.voiceTexts) {
+    document.querySelectorAll(`[${VOICE_ATTRIBUTE}]`).forEach(clearVoiceRow);
   }
 };
 
