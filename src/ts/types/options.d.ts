@@ -9,4 +9,5 @@ interface InboxOptions {
   reminderTreatment?: string;
   rowChips?: boolean;
   showAvatar?: string;
+  voiceTexts?: boolean;
 }

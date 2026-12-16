@@ -2,11 +2,13 @@ import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, 
 import dateLabels from './dateLabels.js';
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS } from './constants.js';
 import calendar from './calendar.js';
-import { TRACK_BUTTON_ATTRIBUTE } from '../shared/constants.js';
+import { TRACK_BUTTON_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { applyRowChips, collapseText } from '../shared/rowChips.js';
+import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
+import { type VoiceInfo } from './texts.js';
+import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
 
 import {
   addClass,
@@ -35,11 +37,14 @@ export interface EmailDateInfo {
 export default class Email {
   declare emailEl: HTMLElement;
   declare dateInfo: EmailDateInfo;
+  declare voice: VoiceInfo | null;
 
   constructor(emailEl: HTMLElement, prevDate: Date | undefined) {
     this.emailEl = emailEl;
 
     const options = getOptions();
+    this.voice = readVoiceRow(emailEl);
+    applyVoiceRow(emailEl, this.voice);
     this.processIcon();
     if (options.emailBundling === 'enabled') {
       this.processBundle();
@@ -123,7 +128,10 @@ export default class Email {
   }
 
   processIcon() {
-    if (this.isReminder()) {
+    if (this.voice) {
+      setVoiceAvatar(this.emailEl);
+      this.emailEl.setAttribute('data-icon', 'voice');
+    } else if (this.isReminder()) {
       this.processReminder();
       this.emailEl.setAttribute('data-icon', 'reminder');
     } else {
@@ -229,7 +237,7 @@ export default class Email {
     if (!subjectEl) {
       return;
     }
-    const subject = collapseText(subjectEl.textContent);
+    const subject = collapseText(textOutside(subjectEl, `.${VOICE_CLASSES.TEXT}`));
     const snippet = collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
     // .aKS also holds non-invite quick actions, so only our calendar marker counts
     const hasInvite = !!this.emailEl.querySelector(`.${CALENDAR_ATTACHMENT_CLASS}`);
