@@ -5,6 +5,8 @@ import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } fr
 
 const REMINDER_TREATMENT_SELECTOR = 'input[name=reminder-treatment]';
 const EMAIL_ALIASES_SELECTOR = 'input[name=email-aliases]';
+const REMINDERS_CALENDAR_SELECTOR = 'input[name=reminders-calendar-id]';
+const REMINDERS_CALENDAR_ERROR = '#reminders-calendar-error';
 const BUNDLED_EMAIL_SELECTOR = 'input[name=email-bundling]';
 const AVATAR_SELECTOR = 'input[name=avatar]';
 const BUNDLE_ONE_SELECTOR = 'input[name=bundle-one]';
@@ -247,6 +249,7 @@ async function restoreOptions() {
     document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;
     document.querySelector<HTMLElement>(QUICK_ACTION_ERROR)!.hidden = false;
     document.querySelector<HTMLElement>(SNOOZE_ERROR)!.hidden = false;
+    document.querySelector<HTMLElement>(REMINDERS_CALENDAR_ERROR)!.hidden = false;
   }
   orderSaved = options.quickActionOrder.length > 0;
   setQuickActions(options.quickActionOrder.length ? options.quickActionOrder : QUICK_ACTION_NAMES, options.quickActionHidden);
@@ -260,6 +263,7 @@ async function restoreOptions() {
   $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
   presets = options.snoozePresets.map(({ day, time }) => ({ day, time }));
   renderPresets();
+  $input(REMINDERS_CALENDAR_SELECTOR).value = options.remindersCalendarId;
   restored = true;
   const imgData = options.emptyInboxImage;
   $input(EMPTY_IMAGE_DATA).value = imgData;
@@ -347,6 +351,19 @@ document.querySelector(SNOOZE_ADD)!.addEventListener('click', () => {
     savePresetsSoon();
   }
 });
+let calendarIdDirty = false;
+function flushCalendarId() {
+  if (calendarIdDirty) {
+    calendarIdDirty = false;
+    if (readFailed) {
+      return;
+    }
+    saveSetting('remindersCalendarId', $input(REMINDERS_CALENDAR_SELECTOR).value.trim());
+  }
+}
+$input(REMINDERS_CALENDAR_SELECTOR).addEventListener('input', () => (calendarIdDirty = true));
+$input(REMINDERS_CALENDAR_SELECTOR).addEventListener('change', flushCalendarId);
+window.addEventListener('pagehide', flushCalendarId);
 
 // Handle image selection and preview
 const fileInput = document.querySelector<HTMLInputElement>(EMPTY_IMAGE_INPUT);

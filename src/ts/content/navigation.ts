@@ -7,11 +7,13 @@ import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
 import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
+import { createCalendarReminderIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { openReminderDialog } from './calendarReminders.js';
 
 const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
-const { HEADER_LOGO_CLASS } = ContentClasses;
+const { ADD_CALENDAR_REMINDER_CLASS, HEADER_LOGO_CLASS } = ContentClasses;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 const BUNDLE_ROW_TIMEOUT_MS = 15000;
 
@@ -131,6 +133,10 @@ export default {
     const addReminder = htmlToElements('<div class="add-reminder"></div>');
     addReminder.addEventListener('click', openReminder);
     composeContainer.querySelector('.z0')!.appendChild(addReminder);
+    const addCalendarReminder = htmlToElements(`<div class="${ADD_CALENDAR_REMINDER_CLASS}" title="New calendar reminder"></div>`);
+    addCalendarReminder.append(createCalendarReminderIcon());
+    addCalendarReminder.addEventListener('click', () => !isStopped() && openReminderDialog());
+    composeContainer.querySelector('.z0')!.appendChild(addCalendarReminder);
     if (navExpanded && menuButton) {
       // nav was originally expanded, re-open it
       menuButton.click();

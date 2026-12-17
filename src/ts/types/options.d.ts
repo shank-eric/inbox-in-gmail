@@ -7,6 +7,7 @@ interface InboxOptions {
   quickActionHidden?: string[];
   quickActionOrder?: string[];
   reminderTreatment?: string;
+  remindersCalendarId?: string;
   rowChips?: boolean;
   showAvatar?: string;
   snoozePresets?: SnoozePreset[];

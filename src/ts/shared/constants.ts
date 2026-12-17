@@ -40,6 +40,8 @@ export const OPTION_ATTRIBUTES = {
 };
 
 export const QUICK_ACTIONS = [
+  { name: 'reminderEdit', label: 'Edit reminder', sites: 'Gmail' },
+  { name: 'reminderDone', label: 'Reminder done', sites: 'Gmail' },
   { name: 'archive', label: 'Archive', sites: 'Gmail, Outlook' },
   { name: 'delete', label: 'Delete', sites: 'Gmail, Outlook' },
   { name: 'markRead', label: 'Mark read / unread', sites: 'Gmail, Outlook' },
@@ -60,6 +62,8 @@ export type QuickActionSelectors = {
   hide?: Record<string, string>;
   // the Archive button of a row that also has Delete, which Delete replaces while Shift is held
   swap?: string;
+  // rows that keep Archive under Shift: no swap, and Shift-click presses Archive itself
+  keep?: string;
   first?: string;
   inactive?: string;
   count?: { row: string; buttons: string };
