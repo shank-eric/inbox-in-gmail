@@ -1,4 +1,4 @@
-import { type Participant, buildAvatar, getMyEmailAddress, getTabs, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
+import { type Participant, buildAvatar, getMyEmailAddress, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
 import calendar from './calendar.js';
@@ -15,8 +15,8 @@ import { addReminderActions, applyCalendarTitle, clearCalendarReminder, isCalend
 
 import {
   addClass,
-  querySelectorText,
-  querySelectorWithText,
+  innerTextWith,
+  querySelectorTextWith,
   hasClass,
   queryParentSelector,
   observeForRemoval,
@@ -31,17 +31,30 @@ const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMA
 export interface EmailDateInfo {
   date: Date;
   dateLabel: string | null;
-  dateDisplay: string;
+  readonly dateDisplay: string;
   rawDate: string | null | undefined;
 }
+
+export interface PassContext {
+  tabs: string[];
+  expandedKeys?: Set<string>;
+}
+
+const collectExpandedKeys = () => {
+  const keys = new Set<string>();
+  document.querySelectorAll(bundleRowSelector('[data-show-emails="true"]')).forEach(row => keys.add(row.getAttribute('data-inbox') ?? ''));
+  return keys;
+};
 
 export default class Email {
   declare emailEl: HTMLElement;
   declare dateInfo: EmailDateInfo;
   declare voice: VoiceInfo | null;
+  declare pass: PassContext;
 
-  constructor(emailEl: HTMLElement, prevDate: Date | undefined) {
+  constructor(emailEl: HTMLElement, prevDate: Date | undefined, pass: PassContext) {
     this.emailEl = emailEl;
+    this.pass = pass;
 
     const options = getOptions();
     this.voice = readVoiceRow(emailEl);
@@ -94,12 +107,16 @@ export default class Email {
 
   isReminder() {
     const participants = this.getParticipants();
+    const { reminderTreatment } = getOptions();
+    const marked = hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder';
+    const calendarReminder = this.isCalendarReminder();
+    const allFromMe = participants.length > 0 && participants.every(participant => participant.email === getMyEmailAddress());
     return isReminder({
-      treatment: getOptions().reminderTreatment,
-      marked: hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder',
-      allFromMe: participants.length > 0 && participants.every(participant => participant.email === getMyEmailAddress()),
-      calendarReminder: this.isCalendarReminder(),
-      subject: querySelectorText(EMAIL_SUBJECT, this.emailEl),
+      treatment: reminderTreatment,
+      marked,
+      allFromMe,
+      calendarReminder,
+      subject: () => querySelectorTextWith(EMAIL_SUBJECT, this.emailEl, ['reminder']),
     });
   }
 
@@ -146,12 +163,12 @@ export default class Email {
   }
 
   processDate(prevDate: Date | undefined) {
-    const { element: dateElement, text: dateDisplay } = querySelectorWithText(EMAIL_DATE, this.emailEl);
+    const dateElement = this.emailEl.querySelector<HTMLElement>(EMAIL_DATE);
     const rawDate = dateElement && dateElement.getAttribute('title');
     // a missing date gives an invalid Date (undefined) or the epoch (null), as before
     let date = new Date(rawDate!);
-    const snoozeString = querySelectorText('.by1.cL', this.emailEl);
-    const isSnoozed = snoozeString || (prevDate && date < prevDate);
+    const snoozeEl = this.emailEl.querySelector<HTMLElement>('.by1.cL');
+    const isSnoozed = (snoozeEl?.textContent?.trim() && snoozeEl.innerText) || (prevDate && date < prevDate);
     if (isSnoozed) {
       date = prevDate || new Date();
     }
@@ -160,7 +177,9 @@ export default class Email {
     this.dateInfo = {
       date,
       dateLabel,
-      dateDisplay,
+      get dateDisplay() {
+        return dateElement ? dateElement.innerText : '';
+      },
       rawDate,
     };
 
@@ -175,7 +194,7 @@ export default class Email {
   }
 
   processBundle() {
-    const tabs = getTabs();
+    const tabs = this.pass.tabs;
     const labels = this.getLabels().filter(label => !tabs.includes(label.title));
 
     if (this.isBundleable()) {
@@ -183,9 +202,9 @@ export default class Email {
       const isUnbundled = labels.some(label => isUnbundledLabel(label.title));
       const keys = bundleKeysFor(labels.map(label => label.title), isStarred);
       const prevKeys = this.emailEl.getAttribute('data-bundle-keys') ?? '';
-      const expandedKeys = new Set<string>();
+      let expandedKeys = new Set<string>();
       if (keys.length && keys.join(' ') !== prevKeys) {
-        document.querySelectorAll(bundleRowSelector('[data-show-emails="true"]')).forEach(row => expandedKeys.add(row.getAttribute('data-inbox') ?? ''));
+        expandedKeys = (this.pass.expandedKeys ??= collectExpandedKeys());
       }
       const prevState = this.emailEl.getAttribute('data-inbox');
       const state = rowInboxState({ keys, prevKeys, prevState, expandedKeys });
@@ -217,7 +236,7 @@ export default class Email {
   }
 
   processCalendar() {
-    const isCalendarEvent = querySelectorText('.aKS .aJ6', this.emailEl) === 'RSVP';
+    const isCalendarEvent = querySelectorTextWith('.aKS .aJ6', this.emailEl, ['RSVP']) === 'RSVP';
 
     if (isCalendarEvent) {
       calendar.addEventAttachment(this.emailEl);
@@ -229,7 +248,7 @@ export default class Email {
     if (!subjectEl) {
       return;
     }
-    const subject = collapseText(textOutside(subjectEl, `.${VOICE_CLASSES.TEXT}`));
+    const subject = collapseText(subjectEl.querySelector(`.${VOICE_CLASSES.TEXT}`) ? textOutside(subjectEl, `.${VOICE_CLASSES.TEXT}`) : subjectEl.textContent);
     const snippet = collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
     // .aKS also holds non-invite quick actions, so only our calendar marker counts
     const hasInvite = !!this.emailEl.querySelector(`.${CALENDAR_ATTACHMENT_CLASS}`);
@@ -238,7 +257,7 @@ export default class Email {
 
   processTrackButton() {
     const buttons = Array.from(this.emailEl.querySelectorAll<HTMLElement>('.aKS'));
-    const shown = buttons.find(button => TRACK_BUTTON_LABELS.includes(querySelectorText('.aJ6', button)));
+    const shown = buttons.find(button => TRACK_BUTTON_LABELS.includes(querySelectorTextWith('.aJ6', button, TRACK_BUTTON_LABELS)));
     buttons.forEach(button => (button === shown ? button.setAttribute(TRACK_BUTTON_ATTRIBUTE, 'true') : button.removeAttribute(TRACK_BUTTON_ATTRIBUTE)));
   }
 
@@ -246,7 +265,8 @@ export default class Email {
     if (applyCalendarTitle(this.emailEl)) {
       addReminderActions(this.emailEl);
     } else {
-      const { element: subjectEl, text: subject } = querySelectorWithText('.bog span', this.emailEl);
+      const subjectEl = this.emailEl.querySelector<HTMLElement>('.bog span');
+      const subject = innerTextWith(subjectEl, ['reminder']);
       // if subject is reminder, hide subject in the row and show the body instead
       if (subject.toLowerCase() === 'reminder') {
         subjectEl!.outerHTML = '';
@@ -255,7 +275,11 @@ export default class Email {
       }
     }
     // replace email with Reminder
-    this.emailEl.querySelectorAll(EMAIL_PARTICIPANTS).forEach(node => (node.innerHTML = 'Reminder'));
+    this.emailEl.querySelectorAll(EMAIL_PARTICIPANTS).forEach(node => {
+      if (node.innerHTML !== 'Reminder') {
+        node.innerHTML = 'Reminder';
+      }
+    });
     const options = getOptions();
     if (options.showAvatar === 'enabled') {
       this.addAvatar();

@@ -95,7 +95,7 @@ const pickLabel = async (row: HTMLElement, button: HTMLElement) => {
 
 let pickInFlight = false;
 
-const wantsButton = (row: HTMLElement) => isVisible(row) && row.matches(MAIN_PANE_ROWS);
+const wantsButton = (row: HTMLElement) => row.matches(MAIN_PANE_ROWS) && isVisible(row);
 
 export const removeStaleApplyLabelButtons = () => {
   document.querySelectorAll<HTMLElement>(`.${APPLY_LABEL_CLASS}`).forEach(button => {
@@ -106,10 +106,10 @@ export const removeStaleApplyLabelButtons = () => {
   });
 };
 
-export const addApplyLabelButton = (row: HTMLElement) => {
-  if (!wantsButton(row)) {
-    return;
-  }
+// every visibility read before the first write, so the pass lays out once
+export const addApplyLabelButtons = (rows: HTMLElement[]) => rows.filter(wantsButton).forEach(addApplyLabelButton);
+
+const addApplyLabelButton = (row: HTMLElement) => {
   const actions = row.querySelector(MOVE_TO_INBOX_ACTIONS);
   if (!actions || actions.querySelector(`.${APPLY_LABEL_CLASS}`)) {
     return;

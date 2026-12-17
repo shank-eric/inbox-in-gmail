@@ -88,6 +88,13 @@ export const querySelectorWithText = (selector: string, container: ParentNode = 
   const element = container.querySelector<HTMLElement>(selector);
   return element ? { element, text: element.innerText } : { text: '' };
 };
+// innerText forces layout; it is read only when textContent holds one of the needles, and '' means no needle can match
+export const innerTextWith = (element: HTMLElement | null | undefined, needles: string[]) => {
+  const raw = element?.textContent?.toLowerCase().replace(/[ \t\n]+/g, ' ') ?? '';
+  return element && needles.some(needle => raw.includes(needle.toLowerCase().replace(/[ \t\n]+/g, ' '))) ? element.innerText : '';
+};
+export const querySelectorTextWith = (selector: string, container: ParentNode, needles: string[]) =>
+  innerTextWith(container.querySelector<HTMLElement>(selector), needles);
 export const querySelectorText = (selector: string, container: ParentNode = document) => querySelectorWithText(selector, container).text;
 
 // callers always pass a non-empty template, so the first element exists

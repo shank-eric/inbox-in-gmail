@@ -3,7 +3,7 @@ export interface ReminderFacts {
   marked: boolean;
   allFromMe: boolean;
   calendarReminder: boolean;
-  subject: string;
+  subject: string | (() => string);
 }
 
 export const isReminder = ({ treatment, marked, allFromMe, calendarReminder, subject }: ReminderFacts) => {
@@ -17,7 +17,7 @@ export const isReminder = ({ treatment, marked, allFromMe, calendarReminder, sub
     return allFromMe;
   }
   if (treatment === 'containing-word') {
-    return allFromMe && /reminder/i.test(subject);
+    return allFromMe && /reminder/i.test(typeof subject === 'function' ? subject() : subject);
   }
   return false;
 };
