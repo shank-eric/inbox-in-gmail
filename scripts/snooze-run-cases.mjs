@@ -56,7 +56,10 @@ const cases = [];
 const test = (name, page, scenario, check) => cases.push({ name, page, scenario, check });
 
 const NOTHING_SNOOZED = /nothing was snoozed/;
-const LABELS = ['Today 1:00 PM', 'Today 6:00 PM', 'Tomorrow 8:00 AM', 'Sat 9:00 AM'];
+const labelsFor = site => {
+  const comma = site === 'gmail' ? ',' : '';
+  return ['Today 1:00 PM', 'Today 6:00 PM', `Tomorrow Wed${comma} 8:00 AM`, `Saturday Sat${comma} 9:00 AM`];
+};
 const gmail = (name, scenario, check) => test(`gmail: ${name}`, 'gmail.html', scenario, check);
 const outlook = (name, scenario, check) => test(`outlook: ${name}`, 'mail/', scenario, check);
 const both = (name, scenario, check) => {
@@ -65,14 +68,14 @@ const both = (name, scenario, check) => {
 };
 
 both('the presets are added once to the site\'s own menu, before Pick date, with none of the site\'s attributes', 'base', (state, site) => {
-  assert.deepEqual(state.seen.labels, LABELS);
-  assert.deepEqual(state.seen.attrs, LABELS.map(() => 'class,role,tabindex'));
+  assert.deepEqual(state.seen.labels, labelsFor(site));
+  assert.deepEqual(state.seen.attrs, labelsFor(site).map(() => 'class,role,tabindex'));
   assert.equal(state.seen.order.filter(kind => kind === 'ours').length, 4);
   const pickDate = state.seen.order.length - 1;
   assert.deepEqual(state.seen.order.slice(pickDate - 5, pickDate), ['ours', 'ours', 'ours', 'ours', site === 'gmail' ? 'J-Kh' : 'separator']);
 });
 outlook('our items copy the numbered classes of a live sibling item', 'base', state => {
-  assert.deepEqual(state.seen.classes, LABELS.map(() => 'root-199 ifg-snooze-item'));
+  assert.deepEqual(state.seen.classes, labelsFor('outlook').map(() => 'root-199 ifg-snooze-item'));
 });
 both('native items are unchanged', 'nativeKept', state => {
   assert.equal(state.seen.same, true);
@@ -88,19 +91,19 @@ both('reopening the menu, or events inside it, never duplicate the items', 'reop
 });
 gmail('a menu the site keeps and only shows again has the items once', 'reuse', state => {
   assert.equal(state.seen.menus, 1);
-  assert.deepEqual(state.seen.labels, LABELS);
+  assert.deepEqual(state.seen.labels, labelsFor('gmail'));
 });
 gmail('a menu kept overnight snoozes Tomorrow to the new tomorrow, not the day it was first built for', 'nextDay', state => {
-  assert.equal(state.seen.labels[2], 'Tomorrow 8:00 AM');
+  assert.equal(state.seen.labels[2], 'Tomorrow Thu, 8:00 AM');
   assert.deepEqual(state.snoozed, ['Dec 17, 2026 8:00 AM']);
 });
 gmail('a menu that opens late after an earlier event still gets the items', 'lateMenu', state => {
   assert.equal(state.seen.items, 4);
 });
 outlook('items wrapped in their own <li> get the presets as whole <li>s, before the separator, and a pick works', 'wrapped', state => {
-  assert.deepEqual(state.seen.labels, LABELS);
+  assert.deepEqual(state.seen.labels, labelsFor('outlook'));
   assert.deepEqual(state.seen.order, ['presentation', 'presentation', 'presentation', 'presentation', 'ours', 'ours', 'ours', 'ours', 'separator', 'presentation']);
-  assert.deepEqual(state.seen.shape, LABELS.map(() => 'li>menuitem'));
+  assert.deepEqual(state.seen.shape, labelsFor('outlook').map(() => 'li>menuitem'));
   assert.equal(state.seen.plain, false);
   assert.deepEqual(state.snoozed, ['12/16/2026 8:00 AM']);
   assert.equal(state.seen.after, 4);
@@ -130,7 +133,7 @@ both('a time that has passed since the menu opened snoozes nothing and says so',
   assert.equal(state.dialogs, 0);
 });
 gmail('a pick after midnight snoozes to the Tomorrow the menu showed', 'rolled', state => {
-  assert.equal(state.seen.labels[2], 'Tomorrow 8:00 AM');
+  assert.equal(state.seen.labels[2], 'Tomorrow Wed, 8:00 AM');
   assert.deepEqual(state.snoozed, ['Dec 16, 2026 8:00 AM']);
 });
 gmail('a time box that reads back wrong stops before Save and closes the dialog', 'timeWrong', state => {
