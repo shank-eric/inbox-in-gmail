@@ -9,7 +9,6 @@ import { findCheckboxClasses, NATIVE_LIST_FALLBACK_ATTRIBUTE, OUTLOOK_SELECTORS 
 import Email from './email.js';
 import Bundle from './bundle.js';
 import emailPreview from './emailPreview.js';
-import { updateGroupHeaders } from './sweep.js';
 import { checkContext, isStopped } from '../shared/lifecycle.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -228,7 +227,6 @@ export default {
       timeRow.style.pointerEvents = 'none';
       timeRow.style.display = 'none';
     });
-    updateGroupHeaders(emailElements, options.emailBundling === 'enabled' && !!isInInbox() && !isSearchResults());
 
     updateEmptyInboxImage(options.emptyInboxImage || '');
   },

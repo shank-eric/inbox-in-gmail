@@ -79,11 +79,9 @@ export const setSelectedRow = (row: Element) => {
   addClass(outerContainer, SELECTED_ROW);
 };
 
-export const isPinnedRow = (row: Element) => !!row.querySelector('[data-icon-name="PinFilled"]');
-
 export const isBundleWrapper = (row: Element | null | undefined) => hasClass(row, BUNDLE_WRAPPER_CLASS);
 // hidden behind a collapsed bundle row
-export const isCollapsedEmail = (row: Element) => row.getAttribute('data-inbox') === 'bundled';
+const isCollapsedEmail = (row: Element) => row.getAttribute('data-inbox') === 'bundled';
 const isEmailRow = (row: Element) => hasClass(row, EMAIL_ROW_CLASS) && !isBundleWrapper(row) && !!row.querySelector(EMAIL_ROW_OUTER_CONTAINER);
 
 // the bundle row a bundled email belongs to (the first of its labels)
@@ -162,21 +160,6 @@ export const findReplacementRow = (removedRow: Element) =>
 let programmaticSelection = false;
 export const isProgrammaticSelection = () => programmaticSelection;
 
-export const programmaticClick = (element: HTMLElement) => {
-  programmaticSelection = true;
-  try {
-    element.click();
-  } finally {
-    programmaticSelection = false;
-  }
-};
-
-let sweptRows = new WeakSet<Element>();
-export const markSwept = (rows: Element[]) => {
-  sweptRows = new WeakSet(rows);
-};
-export const isSwept = (row: Element) => sweptRows.has(row);
-
 // bumped by the user's own j/k or click, so a pending selectRow tick can't pull the selection back
 let selectGeneration = 0;
 export const cancelPendingSelect = () => {
@@ -196,7 +179,12 @@ export const selectRow = (row: Element, acceptCurrent: () => boolean = () => fal
       }
       // a bundle row is only highlighted, as j does: clicking it would expand the bundle
       if (!isBundleWrapper(row) && outerContainer.getAttribute('aria-selected') !== 'true') {
-        programmaticClick(outerContainer);
+        programmaticSelection = true;
+        try {
+          outerContainer.click();
+        } finally {
+          programmaticSelection = false;
+        }
       }
       setSelectedRow(row);
     }, delay)

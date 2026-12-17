@@ -42,7 +42,7 @@ const CLASS_SELECTORS = buildSelectors(OUTLOOK_CLASSES);
 
 // outlook's own section / id hooks, picked over its hashed classes (Q8TCC, Mq3cC, MtujV) on the 12/5 selector check
 const PREVIEW_CONTAINER = '[data-app-section="MailReadCompose"]';
-export const READING_PANE = '#ReadingPaneContainerId';
+const READING_PANE = '#ReadingPaneContainerId';
 const SNOOZE_DROPDOWN = '#Ribbon-571Dropdown';
 const SNOOZE_DIALOG = '.fui-DialogSurface[role="dialog"][aria-modal="true"]';
 export const TOP_BAR_CLASS = 'top-bar';
@@ -151,7 +151,7 @@ export const OUTLOOK_QUICK_ACTIONS: QuickActionSelectors = {
 // what the stale-tab cleanup (lifecycle.ts) takes back out of outlook's page
 export const OUTLOOK_CLEANUP = {
   BUNDLE_ROW: `.${CLASSES.BUNDLE_WRAPPER_CLASS}`,
-  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}, .sweep-group, #${NOTICE_ID}, .${SNOOZE_ITEM_CLASS}`,
+  OWN_NODES: `.preview-placeholder, .thread-snippet, .thread-collapse-toggle, .${CLASSES.ROW_CHIPS_CLASS}, #${NOTICE_ID}, .${SNOOZE_ITEM_CLASS}`,
   // outlook's own date headers, which we only hid
   DATE_HEADER: OUTLOOK_SELECTORS.TIME_ROW,
   DATE_HEADER_PROPS: ['display', 'pointer-events'],
