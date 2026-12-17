@@ -103,3 +103,16 @@ export const restorePanes = () => {
   );
   writes.clear();
 };
+
+// el's distance from the top of pane's containing block, summed up the offsetParent chain (a hidden pane has no offsetParent)
+export const offsetTopIn = (el: HTMLElement, pane: HTMLElement) => {
+  let block: Element | null = pane.parentElement;
+  while (block && getComputedStyle(block).position === 'static') {
+    block = block.parentElement;
+  }
+  let top = 0;
+  for (let node: Element | null = el; node instanceof HTMLElement && node !== block; node = node.offsetParent) {
+    top += node.offsetTop;
+  }
+  return top;
+};
