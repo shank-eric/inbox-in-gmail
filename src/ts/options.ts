@@ -1,5 +1,6 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
 import { MAX_SNOOZE_PRESETS, SNOOZE_DAYS, isValidTime } from './shared/snooze.js';
+import type { TimesAnswer, TimesRequest, Times } from './content/snoozeTimes.js';
 import { el } from './shared/utils.js';
 import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } from './shared/storage.js';
 
@@ -351,6 +352,81 @@ document.querySelector(SNOOZE_ADD)!.addEventListener('click', () => {
     savePresetsSoon();
   }
 });
+const GMAIL_TIME_IDS = ['#gmail-time-morning', '#gmail-time-afternoon', '#gmail-time-evening'];
+const GMAIL_STATUS = '#gmail-times-status';
+const pad = (value: number) => String(value).padStart(2, '0');
+const gmailTimeInputs = () => GMAIL_TIME_IDS.map($input);
+const $button = (selector: string) => document.querySelector<HTMLButtonElement>(selector)!;
+const gmailText = (selector: string, text: string) => (document.querySelector<HTMLElement>(selector)!.textContent = text);
+
+function showGmailTimes(times: Times | null) {
+  gmailTimeInputs().forEach((input, index) => (input.value = times ? `${pad(times[index][0])}:${pad(times[index][1])}` : ''));
+  document.querySelector<HTMLElement>('#gmail-times-defaults')!.hidden = !!times;
+  updateGmailSave();
+}
+
+function updateGmailSave() {
+  $button('#gmail-times-save').disabled = !gmailTimeInputs().every(input => isValidTime(input.value));
+}
+
+async function askGmail(request: TimesRequest): Promise<TimesAnswer | undefined> {
+  let tabId: number | undefined;
+  try {
+    [{ id: tabId }] = await chrome.tabs.query({ active: true, currentWindow: true });
+  } catch {
+    return undefined;
+  }
+  if (tabId === undefined) {
+    return undefined;
+  }
+  try {
+    return (await chrome.tabs.sendMessage(tabId, request)) ?? { ok: false, sent: true };
+  } catch (error) {
+    return /Receiving end does not exist/.test(String(error)) ? undefined : { ok: false, sent: true };
+  }
+}
+
+async function loadGmailTimes() {
+  const answer = await askGmail({ type: 'snooze-times', action: 'get' });
+  const hint = document.querySelector<HTMLElement>('#gmail-times-hint')!;
+  const note = document.querySelector<HTMLElement>('#gmail-times-unavailable')!;
+  if (!answer) {
+    hint.textContent = 'Open this from a Gmail tab to change these. If this is one, reload it and try again.';
+    hint.hidden = false;
+    return;
+  }
+  if (!answer.ok) {
+    note.textContent = 'Couldn\'t read Gmail\'s snooze times. Reload Gmail and try again.';
+    note.hidden = false;
+    return;
+  }
+  gmailText('#gmail-times-account', answer.account);
+  showGmailTimes(answer.times);
+  document.querySelector<HTMLElement>('#gmail-times')!.hidden = false;
+}
+
+async function changeGmailTimes(request: TimesRequest, done: string) {
+  const controls = [...gmailTimeInputs(), $button('#gmail-times-save'), $button('#gmail-times-reset')];
+  controls.forEach(control => (control.disabled = true));
+  gmailText(GMAIL_STATUS, '');
+  const answer = await askGmail(request);
+  controls.forEach(control => (control.disabled = false));
+  if (answer?.ok) {
+    showGmailTimes(answer.times);
+    gmailText(GMAIL_STATUS, done);
+  } else {
+    updateGmailSave();
+    gmailText(GMAIL_STATUS, answer && !answer.ok && answer.sent ? 'It may not have saved. Reload Gmail to check.' : 'Couldn\'t be saved. Nothing changed.');
+  }
+}
+
+$button('#gmail-times-save').addEventListener('click', () => {
+  const times = gmailTimeInputs().map(input => input.value.split(':').map(Number)) as Times;
+  changeGmailTimes({ type: 'snooze-times', action: 'save', times }, 'Saved. Reload Gmail to see it.');
+});
+$button('#gmail-times-reset').addEventListener('click', () => changeGmailTimes({ type: 'snooze-times', action: 'reset' }, 'Saved. Reload Gmail to see it.'));
+gmailTimeInputs().forEach(input => input.addEventListener('input', updateGmailSave));
+document.addEventListener('DOMContentLoaded', loadGmailTimes);
 let calendarIdDirty = false;
 function flushCalendarId() {
   if (calendarIdDirty) {
