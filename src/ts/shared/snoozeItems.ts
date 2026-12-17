@@ -1,7 +1,7 @@
 import { SNOOZE_ITEM_CLASS } from './constants.js';
 import { isStopped } from './lifecycle.js';
 import { showNotice } from './notice.js';
-import { isAhead, presetParts, resolvePreset } from './snooze.js';
+import { isAhead, presetParts, readSiteTime, resolvePreset } from './snooze.js';
 
 export interface SnoozeMenuSite {
   findMenu: () => HTMLElement | null;
@@ -40,6 +40,29 @@ const buildItem = (template: Element, [name, time]: [string, string]) => {
   return item;
 };
 
+const readNatives = (list: Element, unit: Element, now: Date) => {
+  const natives: { row: Element; date: Date | null }[] = [];
+  let floor = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  for (const row of list.children) {
+    if (isTemplate(row, unit)) {
+      const date = readSiteTime(textLeaves(row)[1].textContent ?? '', now, floor);
+      floor = date?.getTime() ?? floor;
+      natives.push({ row, date });
+    }
+  }
+  return natives.every(native => native.date) ? natives : null;
+};
+
+const nextNative = (item: Element) => {
+  let next = item.nextElementSibling;
+  while (next?.classList.contains(SNOOZE_ITEM_CLASS)) {
+    next = next.nextElementSibling;
+  }
+  return next;
+};
+
+const isSameItem = (item: HTMLElement, oldItem: HTMLElement) => item.textContent === oldItem.textContent && itemDates.get(item) === itemDates.get(oldItem);
+
 const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) => {
   const old = [...menu.querySelectorAll<HTMLElement>(`.${SNOOZE_ITEM_CLASS}`)];
   const now = new Date();
@@ -50,9 +73,9 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
     old.forEach(item => item.remove());
     return;
   }
-  const items = presets.map(preset => {
+  const dated = presets.map(preset => ({ preset, date: resolvePreset(preset, now) })).sort((a, b) => a.date.getTime() - b.date.getTime());
+  const items = dated.map(({ preset, date }) => {
     const item = buildItem(template, presetParts(preset, now, site.daySeparator, site.showWeekdayForToday));
-    const date = resolvePreset(preset, now);
     itemDates.set(item, date.getTime());
     item.addEventListener('mousedown', event => {
       event.stopPropagation();
@@ -73,22 +96,21 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
     });
     return item;
   });
-  if (items.length === old.length && items.every((item, index) => item.textContent === old[index].textContent && itemDates.get(item) === itemDates.get(old[index]))) {
-    return;
-  }
-  old.forEach(item => item.remove());
   const list = template.parentElement;
-  const before =
+  const natives = list ? readNatives(list, unit, now) : null;
+  const end =
     list === unit.parentElement
       ? unit.previousElementSibling?.matches(site.separator)
         ? unit.previousElementSibling
         : unit
       : [...(list?.children ?? [])].find(child => child.matches(site.separator));
-  if (before) {
-    before.before(...items);
-  } else {
-    list?.append(...items);
+  const targets = dated.map(({ date }) => natives?.find(native => native.date && native.date.getTime() > date.getTime())?.row ?? end ?? null);
+  const alreadyInPlace = items.length === old.length && items.every((item, index) => isSameItem(item, old[index]) && nextNative(old[index]) === targets[index]);
+  if (alreadyInPlace) {
+    return;
   }
+  old.forEach(item => item.remove());
+  items.forEach((item, index) => (targets[index] ? targets[index].before(item) : list?.append(item)));
 };
 
 export const watchMenu = (site: SnoozeMenuSite) => {

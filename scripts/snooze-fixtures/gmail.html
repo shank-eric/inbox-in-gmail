@@ -19,7 +19,7 @@ const snoozed = [];
 const mode = { reuse: false, pick: true, timeWrong: false, dateReset: false };
 let savePressed = 0;
 let siteSaw = 0;
-const nativeItems = [['Later today', '1:00 PM'], ['This evening', '6:00 PM'], ['Tomorrow', '8:00 AM'], ['Saturday', '9:00 AM']];
+const nativeItems = [['Later today', 'Tue, 6:00 PM'], ['Tomorrow', 'Wed, 8:00 AM'], ['This weekend', 'Sat, 8:00 AM'], ['Next week', 'Mon, 8:00 AM']];
 const html = () =>
   '<div class=J-awr>Snooze until...</div>' +
   nativeItems.map(([name, time]) => `<div class=J-N role=menuitem id=":n" jslog="202811"><div class=bry>${name}</div><div class=brz>${time}</div></div>`).join('') +
@@ -156,19 +156,31 @@ const C = {
   async passed() {
     now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
     await openMenu(); seen.labels = labels();
-    now += 15000; pickItem(1); await wait(500);
+    now += 15000; pickItem(0); await wait(500);
+  },
+  async justPassed() {
+    getOptions().snoozePresets = PRESETS.slice(2);
+    now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
+    await openMenu(); seen.before = labels();
+    now += 75000;
+    const target = ours()[0];
+    target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    await wait(100);
+    seen.after = labels();
+    seen.same = ours()[0] === target;
+    target.click(); await wait(2500);
   },
   async rolled() {
     now = new RealDate(2026, 11, 15, 23, 59, 50).getTime();
     await openMenu(); seen.labels = labels();
-    now += 15000; pickItem(2); await wait(2500);
+    now += 15000; pickItem(0); await wait(2500);
   },
   async timeWrong() { mode.timeWrong = true; await openMenu(); pickItem(2); await wait(2500); },
   async dateReset() { mode.dateReset = true; await openMenu(); pickItem(2); await wait(2500); },
   async cleanup() {
     now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
     await openMenu(); seen.before = ours().length;
-    now += 15000; pickItem(1); await wait(300);
+    now += 15000; pickItem(0); await wait(300);
     seen.noticeBefore = !!document.getElementById('inbox-notice');
     cleanupGmail();
     seen.noticeAfter = !!document.getElementById('inbox-notice');

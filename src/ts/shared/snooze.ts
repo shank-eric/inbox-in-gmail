@@ -43,6 +43,50 @@ export const resolvePreset = (preset: SnoozePreset, now: Date): Date => {
   return atDay(now, offset, preset.time);
 };
 
+const clean = (text: string) => text.replace(/[\s,]+/g, ' ').trim().toLowerCase();
+
+const readingTables = new Map<string, { times: Map<string, string>; days: Map<string, number> }>();
+
+const readingTable = (locale?: string) => {
+  const key = locale ?? '';
+  let table = readingTables.get(key);
+  if (!table) {
+    const timeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+    const dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const times = new Map<string, string>();
+    for (let minutes = 0; minutes < 24 * 60; minutes++) {
+      times.set(clean(timeFormat.format(new Date(2026, 0, 1, 0, minutes))), `${Math.floor(minutes / 60)}:${minutes % 60}`);
+    }
+    const days = new Map<string, number>();
+    for (let day = 0; day < 7; day++) {
+      days.set(clean(dayFormat.format(new Date(2026, 11, 6 + day))), day);
+    }
+    table = { times, days };
+    readingTables.set(key, table);
+  }
+  return table;
+};
+
+// reads a site's "Thu, 6:00 PM" / "3:00 PM" by matching the formatter's own strings; no weekday means today; never earlier than floor (ms)
+export const readSiteTime = (text: string, now: Date, floor: number, locale?: string): Date | null => {
+  const { times, days } = readingTable(locale);
+  const cleaned = clean(text);
+  const prefixes: [string, number | null][] = [...[...days].map(([name, day]): [string, number | null] => [`${name} `, day]), ['', null]];
+  for (const [prefix, day] of prefixes) {
+    const time = cleaned.startsWith(prefix) ? times.get(cleaned.slice(prefix.length)) : undefined;
+    if (time) {
+      let offset = day === null ? 0 : (day - now.getDay() + 7) % 7;
+      let date = atDay(now, offset, time);
+      while (date.getTime() < floor) {
+        offset += 7;
+        date = atDay(now, offset, time);
+      }
+      return date;
+    }
+  }
+  return null;
+};
+
 const daysBetween = (now: Date, date: Date) =>
   Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
 

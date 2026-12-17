@@ -176,7 +176,7 @@ const C = {
   async passed() {
     now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
     await openMenu(); seen.labels = labels();
-    now += 15000; pickItem(1); await wait(500);
+    now += 15000; pickItem(0); await wait(500);
   },
   async listPick() { await openMenu(); pickItem(3); await wait(3000); },
   async echo() { mode.parses = false; mode.list = 'none'; await openMenu(); pickItem(3); await wait(8000); },
@@ -188,7 +188,7 @@ const C = {
   async cleanup() {
     now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
     await openMenu(); seen.before = ours().length;
-    now += 15000; pickItem(1); await wait(300);
+    now += 15000; pickItem(0); await wait(300);
     seen.noticeBefore = !!document.getElementById('inbox-notice');
     cleanupOutlook();
     seen.noticeAfter = !!document.getElementById('inbox-notice');
