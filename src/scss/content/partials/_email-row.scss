@@ -210,7 +210,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
           }
         }
 
-        &.reminder-edit,
         &.reminder-done {
           display: flex;
           align-items: center;
@@ -250,6 +249,55 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
 
     &.zE .reminder-title {
       font-weight: 700;
+    }
+
+    .bog {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .reminder-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .reminder-edit {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-left: 6px;
+      color: #5f6368;
+      cursor: pointer;
+      visibility: hidden;
+
+      &:hover {
+        color: #202124;
+      }
+
+      .reminder-icon {
+        width: 16px;
+        height: 16px;
+        pointer-events: none;
+      }
+
+      body[data-inbox-dark-mode] &,
+      html[data-darkreader-scheme='dark'] & {
+        color: rgb(255 255 255 / 70%);
+
+        &:hover {
+          color: #fff;
+        }
+      }
+    }
+
+    &:is(:hover, .aqw, .buL, .cP) .reminder-edit {
+      visibility: visible;
     }
   }
 

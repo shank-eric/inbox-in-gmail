@@ -59,6 +59,58 @@ try {
   const upper = row({ email: SENDER.toUpperCase() });
   out.upper = cal.isCalendarReminderRow(upper);
 
+  // Done sits where Archive is, the pencil right after the title and outside it, and a click on either never reaches the row
+  const slots = node => Array.from(node.children).map(child => child.className.replace('bqX ', ''));
+  out.slots = [slots(genuine.querySelector('.bqY')), slots(genuine.querySelector('.bog'))];
+  out.titleText = genuine.querySelector('.reminder-title').textContent;
+  const noArchive = row({ buttons: '<li class="bqX bru"></li>' });
+  cal.applyCalendarTitle(noArchive);
+  cal.addReminderActions(noArchive);
+  out.noArchiveSlots = slots(noArchive.querySelector('.bqY'));
+  window.open = () => ({ location: {} });
+  window.fetch = () => new Promise(() => {});
+  const heard = [];
+  ['mousedown', 'mouseup', 'click'].forEach(type => genuine.addEventListener(type, () => heard.push(type)));
+  ['mousedown', 'mouseup', 'click'].forEach(type => genuine.querySelector('.reminder-edit svg').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })));
+  out.heard = heard;
+
+  // reuse: reapplying adds nothing, a re-rendered title gets its pencil back, and the row turning into other mail loses both
+  const reused = row();
+  cal.applyCalendarTitle(reused);
+  cal.addReminderActions(reused);
+  cal.applyCalendarTitle(reused);
+  cal.addReminderActions(reused);
+  const count = () => [reused.querySelectorAll('.reminder-edit').length, reused.querySelectorAll('.reminder-done').length];
+  out.reuseTwice = count();
+  reused.querySelector('.reminder-title').remove();
+  cal.applyCalendarTitle(reused);
+  cal.addReminderActions(reused);
+  out.reuseRerender = [...count(), reused.querySelector('.reminder-title').nextElementSibling?.className];
+  reused.querySelector('.bog > span:not(.reminder-title)').textContent = 'Re: lunch';
+  cal.applyCalendarTitle(reused);
+  out.reuseOther = [...count(), reused.querySelectorAll('.reminder-title').length];
+
+  // reuse as Google Voice mail: the row keeps its voice text and Archive comes back, with no title, pencil or Done
+  const options = await import('/js/shared/options.js');
+  await options.loadOptions({ list: '.bqY', all: '.bqY .bqX', byName: {} });
+  const Email = (await import('/js/content/email.js')).default;
+  const toVoice = row();
+  toVoice.insertAdjacentHTML('afterbegin', '<div class="oZ-x3"></div>');
+  cal.applyCalendarTitle(toVoice);
+  cal.addReminderActions(toVoice);
+  toVoice.querySelector('.yW span').setAttribute('email', '15550100.15550123.abcd@txt.voice.google.com');
+  toVoice.querySelector('.yW span').setAttribute('name', 'Pat Example (SMS)');
+  toVoice.querySelector('.bog > span:not(.reminder-title)').textContent = 'New text message from Pat Example (555) 010-0123';
+  toVoice.querySelector('.y2').textContent = ' - Google Voice. Running late, see you at 6. To respond to this text message, reply to this email or visit Google Voice. YOUR ACCOUNT · HELP CENTER · HELP FORUM.';
+  new Email(toVoice, undefined);
+  out.voiceReuse = [
+    toVoice.getAttribute('data-reminder'),
+    toVoice.querySelectorAll('.reminder-title, .reminder-edit, .reminder-done').length,
+    toVoice.getAttribute('data-voice'),
+    toVoice.querySelector('.voice-text')?.textContent,
+    slots(toVoice.querySelector('.bqY')),
+  ];
+
   // finding 2: the row's description reads the clean title, not Gmail's hidden span with ours
   out.describe = utils.describeRow(genuine);
   out.describePlain = utils.describeRow(spoof);
@@ -193,6 +245,26 @@ test('sender: a notification from the calendar sender is a reminder, any case', 
   assert.deepEqual(out.genuine, [true, true, 'calendar']);
   assert.deepEqual(out.genuineActions, [1, 1]);
   assert.equal(out.upper, true);
+});
+
+test('Done takes Archive\'s slot, or the front without one; the pencil follows the title outside it, so the title text stays clean', () => {
+  assert.deepEqual(out.slots, [['reminder-done', 'brq', 'bru'], ['', 'reminder-title', 'reminder-edit']]);
+  assert.deepEqual(out.noArchiveSlots, ['reminder-done', 'bru']);
+  assert.equal(out.titleText, 'Take out trash');
+});
+
+test('pencil: mousedown, mouseup and click on it never reach the row', () => {
+  assert.deepEqual(out.heard, []);
+});
+
+test('reuse: reapplying adds nothing, a re-rendered title gets its pencil back, other mail loses both', () => {
+  assert.deepEqual(out.reuseTwice, [1, 1]);
+  assert.deepEqual(out.reuseRerender, [1, 1, 'reminder-edit']);
+  assert.deepEqual(out.reuseOther, [0, 0, 0]);
+});
+
+test('reuse as Voice mail: reminder state is cleared, the voice text stays, Archive is shown again', () => {
+  assert.deepEqual(out.voiceReuse, [null, 0, 'text', 'Running late, see you at 6', ['voice-open', 'bqX brq'.replace('bqX ', ''), 'bru']]);
 });
 
 test('sender: the same subject from anyone else stays an ordinary row with no Edit or Done', () => {

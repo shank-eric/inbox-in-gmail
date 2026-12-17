@@ -542,8 +542,7 @@ await test('round 1 finding 1: applyBodyAttributes restores a clobbered bundling
   assert.equal(writes, before, 'repeat call writes nothing');
 });
 
-const ALL_ACTIONS = ['reminderEdit', 'reminderDone', 'archive', 'delete', 'markRead', 'snooze', 'pin', 'flag', 'moveToInbox', 'label'];
-const OLD_LAST = [...ALL_ACTIONS.slice(2), 'reminderEdit', 'reminderDone'];
+const ALL_ACTIONS = ['archive', 'delete', 'markRead', 'snooze', 'pin', 'flag', 'moveToInbox', 'label'];
 
 const fakeDocument = () => {
   const attrs = new Set();
@@ -662,7 +661,7 @@ await test('quick actions: the legacy copy never writes the new key when legacy 
   assert.ok(!('quickActionOrder' in s.sync.writes[0]));
 });
 
-const INACTIVE = '.bqY .bqX.pW, html[data-inbox-archive-view] .bqY .brv, .zA[data-reminder="calendar"] .bqY .bru, .zA[data-reminder="calendar"] .bqY .reminder-done:has(~ .bru.pW)';
+const INACTIVE = '.bqY .bqX.pW, html[data-inbox-archive-view] .bqY .brv, .zA[data-reminder="calendar"] .bqY .brq, .zA[data-reminder="calendar"] .bqY .bru, .zA[data-reminder="calendar"] .bqY .reminder-done:has(~ .bru.pW)';
 
 const siteMaps = async () => {
   const { GMAIL_QUICK_ACTIONS } = await load('content/constants.js');
@@ -735,7 +734,7 @@ await test('hidden actions: by default one style hides Delete (only after an Arc
   assert.equal(d.nodes.length, 1);
   assert.equal(d.nodes[0].id, QUICK_ACTION_STYLE_ID);
   const gmailLines = d.css().split('\n');
-  assert.equal(gmailLines[0], `.bqY .brq:not(.pW) ~ .bru:not(html[data-inbox-shift] *), .bqY .brr, .bqY .SHFPQe, ${INACTIVE}, html[data-inbox-shift] .bqY .brq:not(.pW):not(.zA[data-reminder="calendar"] *):has(~ .bru) { display: none !important; }`, 'gmail: no flag button, delete only after an active archive and not while Shift is held, when that archive hides instead, inactive archive');
+  assert.equal(gmailLines[0], `.bqY .brq:not(.pW) ~ .bru:not(html[data-inbox-shift] *), .bqY .brr, .bqY .SHFPQe, ${INACTIVE}, html[data-inbox-shift] .bqY .brq:not(.pW):has(~ .bru) { display: none !important; }`, 'gmail: no flag button, delete only after an active archive and not while Shift is held, when that archive hides instead, inactive archive');
   assert.ok(!d.css().includes('order:'), 'no order rules');
   d = fakeDocument();
   m = await load('shared/options.js');
@@ -774,7 +773,7 @@ await test('inactive archive: hidden whatever the lists say, not counted, and De
   const [[, gmail]] = await siteMaps();
   assert.equal(gmail.inactive, INACTIVE);
   assert.ok(gmail.hide.delete.startsWith('.bqY .brq:not(.pW) ~ '), 'Delete hides only after an active Archive');
-  assert.ok(!gmail.inactive.includes('.brq'), 'any dimmed row button, Delete in Trash included, is hidden');
+  assert.ok(!gmail.inactive.replace('.zA[data-reminder="calendar"] .bqY .brq', '').includes('.brq'), 'any dimmed row button, Delete in Trash included, is hidden');
   for (const hidden of [[], ['archive'], ['delete', 'markRead', 'flag']]) {
     s.sync.data.quickActionHidden = hidden;
     s.sync.data.quickActionOrder = [];
@@ -819,7 +818,7 @@ await test('hidden actions: delete hides only after an archive button in the sam
   fresh();
   for (const [site, selectors] of await siteMaps()) {
     assert.match(selectors.hide.delete, / ~ /, site);
-    assert.ok(selectors.hide.delete.includes(selectors.byName.archive), `${site}: scoped to a row that has archive`);
+    assert.ok(selectors.hide.delete.includes(selectors.byName.archive.split(', ')[0]), `${site}: scoped to a row that has archive`);
     assert.ok(selectors.hide.delete.endsWith(selectors.byName.delete.replace('.bqY ', '').replace('.bvdCQ > ', '')), site);
   }
 });
@@ -879,60 +878,55 @@ await test('quick actions: ordering and hiding share the one style, order lines 
   assert.equal(d.nodes.length, 1);
   const lines = d.css().split('\n');
   assert.equal(lines[0], `${gmail.all} { order: 99 !important; }`);
-  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 8 + 1 + 1, 'after the eight mapped order rules, our own buttons\' rule and Delete\'s Shift slot');
+  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1 + 1, 'after the six mapped order rules, our own buttons\' rule and Delete\'s Shift slot');
   const slot = lines.find(line => line.includes('data-inbox-shift'));
   assert.ok(slot.startsWith(`${gmail.hide.delete}:is(html[data-inbox-shift] *) { order: `), 'the slot applies only to a Delete that follows an active Archive');
 });
 
-await test('reminder buttons: a saved order places Edit and Done on the row and on the page alike; a saved order from before them puts them last in both', async () => {
+await test('reminder Done: no saved order writes no order rule, a saved order gives Done Archive\'s own slot, and hiding Archive hides Done', async () => {
   const [[, gmail], [, outlook]] = await siteMaps();
-  assert.ok(gmail.byName.reminderEdit && gmail.byName.reminderDone && !outlook.byName.reminderEdit && !outlook.byName.reminderDone);
-  const s = fresh();
-  s.sync.data.quickActionOrder = ['reminderDone', 'archive', 'reminderEdit'];
-  s.sync.data.quickActionHidden = [];
-  let d = fakeDocument();
-  await (await load('shared/options.js')).loadOptions(gmail);
-  let lines = d.css().split('\n');
-  assert.ok(lines.includes(`${gmail.byName.reminderDone} { order: 1 !important; }`) && lines.includes(`${gmail.byName.reminderEdit} { order: 3 !important; }`));
-  let page = fakeOptionsPage();
-  await load('options.js');
-  await page.restore();
-  assert.deepEqual(page.names().slice(0, 3), ['Reminder done', 'Archive', 'Edit reminder']);
-  const t = fresh();
-  t.sync.data.quickActionOrder = ALL_ACTIONS.slice(2).reverse();
-  t.sync.data.quickActionHidden = [];
-  d = fakeDocument();
-  await (await load('shared/options.js')).loadOptions(gmail);
-  lines = d.css().split('\n');
-  assert.ok(lines.includes(`${gmail.byName.reminderEdit} { order: 9 !important; }`) && lines.includes(`${gmail.byName.reminderDone} { order: 10 !important; }`));
-  page = fakeOptionsPage();
-  await load('options.js');
-  await page.restore();
-  assert.deepEqual(page.names().slice(-2), ['Edit reminder', 'Reminder done']);
-});
-
-await test('reminder buttons: no saved order writes no order rule, so they stay in front as built; hiding either hides it and leaves the hover count out', async () => {
-  const [[, gmail]] = await siteMaps();
+  assert.ok(!('reminderEdit' in gmail.byName) && !('reminderDone' in gmail.byName) && !('reminderEdit' in outlook.byName));
+  assert.ok(gmail.byName.archive.includes('.reminder-done') && !outlook.byName.archive.includes('reminder'), 'Gmail\'s Archive entry also covers Done');
   fresh();
   let d = fakeDocument();
   await (await load('shared/options.js')).loadOptions(gmail);
   assert.ok(!d.css().includes('order:'), 'no order rule');
-  for (const name of ['reminderEdit', 'reminderDone']) {
-    const s = fresh();
-    s.sync.data.quickActionHidden = [name];
-    d = fakeDocument();
-    await (await load('shared/options.js')).loadOptions(gmail);
-    const hide = d.css().split('\n').find(line => line.includes('display: none'));
-    assert.ok(hide.startsWith(gmail.byName[name]), `${name} is hidden`);
-    assert.ok(d.css().includes(`nth-child(1 of :not(${gmail.byName[name]}`), `${name} is out of the hover count`);
-  }
+  assert.ok(d.css().split('\n')[0].includes('[data-reminder="calendar"] .bqY .brq,'), 'Gmail\'s own Archive is hidden on reminder rows');
   const s = fresh();
-  s.sync.data.quickActionHidden = ['reminderDone'];
+  s.sync.data.quickActionOrder = ['markRead', 'archive', 'delete'];
+  s.sync.data.quickActionHidden = [];
   d = fakeDocument();
   await (await load('shared/options.js')).loadOptions(gmail);
-  assert.ok(!d.css().split('\n').find(line => line.includes('display: none')).includes(gmail.byName.reminderEdit), 'hiding Done leaves Edit showing');
+  assert.ok(d.css().split('\n').includes(`${gmail.byName.archive} { order: 2 !important; }`), 'Done orders with Archive');
+  const t = fresh();
+  t.sync.data.quickActionHidden = ['archive'];
+  d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  assert.ok(d.css().split('\n')[0].startsWith(gmail.byName.archive), 'one rule hides Archive and Done');
+  assert.ok(d.css().includes(`nth-child(1 of :not(${gmail.byName.archive}`), 'and both are out of the hover count');
 });
 
+await test('reminder Done: saved orders and hidden lists that still name the removed Edit and Done buttons keep working', async () => {
+  const [[, gmail]] = await siteMaps();
+  const { QUICK_ACTION_NAMES } = await load('shared/constants.js');
+  assert.ok(!QUICK_ACTION_NAMES.includes('reminderEdit') && !QUICK_ACTION_NAMES.includes('reminderDone'));
+  const s = fresh();
+  s.sync.data.quickActionOrder = ['reminderDone', 'markRead', 'reminderEdit', 'archive'];
+  s.sync.data.quickActionHidden = ['reminderEdit', 'snooze', 'reminderDone'];
+  const d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  const o = await (await load('shared/storage.js')).readOptions();
+  assert.deepEqual(o.quickActionOrder.slice(0, 2), ['markRead', 'archive']);
+  assert.ok(!o.quickActionOrder.some(name => name.startsWith('reminder')));
+  assert.deepEqual(o.quickActionHidden, ['snooze']);
+  assert.ok(d.css().includes(`${gmail.byName.markRead} { order: 1 !important; }`));
+  assert.ok(!d.css().includes('reminder-edit'));
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.deepEqual(page.names().slice(0, 2), ['Mark read / unread', 'Archive']);
+  assert.ok(![...page.names(), ...page.names('hidden')].some(name => /reminder/i.test(name)));
+});
 await test('quick actions: a storage change rewrites the style live and clearing the list removes it', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
@@ -1011,7 +1005,7 @@ await test('quick actions: the stale-tab cleanup leaves the style, so no button 
   assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}/src/ts/shared/options.ts`, 'utf8')));
 });
 
-const SHOWN_BY_DEFAULT = ['Edit reminder', 'Reminder done', 'Archive', 'Snooze', 'Pin', 'Move to Inbox', 'Label'];
+const SHOWN_BY_DEFAULT = ['Archive', 'Snooze', 'Pin', 'Move to Inbox', 'Label'];
 const HIDDEN_BY_DEFAULT = ['Delete', 'Mark read / unread', 'Flag'];
 
 await test('popup quick actions: a saved list renders in order, nothing saved renders the defaults in two areas', async () => {
@@ -1049,12 +1043,12 @@ await test('popup quick actions: a saved order with hidden names keeps each in i
 await test('popup quick actions: dragging a chip shows the drop side, then saves the full list and nothing else', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
-  s.sync.data.quickActionOrder = OLD_LAST;
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
   assert.equal(page.dragTo(2, 0, 'before'), 'before');
-  assert.deepEqual(s.sync.writes, [{ quickActionOrder: ['markRead', ...OLD_LAST.filter(name => name !== 'markRead')] }]);
+  assert.deepEqual(s.sync.writes, [{ quickActionOrder: ['markRead', ...ALL_ACTIONS.filter(name => name !== 'markRead')] }]);
   assert.equal(page.names()[0], 'Mark read / unread', 're-rendered');
   assert.ok(page.chips().every(chip => !chip.dataset.drop), 'the drop mark is cleared');
   assert.equal(page.dragTo(0, 1, 'after'), 'after');
@@ -1070,7 +1064,7 @@ await test('popup quick actions: dragging a chip shows the drop side, then saves
 await test('popup quick actions: a drop lands wherever the bar shows, in a gap or after a line\'s last chip', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
-  s.sync.data.quickActionOrder = OLD_LAST;
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
@@ -1111,8 +1105,8 @@ await test('popup quick actions: dragging a chip into Hidden hides it where it l
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
-  assert.equal(page.dragAt(3, 20, 10, 'hidden'), '0:before', 'the bar shows on the hidden chip it lands before');
-  assert.deepEqual(page.names(), ['Edit reminder', 'Reminder done', 'Archive', 'Pin', 'Move to Inbox', 'Label']);
+  assert.equal(page.dragAt(1, 20, 10, 'hidden'), '0:before', 'the bar shows on the hidden chip it lands before');
+  assert.deepEqual(page.names(), ['Archive', 'Pin', 'Move to Inbox', 'Label']);
   assert.deepEqual(page.names('hidden'), ['Snooze', ...HIDDEN_BY_DEFAULT]);
   assert.deepEqual(s.sync.writes, [{ quickActionHidden: ['snooze', 'delete', 'markRead', 'flag'] }], 'no saved order, so each site keeps its own');
   assert.ok(page.chips().every(chip => !chip.dataset.drop) && page.chips('hidden').every(chip => !chip.dataset.drop));
@@ -1125,12 +1119,12 @@ await test('popup quick actions: dragging a hidden chip out shows it where it la
   await load('options.js');
   await page.restore();
   assert.equal(page.dragAt(0, 20, 10, 'order', 'hidden'), '0:before');
-  assert.deepEqual(page.names().slice(0, 2), ['Delete', 'Edit reminder']);
+  assert.deepEqual(page.names().slice(0, 2), ['Delete', 'Archive']);
   assert.equal(page.chips('hidden').length, 0);
   assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: [] });
   assert.equal(page.dragAt(1, 0, 0, 'hidden'), undefined, 'no chip to mark in an empty area');
-  assert.deepEqual(page.names('hidden'), ['Edit reminder']);
-  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: ['reminderEdit'] });
+  assert.deepEqual(page.names('hidden'), ['Archive']);
+  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: ['archive'] });
 });
 
 await test('popup quick actions: dragging within Hidden reorders it and writes nothing, saved order or not', async () => {
@@ -1156,13 +1150,13 @@ await test('popup quick actions: hiding writes only the hidden list until an ord
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
-  page.press(3, 'ArrowDown');
+  page.press(1, 'ArrowDown');
   assert.deepEqual(s.sync.writes, [{ quickActionHidden: ['delete', 'markRead', 'flag', 'snooze'] }]);
   page.press(1, 'ArrowUp', 'hidden');
   assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: ['delete', 'flag', 'snooze'] });
   assert.equal(s.sync.writes.every(write => !('quickActionOrder' in write)), true);
-  page.press(2, 'ArrowRight');
-  assert.deepEqual(s.sync.writes.at(-1), { quickActionOrder: ['reminderEdit', 'reminderDone', 'pin', 'archive', 'moveToInbox', 'label', 'markRead', 'delete', 'flag', 'snooze'] });
+  page.press(0, 'ArrowRight');
+  assert.deepEqual(s.sync.writes.at(-1), { quickActionOrder: ['pin', 'archive', 'moveToInbox', 'label', 'markRead', 'delete', 'flag', 'snooze'] });
   const before = s.sync.writes.length;
   page.press(0, 'ArrowDown');
   const tail = s.sync.writes.slice(before);
@@ -1173,17 +1167,17 @@ await test('popup quick actions: hiding writes only the hidden list until an ord
 await test('popup quick actions: arrow keys move the focused chip within its area and keep focus on it; the ends do nothing', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
-  s.sync.data.quickActionOrder = OLD_LAST;
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
   page.press(1, 'ArrowRight');
-  assert.deepEqual(s.sync.writes, [{ quickActionOrder: ['archive', 'markRead', 'delete', ...OLD_LAST.slice(3)] }]);
+  assert.deepEqual(s.sync.writes, [{ quickActionOrder: ['archive', 'markRead', 'delete', ...ALL_ACTIONS.slice(3)] }]);
   assert.equal(globalThis.focused, page.chips()[2], 'focus follows the moved chip');
   page.press(2, 'ArrowLeft');
   assert.deepEqual(s.sync.writes.at(-1).quickActionOrder.slice(0, 3), ['archive', 'delete', 'markRead']);
   page.press(0, 'ArrowLeft');
-  page.press(OLD_LAST.length - 1, 'ArrowRight');
+  page.press(ALL_ACTIONS.length - 1, 'ArrowRight');
   page.press(0, 'ArrowUp');
   assert.equal(s.sync.writes.length, 2);
 });
@@ -1194,13 +1188,13 @@ await test('popup quick actions: Down hides the focused chip and Up shows a hidd
   await load('options.js');
   await page.restore();
   page.press(0, 'ArrowDown');
-  assert.deepEqual(page.names('hidden'), [...HIDDEN_BY_DEFAULT, 'Edit reminder']);
+  assert.deepEqual(page.names('hidden'), [...HIDDEN_BY_DEFAULT, 'Archive']);
   assert.equal(globalThis.focused, page.chips('hidden')[3]);
-  assert.deepEqual(s.sync.writes, [{ quickActionHidden: ['delete', 'markRead', 'flag', 'reminderEdit'] }]);
+  assert.deepEqual(s.sync.writes, [{ quickActionHidden: ['delete', 'markRead', 'flag', 'archive'] }]);
   page.press(1, 'ArrowUp', 'hidden');
   assert.deepEqual(page.names().slice(-1), ['Mark read / unread']);
-  assert.equal(globalThis.focused, page.chips()[6]);
-  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: ['delete', 'flag', 'reminderEdit'] });
+  assert.equal(globalThis.focused, page.chips()[4]);
+  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: ['delete', 'flag', 'archive'] });
   page.press(0, 'ArrowDown', 'hidden');
   page.press(0, 'ArrowUp');
   assert.equal(s.sync.writes.length, 2, 'Down in Hidden and Up in the order area do nothing');
@@ -1227,7 +1221,7 @@ await test('popup quick actions: a chip moved after a reset saves against the re
   await page.restore();
   document.querySelector('#quick-action-reset').click();
   page.press(0, 'ArrowDown');
-  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: [...DEFAULT_HIDDEN, 'reminderEdit'] });
+  assert.deepEqual(s.sync.writes.at(-1), { quickActionHidden: [...DEFAULT_HIDDEN, 'archive'] });
 });
 
 await test('popup quick actions: after a failed read the chips are locked and write nothing', async () => {
@@ -1432,7 +1426,7 @@ await test('shift-click: a click on an inactive Archive presses nothing', async 
   fresh();
   const { initShiftArchive } = await load('shared/shiftArchive.js');
   const { GMAIL_QUICK_ACTIONS } = await load('content/constants.js');
-  assert.equal(GMAIL_QUICK_ACTIONS.byName.archive, '.bqY .brq:not(.pW)', 'the inactive Archive is not the archive button');
+  assert.ok(GMAIL_QUICK_ACTIONS.byName.archive.startsWith('.bqY .brq:not(.pW)'), 'the inactive Archive is not the archive button');
   const page = fakeShiftPage();
   const row = page.rowOf(1);
   row.archive.tag = 'inactive';

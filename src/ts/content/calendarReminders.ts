@@ -152,42 +152,47 @@ const editReminder = async (row: HTMLElement) => {
   }
 };
 
-const actionButton = (className: string, tooltip: string, icon: SVGElement, act: () => void) => {
-  const button = htmlToElements(`<li class="bqX ${className}" data-tooltip="${tooltip}" role="button"></li>`);
-  button.append(icon);
+const stopRowOpen = (node: HTMLElement, act: () => void) => {
   // Gmail opens the row on mousedown and mouseup, not only click
-  button.addEventListener('mousedown', stopEvent);
-  button.addEventListener('mouseup', stopEvent);
-  button.addEventListener('click', event => {
+  node.addEventListener('mousedown', stopEvent);
+  node.addEventListener('mouseup', stopEvent);
+  node.addEventListener('click', event => {
     stopEvent(event);
     act();
   });
-  return button;
+  return node;
 };
 
 export const addReminderActions = (row: HTMLElement) => {
-  const actions = row.querySelector('.bq4 .bqY');
-  if (!actions || !row.matches(CALENDAR_ROWS)) {
+  if (!row.matches(CALENDAR_ROWS)) {
     return;
   }
-  if (!actions.querySelector(`.${DONE_CLASS}`)) {
-    actions.prepend(
-      actionButton(DONE_CLASS, 'Done', createReminderDoneIcon(), () => {
-        const remove = row.querySelector('.bq4 .bqY li.bqX.bru:not(.pW)');
-        if (remove) {
-          simulateClick(remove);
-        } else {
-          console.warn('Inbox for Gmail: delete action not found, so the reminder was not marked done');
-        }
-      })
-    );
+  const actions = row.querySelector('.bq4 .bqY');
+  if (actions && !actions.querySelector(`.${DONE_CLASS}`)) {
+    const done = stopRowOpen(htmlToElements(`<li class="bqX ${DONE_CLASS}" data-tooltip="Done" role="button"></li>`), () => {
+      const remove = row.querySelector('.bq4 .bqY li.bqX.bru:not(.pW)');
+      if (remove) {
+        simulateClick(remove);
+      } else {
+        console.warn('Inbox for Gmail: delete action not found, so the reminder was not marked done');
+      }
+    });
+    done.append(createReminderDoneIcon());
+    const archive = actions.querySelector(GMAIL_SELECTORS.ROW_ARCHIVE_ACTION);
+    if (archive) {
+      archive.before(done);
+    } else {
+      actions.prepend(done);
+    }
   }
-  if (!actions.querySelector(`.${EDIT_CLASS}`)) {
-    actions.prepend(
-      actionButton(EDIT_CLASS, 'Edit', createReminderEditIcon(), () => {
-        editReminder(row).catch(error => console.error('Inbox for Gmail: edit reminder failed', error));
-      })
-    );
+  const title = row.querySelector(GMAIL_SELECTORS.ROW_REMINDER_TITLE);
+  if (title && title.nextElementSibling?.className !== EDIT_CLASS) {
+    row.querySelectorAll(`.${EDIT_CLASS}`).forEach(node => node.remove());
+    const edit = stopRowOpen(htmlToElements(`<i class="${EDIT_CLASS}" data-tooltip="Edit" role="button"></i>`), () => {
+      editReminder(row).catch(error => console.error('Inbox for Gmail: edit reminder failed', error));
+    });
+    edit.append(createReminderEditIcon());
+    title.after(edit);
   }
 };
 
