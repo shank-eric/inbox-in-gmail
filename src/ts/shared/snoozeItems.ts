@@ -98,12 +98,14 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
   });
   const list = template.parentElement;
   const natives = list ? readNatives(list, unit, now) : null;
-  const end =
-    list === unit.parentElement
-      ? unit.previousElementSibling?.matches(site.separator)
-        ? unit.previousElementSibling
-        : unit
-      : [...(list?.children ?? [])].find(child => child.matches(site.separator));
+  let end: Element | null | undefined;
+  if (list !== unit.parentElement) {
+    end = [...(list?.children ?? [])].find(child => child.matches(site.separator));
+  } else if (unit.previousElementSibling?.matches(site.separator)) {
+    end = unit.previousElementSibling;
+  } else {
+    end = unit;
+  }
   const targets = dated.map(({ date }) => natives?.find(native => native.date && native.date.getTime() > date.getTime())?.row ?? end ?? null);
   const alreadyInPlace = items.length === old.length && items.every((item, index) => isSameItem(item, old[index]) && nextNative(old[index]) === targets[index]);
   if (alreadyInPlace) {

@@ -64,7 +64,9 @@ if (${JSON.stringify(kind)} === 'gmail' && hover) setInterval(() => [...document
 const server = http.createServer((req, res) => {
   if (req.method !== 'GET') { res.writeHead(405).end(); return; }
   const url = new URL(req.url, 'http://x');
-  const html = url.pathname === '/gmail/' ? page('gmail', url.search) : url.pathname.startsWith('/outlook/mail') ? page('outlook', url.search) : null;
+  let html = null;
+  if (url.pathname === '/gmail/') html = page('gmail', url.search);
+  else if (url.pathname.startsWith('/outlook/mail')) html = page('outlook', url.search);
   if (html) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html); return; }
   const m = /^\/(css|js|images|html)\//.exec(url.pathname);
   let path = null;
