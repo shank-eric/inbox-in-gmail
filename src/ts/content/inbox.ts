@@ -11,7 +11,7 @@ import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
+import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
@@ -251,12 +251,12 @@ export default {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           }
           // the open row is position:sticky (.btb, bundle.scss), so its own offsetTop moves with the scroll. The
-          // placeholder is its non-sticky next sibling (same offsetParent), so its offsetTop is the row's unstuck
-          // bottom edge plus the row's margin-bottom; take back the border (offsetHeight - clientHeight) and that
-          // margin to get the old unstuck offsetTop + clientHeight. Read-only: no write, so no forced relayout.
+          // placeholder is its non-sticky next sibling, so its offset is the row's unstuck bottom edge plus the row's
+          // margin-bottom; take back the border and that margin, and the margin-top the pane gets (the row's height).
+          // Read-only: no write, so no forced relayout.
           const borderHeight = bundleRow.offsetHeight - bundleRow.clientHeight;
           const marginBottom = parseFloat(getComputedStyle(bundleRow).marginBottom) || 0;
-          setPaneStyle(bundlePane, 'top', addPixels(bundlePlaceholder.offsetTop, -borderHeight, -Math.round(marginBottom), 4));
+          setPaneStyle(bundlePane, 'top', addPixels(offsetTopIn(bundlePlaceholder, bundlePane), -borderHeight, -Math.round(marginBottom), -bundleRow.clientHeight));
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {
