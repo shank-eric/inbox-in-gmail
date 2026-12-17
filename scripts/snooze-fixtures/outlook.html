@@ -16,16 +16,18 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const snoozed = [];
 const hooks = {};
 const seen = {};
-const mode = { wrap: false, suggestions: true, parses: true, rewrites: false, list: 'good', pick: true, timeWrong: false, dateReset: false };
+const mode = { one: false, suggestions: true, parses: true, rewrites: false, list: 'good', pick: true, timeWrong: false, dateReset: false };
 let savePressed = 0;
 let siteSaw = 0;
 const button = document.querySelector('[data-unique-id="Ribbon-571"]');
 const nativeItems = [['Later today', '8:00 PM', 't'], ['Tomorrow', 'Wed 9:00 AM', 'o'], ['This weekend', 'Sat 10:00 AM', 'w'], ['Next week', 'Mon 9:00 AM', 'n']];
-const wrap = markup => (mode.wrap ? `<li role=presentation>${markup}</li>` : markup);
+const item = inner => `<li role=presentation>${inner}</li>`;
 const html = () =>
-  nativeItems.map(([name, time, key], i) => wrap(`<button role=menuitem class=root-199 name="${name}" data-unique-id=Ribbon-${627 + i} data-ktp-target=ktp-h-s-z-${key} tabindex=${i ? -1 : 0}><div class=linkContent-200><span class=label-202>${name}</span><span class="secondaryTextMenu secondaryText-196">${time}</span></div></button>`)).join('') +
-  '<li role=separator class=divider-195 aria-hidden=true></li>' +
-  (mode.pick ? wrap('<button role=menuitem class=root-199 data-unique-id=Ribbon-632 data-ktp-target=ktp-h-s-z-c><div class=linkContent-200><span class=label-202>Choose a date</span></div></button>') : '');
+  '<div><ul role=presentation><li role=presentation><div><ul role=presentation>' +
+  nativeItems.slice(0, mode.one ? 1 : 4).map(([name, time, key], i) => item(`<button role=menuitem class=root-199 name="${name}" data-unique-id=Ribbon-${627 + i} data-ktp-target=ktp-h-s-z-${key} tabindex=${i ? -1 : 0}><div class=linkContent-200><span class=label-202>${name}</span><span class="secondaryTextMenu secondaryText-196">${time}</span></div></button>`)).join('') +
+  '<li role=separator class=divider-195 aria-hidden=true></li></ul></div></li>' +
+  (mode.pick ? '<li role=presentation><div><ul role=presentation>' + item('<button role=menuitem class=root-199 data-unique-id=Ribbon-632 data-ktp-target=ktp-h-s-z-c><div class=linkContent-200><span class=label-202>Choose a date</span></div></button>') + '</ul></div></li>' : '') +
+  '</ul></div>';
 const closeMenu = () => button.setAttribute('aria-expanded', 'false');
 button.onclick = () => {
   if (button.getAttribute('aria-expanded') === 'true') return closeMenu();
@@ -99,7 +101,6 @@ watchOutlookSnooze();
 const openMenu = async () => { button.click(); await wait(300); };
 const ours = () => [...document.querySelectorAll('.ifg-snooze-item')];
 const labels = () => ours().map(item => [...item.querySelectorAll('*')].filter(node => !node.children.length).map(node => node.textContent.replace(/\s/g, ' ')).join(' '));
-const natives = () => [...document.querySelectorAll('#Ribbon-571Dropdown > :not(.ifg-snooze-item)')].map(node => node.outerHTML);
 const pickItem = index => ours()[index].click();
 const state = () => ({
   snoozed,
@@ -112,13 +113,25 @@ const state = () => ({
   seen,
 });
 const C = {
-  async show() { mode.wrap = new URLSearchParams(location.search).has('wrap'); await openMenu(); },
+  async show() { await openMenu(); },
   async base() {
     await openMenu();
     seen.labels = labels();
-    seen.attrs = ours().map(item => [...item.attributes].map(a => a.name).sort().join());
-    seen.classes = ours().map(item => item.className);
-    seen.order = [...document.querySelector('#Ribbon-571Dropdown').children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
+    seen.shape = ours().map(item => item.localName + '>' + item.querySelector('button')?.getAttribute('role'));
+    seen.plain = ours().some(item => item.closest('li') !== item);
+    seen.attrs = ours().map(item => [...item.querySelector('button').attributes].map(a => a.name).sort().join());
+    seen.classes = ours().map(item => item.querySelector('button').className);
+    seen.order = [...ours()[0].parentElement.children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
+    pickItem(2);
+    await wait(3000);
+    seen.after = ours().length;
+  },
+  async oneTime() {
+    mode.one = true;
+    await openMenu();
+    seen.labels = labels();
+    seen.order = [...ours()[0].parentElement.children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
+    seen.dividers = document.querySelectorAll('#Ribbon-571Dropdown .divider-195').length;
     pickItem(2);
     await wait(3000);
   },
@@ -130,22 +143,13 @@ const C = {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await wait(3000);
   },
-  async wrapped() {
-    mode.wrap = true;
-    await openMenu();
-    seen.labels = labels();
-    seen.order = [...document.querySelector('#Ribbon-571Dropdown').children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
-    seen.shape = ours().map(item => item.localName + '>' + item.querySelector('button')?.getAttribute('role'));
-    seen.plain = ours().some(item => item.closest('li') !== item);
-    pickItem(2);
-    await wait(3000);
-    seen.after = ours().length;
-  },
   async nativeKept() {
     await openMenu();
+    const clone = document.getElementById('Ribbon-571Dropdown').cloneNode(true);
+    clone.querySelectorAll('.ifg-snooze-item').forEach(node => node.remove());
     const fresh = document.createElement('div');
     fresh.innerHTML = html();
-    seen.same = JSON.stringify(natives()) === JSON.stringify([...fresh.children].map(node => node.outerHTML));
+    seen.same = clone.innerHTML === fresh.innerHTML;
   },
   async reopen() {
     await openMenu(); seen.first = ours().length;
@@ -167,7 +171,7 @@ const C = {
     closeMenu(); getOptions().snoozePresets = PRESETS.slice(0, 2);
     await openMenu(); seen.second = ours().length;
   },
-  async noPresets() { getOptions().snoozePresets = []; await openMenu(); seen.natives = natives().length; },
+  async noPresets() { getOptions().snoozePresets = []; await openMenu(); seen.natives = document.querySelectorAll('#Ribbon-571Dropdown button').length; },
   async noPick() { mode.pick = false; await openMenu(); },
   async passed() {
     now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();

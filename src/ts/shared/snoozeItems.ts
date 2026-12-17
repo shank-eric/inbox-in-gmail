@@ -22,6 +22,10 @@ const itemDates = new WeakMap<Element, number>();
 
 const isTemplate = (child: Element, unit: Element) => child !== unit && !child.classList.contains(SNOOZE_ITEM_CLASS) && textLeaves(child).length === 2;
 
+const findTemplate = (menu: HTMLElement, unit: HTMLElement) =>
+  [...(unit.parentElement?.children ?? [])].find(child => isTemplate(child, unit)) ??
+  [...menu.querySelectorAll(unit.localName)].find(child => !child.querySelector(unit.localName) && !child.closest(`.${SNOOZE_ITEM_CLASS}`) && isTemplate(child, unit));
+
 const buildItem = (template: Element, [name, time]: [string, string]) => {
   const item = template.cloneNode(true) as HTMLElement;
   [item, ...item.querySelectorAll('*')].forEach(stripAttributes);
@@ -40,7 +44,7 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
   const now = new Date();
   const presets = site.presets();
   const unit = anchor.parentElement?.localName === 'li' ? anchor.parentElement : anchor;
-  const template = presets.length && [...(unit.parentElement?.children ?? [])].find(child => isTemplate(child, unit));
+  const template = presets.length && findTemplate(menu, unit);
   if (!template) {
     old.forEach(item => item.remove());
     return;
@@ -72,8 +76,18 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
     return;
   }
   old.forEach(item => item.remove());
-  const before = unit.previousElementSibling?.matches(site.separator) ? unit.previousElementSibling : unit;
-  before.before(...items);
+  const list = template.parentElement;
+  const before =
+    list === unit.parentElement
+      ? unit.previousElementSibling?.matches(site.separator)
+        ? unit.previousElementSibling
+        : unit
+      : [...(list?.children ?? [])].find(child => child.matches(site.separator));
+  if (before) {
+    before.before(...items);
+  } else {
+    list?.append(...items);
+  }
 };
 
 export const watchMenu = (site: SnoozeMenuSite) => {
