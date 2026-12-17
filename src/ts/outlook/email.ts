@@ -5,7 +5,9 @@ import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { cancelPendingSelect, isInInbox, isPinnedRow, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
-import { bundleKey, querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
+import { bundleKey, bundleKeysFor, isUnbundledLabel, rowInboxState } from '../shared/bundling.js';
+import { isReminder } from '../shared/reminder.js';
+import { querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;
 const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
@@ -68,28 +70,15 @@ export default class Email {
   }
 
   isReminder() {
-    const options = getOptions();
-    // if user doesn't want reminders treated special,
-    // then just return as though current email is not a reminder
-    if (options.reminderTreatment === 'none') {
-      return false;
-    }
-    if (hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder') {
-      return true;
-    }
-
     const participants = this.getParticipants();
-    // the signed-in address comes from the folder pane; other addresses (e.g. a blackbaud alias) come from the aliases option
-    const allNamesMe = participants.length > 0 && participants.every(participant => matchesMyEmail(participant.email));
-    if (options.reminderTreatment === 'all') {
-      return allNamesMe;
-    }
-    if (options.reminderTreatment === 'containing-word') {
-      const subjectText = querySelectorText(EMAIL_SUBJECT, this.emailEl);
-      return allNamesMe && subjectText.match(/reminder/i);
-    }
-
-    return false;
+    return isReminder({
+      treatment: getOptions().reminderTreatment,
+      marked: hasClass(this.emailEl, REMINDER_EMAIL_CLASS) || this.emailEl.getAttribute('data-icon') === 'reminder',
+      // the signed-in address comes from the folder pane; other addresses (e.g. a blackbaud alias) come from the aliases option
+      allFromMe: participants.length > 0 && participants.every(participant => matchesMyEmail(participant.email)),
+      calendarReminder: false,
+      subject: querySelectorText(EMAIL_SUBJECT, this.emailEl),
+    });
   }
 
   isUnread() {
@@ -114,7 +103,7 @@ export default class Email {
 
     // only process bundles on the inbox page
     const isStarred = isPinnedRow(this.emailEl);
-    const isUnbundled = labels.some(label => label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL));
+    const isUnbundled = labels.some(label => isUnbundledLabel(label.title));
 
     // show chips an earlier pass hid; the unbundled branch below hides the ones that still need it
     labels.forEach(label => {
@@ -124,7 +113,7 @@ export default class Email {
       }
     });
 
-    const bundleKeys = labels.length && !isStarred && !isUnbundled ? labels.map(label => label.key) : [];
+    const bundleKeys = bundleKeysFor(labels.map(label => label.title), !!isStarred);
     const bundles = bundleKeys.join(' ');
     const previousBundles = this.emailEl.getAttribute('data-bundle-keys') || '';
     const bundlesChanged = bundles !== previousBundles;
@@ -136,16 +125,9 @@ export default class Email {
     }
 
     if (bundleKeys.length) {
-      // an expanded email stays visible only while it stays in the same bundle; a moved email follows its new bundle's state
-      let showEmail = !bundlesChanged && this.emailEl.getAttribute('data-inbox') === 'show-bundled';
-      bundleKeys.forEach(key => {
-        const bundle = document.querySelector(`[data-inbox="${key}"]`);
-        if (bundle && !showEmail) {
-          showEmail = bundle.getAttribute('data-show-emails') === 'true';
-        }
-      });
-
-      this.emailEl.setAttribute('data-inbox', showEmail ? 'show-bundled' : 'bundled');
+      const expandedKeys = new Set(bundleKeys.filter(key => document.querySelector(`[data-inbox="${key}"]`)?.getAttribute('data-show-emails') === 'true'));
+      const state = rowInboxState({ keys: bundleKeys, prevKeys: previousBundles, prevState: this.emailEl.getAttribute('data-inbox'), expandedKeys });
+      this.emailEl.setAttribute('data-inbox', state);
       this.emailEl.setAttribute('data-bundle-keys', bundles);
     } else {
       this.emailEl.setAttribute('data-inbox', 'email');
@@ -153,7 +135,7 @@ export default class Email {
       (this.emailEl.parentNode as HTMLElement).style.order = String(this.order);
       if (isUnbundled) {
         labels.forEach(label => {
-          if (label.title.includes(CLASSES.UNBUNDLED_PARENT_LABEL)) {
+          if (isUnbundledLabel(label.title)) {
             // Remove 'Unbundled/' from display in the UI; the kept title lets cleanup put it back (lifecycle.ts)
             const labelText = label.element.querySelector<HTMLElement>('span');
             if (labelText) {

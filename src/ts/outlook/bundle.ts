@@ -2,6 +2,7 @@ import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_CLASSES, getCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import { addClass, htmlToElements, removeClass } from '../shared/utils.js';
+import { type LabelStats, hasBundleRow, uniqueSenders } from '../shared/bundling.js';
 
 import { getOptions } from '../shared/options.js';
 import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';
@@ -27,28 +28,16 @@ const {
   EMAIL_CONTAINER,
 } = OUTLOOK_SELECTORS;
 
-// per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
-export interface BundleStats {
-  title: string;
-  // DOM key from bundleKey: safe in attribute values, ~= tokens and ids
-  key: string;
-  count: number;
-  senders: { name: string | undefined; isUnread: boolean | null | undefined }[];
-  email?: Email;
-  emailEl?: HTMLElement;
-  containsUnread?: boolean;
-}
+export type BundleStats = LabelStats<Email>;
 
 export default class Bundle {
   declare attrs: BundleStats;
   declare element: HTMLElement | null;
-  declare email?: Email;
-  declare emailEl?: HTMLElement;
 
   constructor(attrs: BundleStats) {
     this.attrs = attrs;
     this.element = document.querySelector<HTMLElement>(`${EMAIL_CONTAINER} .${BUNDLE_WRAPPER_CLASS}[data-inbox="${attrs.key}"]`);
-    if (attrs.count === 0 || this.showsSingleEmail()) {
+    if (!hasBundleRow(attrs.count, !!getOptions().bundleOne)) {
       // nothing to bundle: drop a row left over from when the bundle had more emails
       // the row came from the document, so its parent is an element
       this.element?.parentElement!.remove();
@@ -62,14 +51,9 @@ export default class Bundle {
     }
   }
 
-  // a bundle of one shows the email itself unless the user asked to bundle single emails too
-  showsSingleEmail() {
-    return this.attrs.count === 1 && !getOptions().bundleOne;
-  }
-
   buildBundleWrapper() {
-    // processEmails sets email and emailEl before any Bundle is made
-    const { email, emailEl, key, title } = this.attrs as Required<BundleStats>;
+    const { key, latest: email, title } = this.attrs;
+    const { emailEl } = email;
     const labels = email.getLabels();
     const label = labels.find(lab => lab.key === key)!;
     // a new bundle row starts collapsed, so tuck away emails that were on show before it existed
@@ -253,15 +237,14 @@ export default class Bundle {
     checkboxEl.querySelector('input')!.checked = allEmailsChecked;
   }
 
-  updateStats({ email, emailEl }: BundleStats) {
-    this.email = email;
-    this.emailEl = emailEl;
+  updateStats() {
+    const { emailEl, order: emailOrder } = this.attrs.latest;
     if (!this.element) {
       // no bundle row: a lone email takes its natural place in the list
-      (emailEl!.parentNode as HTMLElement).style.order = String(email!.order);
+      (emailEl.parentNode as HTMLElement).style.order = String(emailOrder);
       return;
     }
-    (this.element.parentNode as HTMLElement).style.order = String(email!.order - 1);
+    (this.element.parentNode as HTMLElement).style.order = String(emailOrder - 1);
     const { key } = this.attrs;
     const order = parseInt((this.element.parentNode as HTMLElement).style.order);
     document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach((emailRow, index) => {
@@ -277,7 +260,7 @@ export default class Bundle {
   }
 
   updateColumnWidths() {
-    const { emailEl } = this.attrs;
+    const { emailEl } = this.attrs.latest;
     if (emailEl) {
       emailEl.style.width = '100%';
       const columnWidths = Array.from(emailEl.querySelectorAll<HTMLElement>(`${EMAIL_COLUMN_CONTAINER_SELECTOR} > div`)).map(el => el.style.width);
@@ -295,17 +278,7 @@ export default class Bundle {
   }
 
   addSenders() {
-    const uniqueSenders = this.attrs.senders.reverse().filter((sender, index, self) => {
-      if (self.findIndex(s => s.name === sender.name && s.isUnread === sender.isUnread) === index) {
-        if (!sender.isUnread && self.findIndex(s => s.name === sender.name && s.isUnread) >= 0) {
-          return false;
-        }
-        return true;
-      }
-      return false;
-    });
-
-    const replacementHTML = `${uniqueSenders.map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(',&nbsp;')}`;
+    const replacementHTML = `${uniqueSenders(this.attrs.senders).map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(',&nbsp;')}`;
     this.replaceHtml('.bundle-senders', replacementHTML);
   }
 

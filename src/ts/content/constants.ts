@@ -1,55 +1,10 @@
-import { objectMap } from '../shared/utils.js';
-import { NOTICE_ID, OPTION_ATTRIBUTES, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
+import { buildSelectors } from '../shared/utils.js';
+import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-export const NAME_COLORS = [
-  '1bbc9b',
-  '16a086',
-  'f1c40f',
-  'f39c11',
-  '2dcc70',
-  '27ae61',
-  'd93939',
-  'd25400',
-  '3598db',
-  '297fb8',
-  'e84c3d',
-  'c1392b',
-  '9a59b5',
-  '8d44ad',
-  'bec3c7',
-  '34495e',
-  '2d3e50',
-  '95a5a4',
-  '7e8e8e',
-  'ec87bf',
-  'd870ad',
-  'f69785',
-  '9ba37e',
-  'b49255',
-  'b49255',
-  'a94136',
-];
-
-export const DATE_LABELS = {
-  TODAY: 'Today',
-  YESTERDAY: 'Yesterday',
-  THIS_MONTH: 'This month',
-  LAST_YEAR: 'Last year',
-};
+export { DATE_LABELS, MONTHS, NAME_COLORS } from '../shared/constants.js';
 
 export const CLASSES = {
-  AVATAR_EMAIL_CLASS: 'email-with-avatar',
-  AVATAR_CLASS: 'avatar',
-  BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
-  CALENDAR_EMAIL_CLASS: 'calendar-event',
-  CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
-  REMINDER_EMAIL_CLASS: 'reminder',
-  ROW_CHIPS_CLASS: 'row-chips',
-  TIME_ROW: 'time-row',
-  UNREAD_BUNDLE_CLASS: 'contains-unread',
-  UNBUNDLED_PARENT_LABEL: 'Unbundled',
+  ...SHARED_CLASSES,
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
   MOVE_TO_INBOX_CLASS: 'move-to-inbox',
   APPLY_LABEL_CLASS: 'apply-label',
@@ -85,7 +40,7 @@ export const GMAIL_CLASSES = {
   LEFT_NAV_COLLAPSED: 'bhZ',
 };
 
-const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
+const CLASS_SELECTORS = buildSelectors(GMAIL_CLASSES);
 
 export const GMAIL_SELECTORS = {
   ...CLASS_SELECTORS,
