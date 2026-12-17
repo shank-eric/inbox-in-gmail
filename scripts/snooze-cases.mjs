@@ -11,7 +11,7 @@ if (!existsSync(`${root}/src/js/shared/snooze.js`)) {
   console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
   process.exit(1);
 }
-const { isAhead, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await import(pathToFileURL(`${root}/src/js/shared/snooze.js`).href);
+const { isAhead, readSiteTime, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await import(pathToFileURL(`${root}/src/js/shared/snooze.js`).href);
 // outlook's dialog text and 30-minute steps (outlook/snoozeTime.ts imports no DOM)
 const { outlookPresets, outlookDateText, outlookTimeText, timeOptionIndex, sameFieldText, enterOutlookDate, outlookTimeTyped, outlookTimeTook } = await import(pathToFileURL(`${root}/src/js/outlook/snoozeTime.js`).href);
 
@@ -305,6 +305,52 @@ test('6: outlook time typed as 24h, and taken only when outlook rewrote it to th
   assert.ok(outlookTimeTook('9:00 AM', '09:00', '9:00 AM'));
   assert.ok(!outlookTimeTook('09:00', '09:00', '9:00 AM'), 'the typed text staying is no proof');
   assert.ok(!outlookTimeTook('8:00 AM', '09:00', '9:00 AM'));
+});
+
+const read = (text, now, floor = now.getTime(), locale = 'en-US') => readSiteTime(text, now, floor, locale);
+const NOW = at(2026, 12, 17, 15, 30);
+
+test('readSiteTime: gmail "Thu, 6:00 PM" and outlook "Thu 9:00 AM" give the next such day', () => {
+  same(read('Thu, 6:00 PM', NOW), at(2026, 12, 17, 18));
+  same(read('Fri, 8:00 AM', NOW), at(2026, 12, 18, 8));
+  same(read('Sat 10:00 AM', NOW), at(2026, 12, 19, 10));
+});
+
+test('readSiteTime: no weekday means today', () => {
+  same(read('3:00 PM', at(2026, 12, 17, 9)), at(2026, 12, 17, 15));
+  same(read('3:00\u202fPM', at(2026, 12, 17, 9)), at(2026, 12, 17, 15));
+});
+
+test('readSiteTime: the same weekday as today, after the time or before the row above, is a week away', () => {
+  same(read('Mon, 8:00 AM', at(2026, 12, 14, 10), at(2026, 12, 14, 10).getTime()), at(2026, 12, 21, 8));
+  same(read('Mon 9:00 AM', at(2026, 12, 14, 8), at(2026, 12, 12, 10)), at(2026, 12, 14, 9));
+  same(read('Mon 9:00 AM', at(2026, 12, 14, 8), at(2026, 12, 19, 10)), at(2026, 12, 21, 9));
+});
+
+test('readSiteTime: rows read just after the first one\'s time passes stay in the past, in order', () => {
+  const now = at(2026, 12, 15, 18, 0, 5);
+  const first = read('Tue, 6:00 PM', now, at(2026, 12, 15).getTime());
+  same(first, at(2026, 12, 15, 18));
+  const second = read('Wed, 8:00 AM', now, first.getTime());
+  same(second, at(2026, 12, 16, 8));
+  same(read('Sat, 8:00 AM', now, second.getTime()), at(2026, 12, 19, 8));
+});
+
+test('readSiteTime: a time equal to the floor is kept (a tie)', () => {
+  same(read('Fri, 8:00 AM', NOW, at(2026, 12, 18, 8).getTime()), at(2026, 12, 18, 8));
+});
+
+test('readSiteTime: unreadable text is null (other words, other locale, a date)', () => {
+  assert.equal(read('Demain, 8:00', NOW), null);
+  assert.equal(read('Fri, Dec 25, 8:00 AM', NOW), null);
+  assert.equal(read('', NOW), null);
+  assert.equal(read('Do., 18:00', NOW), null);
+});
+
+test('readSiteTime: another locale reads its own formatter strings', () => {
+  same(read('Fr, 8:00', NOW, NOW.getTime(), 'de-DE'), at(2026, 12, 18, 8));
+  same(read('18:00', NOW, NOW.getTime(), 'de-DE'), at(2026, 12, 17, 18));
+  assert.equal(read('Fri, 8:00 AM', NOW, NOW.getTime(), 'de-DE'), null);
 });
 
 test('5: isAhead is the one-minute margin the pick is held to', () => {

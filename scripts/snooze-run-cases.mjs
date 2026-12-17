@@ -60,6 +60,8 @@ const labelsFor = site => {
   const comma = site === 'gmail' ? ',' : '';
   return [`Today${site === 'gmail' ? ' Tue,' : ''} 1:00 PM`, `Today${site === 'gmail' ? ' Tue,' : ''} 6:00 PM`, `Tomorrow Wed${comma} 8:00 AM`, `Saturday Sat${comma} 9:00 AM`];
 };
+const GMAIL_ORDER = ['J-awr', 'ours', 'J-N', 'ours', 'J-N', 'ours', 'J-N', 'ours', 'J-N', 'J-Kh', 'J-N'];
+const OUTLOOK_ORDER = ['ours', 'ours', 'presentation', 'ours', 'presentation', 'ours', 'presentation', 'presentation', 'separator'];
 const gmail = (name, scenario, check) => test(`gmail: ${name}`, 'gmail.html', scenario, check);
 const outlook = (name, scenario, check) => test(`outlook: ${name}`, 'mail/', scenario, check);
 const both = (name, scenario, check) => {
@@ -67,12 +69,11 @@ const both = (name, scenario, check) => {
   outlook(name, scenario, check);
 };
 
-both('the presets are added once to the site\'s own menu, before Pick date, with none of the site\'s attributes', 'base', (state, site) => {
+both('the presets are added once to the site\'s own menu, in time order among its rows, with none of the site\'s attributes', 'base', (state, site) => {
   assert.deepEqual(state.seen.labels, labelsFor(site));
   assert.deepEqual(state.seen.attrs, labelsFor(site).map(() => 'class,role,tabindex'));
   assert.equal(state.seen.order.filter(kind => kind === 'ours').length, 4);
-  const end = site === 'gmail' ? state.seen.order.length - 1 : state.seen.order.length;
-  assert.deepEqual(state.seen.order.slice(end - 5, end), ['ours', 'ours', 'ours', 'ours', site === 'gmail' ? 'J-Kh' : 'separator']);
+  assert.deepEqual(state.seen.order, site === 'gmail' ? GMAIL_ORDER : OUTLOOK_ORDER);
 });
 outlook('our items copy the numbered classes of a live sibling item', 'base', state => {
   assert.deepEqual(state.seen.classes, labelsFor('outlook').map(() => 'root-199'));
@@ -101,14 +102,14 @@ gmail('a menu that opens late after an earlier event still gets the items', 'lat
   assert.equal(state.seen.items, 4);
 });
 outlook('our items are whole <li>s in the times\' list, before the separator, and a pick leaves four', 'base', state => {
-  assert.deepEqual(state.seen.order, ['presentation', 'presentation', 'presentation', 'presentation', 'ours', 'ours', 'ours', 'ours', 'separator']);
+  assert.deepEqual(state.seen.order, OUTLOOK_ORDER);
   assert.deepEqual(state.seen.shape, labelsFor('outlook').map(() => 'li>menuitem'));
   assert.equal(state.seen.plain, false);
   assert.equal(state.seen.after, 4);
 });
 outlook('with a single native time the presets still sit in the times\' list before the separator, with one divider, and a pick saves', 'oneTime', state => {
   assert.deepEqual(state.seen.labels, labelsFor('outlook'));
-  assert.deepEqual(state.seen.order, ['presentation', 'ours', 'ours', 'ours', 'ours', 'separator']);
+  assert.deepEqual(state.seen.order, ['ours', 'ours', 'presentation', 'ours', 'ours', 'separator']);
   assert.equal(state.seen.dividers, 1);
   assert.deepEqual(state.snoozed, ['12/16/2026 8:00 AM']);
 });
@@ -131,13 +132,18 @@ both('a menu without a Pick date item is not recognised and gets nothing', 'noPi
   assert.equal(state.items, 0);
 });
 both('a time that has passed since the menu opened snoozes nothing and says so', 'passed', (state, site) => {
-  assert.equal(state.seen.labels[1], labelsFor(site)[1]);
+  assert.equal(state.seen.labels[0], labelsFor(site)[1]);
   assert.deepEqual(state.snoozed, []);
   assert.match(state.notice, /has passed; nothing was snoozed/);
   assert.equal(state.dialogs, 0);
 });
+gmail('a site row\'s time passing while the menu is open leaves our rows where they were, and the pick runs', 'justPassed', state => {
+  assert.deepEqual(state.seen.after, state.seen.before);
+  assert.equal(state.seen.same, true);
+  assert.equal(state.snoozed.length, 1);
+});
 gmail('a pick after midnight snoozes to the Tomorrow the menu showed', 'rolled', state => {
-  assert.equal(state.seen.labels[2], 'Tomorrow Wed, 8:00 AM');
+  assert.equal(state.seen.labels[0], 'Tomorrow Wed, 8:00 AM');
   assert.deepEqual(state.snoozed, ['Dec 16, 2026 8:00 AM']);
 });
 gmail('a time box that reads back wrong stops before Save and closes the dialog', 'timeWrong', state => {
