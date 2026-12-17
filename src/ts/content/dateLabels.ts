@@ -37,7 +37,7 @@ export default {
     const previousSibling = email.previousSibling as HTMLElement | null;
     // the class must stay exactly time-row for this test (and cleanupDateLabels')
     if (previousSibling && previousSibling.className === TIME_ROW) {
-      if (previousSibling.innerText === label) {
+      if (previousSibling.querySelector('.time')?.textContent === label) {
         return;
       }
       previousSibling.remove();
@@ -45,8 +45,7 @@ export default {
     const timeRow = htmlToElements(`<div class="${TIME_ROW}"></div>`);
 
     const time = htmlToElements('<div class="time"></div>');
-    // innerText treats null as ''
-    time.innerText = label ?? '';
+    time.textContent = label ?? '';
     timeRow.appendChild(time);
     timeRow.appendChild(createDateSweepButton(timeRow));
     email.parentElement.insertBefore(timeRow, email);

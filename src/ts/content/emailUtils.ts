@@ -13,6 +13,12 @@ export interface Participant {
   name: string | null;
 }
 
+const setText = (element: HTMLElement, text: string) => {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+};
+
 export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
   let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
@@ -26,7 +32,7 @@ export const buildAvatar = (avatarWrapperEl: Element, participant: Participant |
     if (photoUrl && photoUrl !== DEFAULT_PROFILE_URL) {
       avatarElement.style.background = `url(${photoUrl})`;
       addClass(avatarElement, 'profile-photo');
-      avatarElement.innerText = '';
+      setText(avatarElement, '');
     } else if (firstLetter) {
       const firstLetterCode = firstLetter.charCodeAt(0);
       if (firstLetterCode >= 65 && firstLetterCode <= 90) {
@@ -38,7 +44,7 @@ export const buildAvatar = (avatarWrapperEl: Element, participant: Participant |
         avatarElement.style.textShadow = '0 0 rgba(255, 255, 255, 0.65)';
       }
 
-      avatarElement.innerText = firstLetter;
+      setText(avatarElement, firstLetter);
     }
   }
 };
@@ -63,7 +69,7 @@ const findEmailInElements = (elements: NodeListOf<ChildNode>): string | undefine
 const findEmailInTitle = () => {
   const title = document.querySelector('title');
   if (title) {
-    const titleArray = title.innerText.split(' - ').map(item => item.trim());
+    const titleArray = (title.textContent ?? '').split(' - ').map(item => item.trim());
     return findEmailInArray(titleArray);
   }
 };

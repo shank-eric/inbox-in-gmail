@@ -1,8 +1,8 @@
-import Email from './email.js';
+import Email, { type PassContext } from './email.js';
 import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
 import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
-import { addPixels, htmlToElements, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
@@ -12,7 +12,7 @@ import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js';
-import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
+import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
 import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
@@ -122,9 +122,11 @@ export default {
     }
 
     const tabs = getTabs();
+    const pass: PassContext = { tabs };
     const options = getOptions();
 
     const currentTab = tabs.length && document.querySelector<HTMLElement>('.aAy[aria-selected="true"]');
+    const currentTabText = currentTab ? currentTab.innerText : '';
     const labelRecords: LabelRecord<Email>[] = [];
     const participantEmails = new Set<string | null>();
     let prevDate: Date | undefined;
@@ -141,19 +143,18 @@ export default {
         prevList = emailElement.parentElement;
         prevDate = undefined;
       }
-      const email = new Email(emailElement, prevDate);
+      const email = new Email(emailElement, prevDate, pass);
       prevDate = email.dateInfo.date;
       if (isInMoveToInboxViewFlag) {
         addMoveToInboxButton(emailElement);
       }
-      addApplyLabelButton(emailElement);
 
       const emailLabels = email.getLabels().map(label => label.title);
 
       // Check for labels used for Tabs, and hide them from the row.
       if (currentTab) {
         email.emailEl.querySelectorAll<HTMLElement>('.ar.as').forEach(labelEl => {
-          if (labelEl.innerText === currentTab.innerText) {
+          if (innerTextWith(labelEl, [currentTabText]) === currentTabText) {
             // Remove Tabbed labels from the row.
             labelEl.hidden = true;
           }
@@ -171,6 +172,7 @@ export default {
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
+    addApplyLabelButtons(emailElements);
     profilePhoto.fetchProfilePhotos([...participantEmails]);
     const labelStats = collectLabelStats(labelRecords);
 
