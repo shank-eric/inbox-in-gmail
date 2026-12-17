@@ -124,7 +124,7 @@ try {
   const build = async (groups, options = {}) => {
     observer?.disconnect();
     list.innerHTML = '';
-    document.getElementById('inbox-sweep-notice')?.remove();
+    document.getElementById('inbox-notice')?.remove();
     Object.assign(emailPreview, { currentEmail: null, currentEmailRow: null, lastEmail: null, lastEmailRow: null, showPreview: false });
     model = { open: options.open ?? null, ticks: new Set([...(options.ghosts ?? []), ...(options.ticked ?? [])]), stray: null, ...options };
     log = [];
@@ -147,7 +147,7 @@ try {
     button(label)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...options }));
     await sleep(3000);
   };
-  const noticeText = () => document.getElementById('inbox-sweep-notice')?.textContent ?? null;
+  const noticeText = () => document.getElementById('inbox-notice')?.textContent ?? null;
   const left = () => [...list.querySelectorAll('.l8vF9[data-id]')].map(row => row.getAttribute('data-id'));
   const snap = () => ({ log, opened, notice: noticeText(), ticks: [...model.ticks].sort(), left: left() });
 

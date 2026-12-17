@@ -1,6 +1,6 @@
 import { CLASSES } from '../shared/constants.js';
 import { createSweepButton } from '../shared/icons.js';
-import { showSweepNotice } from '../shared/sweepNotice.js';
+import { showNotice } from '../shared/notice.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { findVisible, waitFor } from '../shared/domHelpers.js';
 import { el } from '../shared/utils.js';
@@ -110,12 +110,12 @@ const runSweep = async (group: Element) => {
   const { rows, words } = groupWords(label);
   if (!rows.length) {
     if (words.stays) {
-      showSweepNotice(sweepResult(words));
+      showNotice(sweepResult(words));
     }
     return;
   }
   if (othersSelected()) {
-    showSweepNotice('Untick your selected mail to sweep this group');
+    showNotice('Untick your selected mail to sweep this group');
     return;
   }
   const first = rows.find(row => !isCollapsedEmail(row)) ?? rows[0];
@@ -143,7 +143,7 @@ const runSweep = async (group: Element) => {
   if (archiveButton) {
     markSwept(rows);
     (archiveButton as HTMLElement).click();
-    showSweepNotice(sweepResult(words));
+    showNotice(sweepResult(words));
     return;
   }
   const last = ticked[ticked.length - 1];
@@ -151,7 +151,7 @@ const runSweep = async (group: Element) => {
     await waitFor(() => !last.isConnected || isChecked(last), LATE_TICK_MS);
   }
   ticked.filter(isChecked).forEach(tick);
-  showSweepNotice('Nothing archived: Outlook’s selection did not match this group');
+  showNotice('Nothing archived: Outlook’s selection did not match this group');
 };
 
 let sweeping = false;

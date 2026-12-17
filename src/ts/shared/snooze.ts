@@ -1,0 +1,68 @@
+
+export const SNOOZE_DAYS: readonly SnoozeDay[] = ['today', 'tomorrow', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+export const MAX_SNOOZE_PRESETS = 9;
+export const PAST_MARGIN_MS = 60_000;
+
+const WEEKDAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export const isValidTime = (time: unknown): time is string => typeof time === 'string' && TIME_PATTERN.test(time);
+
+const isPreset = (value: unknown): value is SnoozePreset => {
+  const { day, time } = (value ?? {}) as Partial<SnoozePreset>;
+  return SNOOZE_DAYS.includes(day as SnoozeDay) && isValidTime(time);
+};
+
+export const cleanPresets = (value: unknown): SnoozePreset[] => {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter(isPreset)
+    .slice(0, MAX_SNOOZE_PRESETS)
+    .map(({ day, time }) => ({ day, time }));
+};
+
+// built from y/m/d/h/m, never by adding 24h, so a DST change keeps the wall-clock time
+const atDay = (now: Date, dayOffset: number, time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hours, minutes, 0, 0);
+};
+
+export const isAhead = (date: Date, now: Date) => date.getTime() > now.getTime() + PAST_MARGIN_MS;
+
+export const resolvePreset = (preset: SnoozePreset, now: Date): Date => {
+  if (preset.day === 'today' || preset.day === 'tomorrow') {
+    const today = atDay(now, 0, preset.time);
+    return preset.day === 'today' && isAhead(today, now) ? today : atDay(now, 1, preset.time);
+  }
+  let offset = (WEEKDAY_INDEX[preset.day] - now.getDay() + 7) % 7;
+  if (offset === 0 && !isAhead(atDay(now, 0, preset.time), now)) {
+    offset = 7;
+  }
+  return atDay(now, offset, preset.time);
+};
+
+const daysBetween = (now: Date, date: Date) =>
+  Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+
+export const presetParts = (preset: SnoozePreset, now: Date, locale?: string): [string, string] => {
+  const date = resolvePreset(preset, now);
+  const time = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const days = daysBetween(now, date);
+  if (days === 0) {
+    return ['Today', time];
+  }
+  if (days === 1) {
+    return ['Tomorrow', time];
+  }
+  const day = date.toLocaleDateString(locale, days < 7 ? { weekday: 'short' } : { weekday: 'short', month: 'short', day: 'numeric' });
+  return [day, time];
+};
+
+export const roundPresetTime = (preset: SnoozePreset, stepMinutes: number): SnoozePreset => {
+  const [hours, minutes] = preset.time.split(':').map(Number);
+  const total = Math.min(Math.round((hours * 60 + minutes) / stepMinutes) * stepMinutes, 24 * 60 - stepMinutes);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return { day: preset.day, time: `${pad(Math.floor(total / 60))}:${pad(total % 60)}` };
+};

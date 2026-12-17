@@ -24,6 +24,8 @@ export const CLASSES = {
 };
 
 export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
+export const NOTICE_ID = 'inbox-notice';
+export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';
 
 export const VOICE_ATTRIBUTE = 'data-voice';
 export const VOICE_CLASSES = { CONTACT: 'voice-contact', TEXT: 'voice-text', OPEN: 'voice-open' };
@@ -49,7 +51,6 @@ export const QUICK_ACTIONS = [
 ];
 export const QUICK_ACTION_NAMES = QUICK_ACTIONS.map(action => action.name);
 export const SHIFT_ATTRIBUTE = 'data-inbox-shift';
-export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const QUICK_ACTION_STYLE_ID = 'inbox-quick-action-order';
 export const DEFAULT_QUICK_ACTION_HIDDEN = ['delete', 'markRead', 'flag'];
 export type QuickActionSelectors = {

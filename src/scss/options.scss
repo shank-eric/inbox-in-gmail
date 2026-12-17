@@ -104,3 +104,21 @@ ul.quick-actions {
 .setting-error {
   color: #c5221f;
 }
+
+.snooze-presets {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.snooze-preset {
+  margin-bottom: 4px;
+
+  select,
+  input {
+    margin-right: 4px;
+  }
+
+  input[aria-invalid] {
+    outline: 2px solid #c5221f;
+  }
+}

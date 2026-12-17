@@ -1,8 +1,9 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTION_NAMES } from './constants.js';
+import { cleanPresets } from './snooze.js';
 
 // the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
 
-export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'quickActionHidden', 'quickActionOrder', 'reminderTreatment', 'rowChips', 'showAvatar', 'voiceTexts'] as const;
+export const SETTING_KEYS = ['archiveMarksRead', 'bundleOne', 'emailAliases', 'emailBundling', 'quickActionHidden', 'quickActionOrder', 'reminderTreatment', 'rowChips', 'showAvatar', 'snoozePresets', 'voiceTexts'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export const IMAGE_KEY = 'emptyInboxImage';
 export const LEGACY_KEY = 'options';
@@ -18,6 +19,7 @@ export const DEFAULT_OPTIONS: Required<InboxOptions> = {
   reminderTreatment: 'containing-word',
   rowChips: false,
   showAvatar: 'enabled',
+  snoozePresets: [],
   voiceTexts: true,
 };
 
@@ -49,6 +51,7 @@ export const mergeOptions = ({ legacy, synced, image }: StoredOptions): Required
     emptyInboxImage: image ?? legacyImage ?? '',
     quickActionHidden: normalizeQuickActionHidden(merged.quickActionHidden),
     quickActionOrder: normalizeQuickActionOrder(merged.quickActionOrder),
+    snoozePresets: cleanPresets(merged.snoozePresets),
   };
 };
 

@@ -108,6 +108,9 @@ type ElProps = Partial<{
   title: string;
   textContent: string;
   role: string;
+  type: string;
+  value: string;
+  required: boolean;
   dataset: Record<string, string>;
 }>;
 

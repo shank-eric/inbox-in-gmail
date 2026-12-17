@@ -2,9 +2,9 @@ import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './c
 import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
+import { showNotice } from '../shared/notice.js';
 import { getOptions } from '../shared/options.js';
 import { shiftDeletes } from '../shared/shiftArchive.js';
-import { showSweepNotice } from '../shared/sweepNotice.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
@@ -59,12 +59,12 @@ export const sweep = async (candidates: HTMLElement[], deleteInstead = false) =>
   const words = sweepWords(candidates, rows);
   if (!rows.length) {
     if (words.stays) {
-      showSweepNotice(sweepResult(words, deleteInstead));
+      showNotice(sweepResult(words, deleteInstead));
     }
     return;
   }
   if (othersTicked(rows)) {
-    showSweepNotice('Untick your selected mail to sweep this group');
+    showNotice('Untick your selected mail to sweep this group');
     return;
   }
   const ticked = rows.filter(row => !row.matches(SELECTED_ROW));
@@ -81,7 +81,7 @@ export const sweep = async (candidates: HTMLElement[], deleteInstead = false) =>
       simulateClick(markReadButton);
     }
     simulateClick(actionButton);
-    showSweepNotice(sweepResult({ ...words, marksRead: !!markReadButton }, deleteInstead));
+    showNotice(sweepResult({ ...words, marksRead: !!markReadButton }, deleteInstead));
   } else {
     ticked.filter(row => row.matches(SELECTED_ROW)).forEach(row => simulateClick(row.querySelector(CHECKBOX)!));
   }
