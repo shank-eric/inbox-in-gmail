@@ -71,11 +71,11 @@ both('the presets are added once to the site\'s own menu, before Pick date, with
   assert.deepEqual(state.seen.labels, labelsFor(site));
   assert.deepEqual(state.seen.attrs, labelsFor(site).map(() => 'class,role,tabindex'));
   assert.equal(state.seen.order.filter(kind => kind === 'ours').length, 4);
-  const pickDate = state.seen.order.length - 1;
-  assert.deepEqual(state.seen.order.slice(pickDate - 5, pickDate), ['ours', 'ours', 'ours', 'ours', site === 'gmail' ? 'J-Kh' : 'separator']);
+  const end = site === 'gmail' ? state.seen.order.length - 1 : state.seen.order.length;
+  assert.deepEqual(state.seen.order.slice(end - 5, end), ['ours', 'ours', 'ours', 'ours', site === 'gmail' ? 'J-Kh' : 'separator']);
 });
 outlook('our items copy the numbered classes of a live sibling item', 'base', state => {
-  assert.deepEqual(state.seen.classes, labelsFor('outlook').map(() => 'root-199 ifg-snooze-item'));
+  assert.deepEqual(state.seen.classes, labelsFor('outlook').map(() => 'root-199'));
 });
 both('native items are unchanged', 'nativeKept', state => {
   assert.equal(state.seen.same, true);
@@ -100,13 +100,17 @@ gmail('a menu kept overnight snoozes Tomorrow to the new tomorrow, not the day i
 gmail('a menu that opens late after an earlier event still gets the items', 'lateMenu', state => {
   assert.equal(state.seen.items, 4);
 });
-outlook('items wrapped in their own <li> get the presets as whole <li>s, before the separator, and a pick works', 'wrapped', state => {
-  assert.deepEqual(state.seen.labels, labelsFor('outlook'));
-  assert.deepEqual(state.seen.order, ['presentation', 'presentation', 'presentation', 'presentation', 'ours', 'ours', 'ours', 'ours', 'separator', 'presentation']);
+outlook('our items are whole <li>s in the times\' list, before the separator, and a pick leaves four', 'base', state => {
+  assert.deepEqual(state.seen.order, ['presentation', 'presentation', 'presentation', 'presentation', 'ours', 'ours', 'ours', 'ours', 'separator']);
   assert.deepEqual(state.seen.shape, labelsFor('outlook').map(() => 'li>menuitem'));
   assert.equal(state.seen.plain, false);
-  assert.deepEqual(state.snoozed, ['12/16/2026 8:00 AM']);
   assert.equal(state.seen.after, 4);
+});
+outlook('with a single native time the presets still sit in the times\' list before the separator, with one divider, and a pick saves', 'oneTime', state => {
+  assert.deepEqual(state.seen.labels, labelsFor('outlook'));
+  assert.deepEqual(state.seen.order, ['presentation', 'ours', 'ours', 'ours', 'ours', 'separator']);
+  assert.equal(state.seen.dividers, 1);
+  assert.deepEqual(state.snoozed, ['12/16/2026 8:00 AM']);
 });
 both('a real mouse press (mousedown, mouseup, click) keeps focus off our item and still picks', 'press', (state, site) => {
   assert.equal(state.seen.prevented, true);
@@ -121,7 +125,7 @@ outlook('a menu node left in the page after Escape is not touched until it is sh
 });
 both('no presets: the menu gets nothing added', 'noPresets', (state, site) => {
   assert.equal(state.items, 0);
-  assert.equal(state.seen.natives, site === 'gmail' ? 7 : 6);
+  assert.equal(state.seen.natives, site === 'gmail' ? 7 : 5);
 });
 both('a menu without a Pick date item is not recognised and gets nothing', 'noPick', state => {
   assert.equal(state.items, 0);
