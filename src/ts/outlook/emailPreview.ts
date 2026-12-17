@@ -1,7 +1,7 @@
 import { addClass, doesElementByIdExist, replaceClass, addPixels, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
-import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, isSwept, rowOrder, rowWrapper, selectRow, setSelectedRow } from './outlookUtils.js';
+import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, rowWrapper, selectRow } from './outlookUtils.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneStyle } from '../shared/panes.js';
 
@@ -464,15 +464,6 @@ export default {
       return;
     }
     this.lastEmail = null;
-    // a swept mail's removal only highlights the next row: opening it would mark mail outside the group read
-    if (isSwept(removedRow)) {
-      this.hidePreview();
-      const next = findReplacementRow(removedRow);
-      if (next) {
-        setSelectedRow(next);
-      }
-      return;
-    }
     // a bundled email stays on its neighbour in the bundle unless outlook already picked one there;
     // a loose email, or a bundle's last email, always moves to the next row on screen, whatever outlook picked.
     // nothing left on screen: the preview was already closed above and nothing is selected

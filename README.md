@@ -25,7 +25,7 @@ From then on, run `yarn update` (pulls, installs and rebuilds) instead of a plai
 
 - Bundle emails by label and category
 - Group emails by date (today, yesterday, this month, etc)
-- Mark all as done: the button on a date group's header archives the group. Pinned and starred mail stays. On Outlook the group's bundles must sit wholly inside it, and the last group on screen has no button until more mail has loaded
+- Mark all as done: the button on a date group's header archives the group (Gmail only). Starred mail stays.
 - Clean interface to return to the simplicity of Inbox
 - Display emails sent to yourself with subject "Reminder" as reminders
 - Colored avatars based on senders name
@@ -57,7 +57,7 @@ This option adds small link chips to list rows, and shows Gmail's own Track pack
 - Toggle Enable/Disable
 
 #### Archive and Delete
-This option marks unread mail as read when you archive or delete it, and is on by default. On Gmail it applies to a row's buttons, the e and # keys and sweeps. On Outlook it applies to a row's Archive and Delete buttons and to Shift-click on Archive (which deletes); Outlook's keys, ribbon and sweeps don't mark mail read yet, and nothing changes in Deleted Items or while Outlook's Unread filter is on.
+This option marks unread mail as read when you archive or delete it, and is on by default. On Gmail it applies to a row's buttons, the e and # keys and sweeps. On Outlook it applies to a row's Archive and Delete buttons and to Shift-click on Archive (which deletes); Outlook's keys and ribbon don't mark mail read yet, and nothing changes in Deleted Items or while Outlook's Unread filter is on.
 - Toggle Enable/Disable
 
 #### Quick Actions
