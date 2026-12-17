@@ -7,6 +7,7 @@ import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { chrome } from './chrome.mjs';
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
@@ -15,7 +16,6 @@ if (!existsSync(join(src, 'js/content/email.js')) || !existsSync(join(src, 'css/
   console.error('src/js or src/css is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
-const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(path => path && existsSync(path));
 if (!chrome && !process.argv.includes('--serve')) {
   console.error('Chrome not found: set CHROME to a Chrome binary');
   process.exit(1);
