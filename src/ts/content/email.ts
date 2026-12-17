@@ -113,6 +113,7 @@ export default class Email {
 
   processIcon() {
     if (this.voice) {
+      clearCalendarReminder(this.emailEl);
       setVoiceAvatar(this.emailEl);
       this.emailEl.setAttribute('data-icon', 'voice');
     } else if (this.isReminder()) {

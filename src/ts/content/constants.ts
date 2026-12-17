@@ -111,6 +111,7 @@ export const GMAIL_SELECTORS = {
   MARK_READ_BUTTON: '.G-atb [act="1"]',
   ROW_ARCHIVE_ACTION: '.bqY .brq',
   ROW_DELETE_ACTION: '.bqY .bru',
+  ROW_REMINDER_TITLE: `.bog > .${CLASSES.REMINDER_TITLE_CLASS}`,
   ROW_MARK_READ_ACTION: '.bqY .brr',
   // a ticked row (gmail marks it x7)
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
@@ -131,9 +132,7 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
   list: '.bqY',
   all: '.bqY .bqX',
   byName: {
-    reminderEdit: `.bqY .${CLASSES.REMINDER_EDIT_CLASS}`,
-    reminderDone: `.bqY .${CLASSES.REMINDER_DONE_CLASS}`,
-    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW)`,
+    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW), ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}`,
     delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
     markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
     snooze: '.bqY .brv',
@@ -142,10 +141,10 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
   },
   hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
   first: `.bqY .${VOICE_CLASSES.OPEN}`,
-  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):not(${CALENDAR_REMINDER_ROW} *):has(~ .bru)`,
+  swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
   keep: CALENDAR_REMINDER_ROW,
   // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
-  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_DELETE_ACTION}, ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}:has(~ .bru.pW)`,
+  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_DELETE_ACTION}, ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}:has(~ .bru.pW)`,
   count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },
 };
 
