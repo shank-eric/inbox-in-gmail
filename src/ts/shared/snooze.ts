@@ -46,18 +46,15 @@ export const resolvePreset = (preset: SnoozePreset, now: Date): Date => {
 const daysBetween = (now: Date, date: Date) =>
   Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
 
-export const presetParts = (preset: SnoozePreset, now: Date, locale?: string): [string, string] => {
+export const presetParts = (preset: SnoozePreset, now: Date, daySeparator: string, locale?: string): [string, string] => {
   const date = resolvePreset(preset, now);
   const time = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   const days = daysBetween(now, date);
   if (days === 0) {
     return ['Today', time];
   }
-  if (days === 1) {
-    return ['Tomorrow', time];
-  }
-  const day = date.toLocaleDateString(locale, days < 7 ? { weekday: 'short' } : { weekday: 'short', month: 'short', day: 'numeric' });
-  return [day, time];
+  const when = date.toLocaleDateString(locale, days < 7 ? { weekday: 'short' } : { weekday: 'short', month: 'short', day: 'numeric' });
+  return [days === 1 ? 'Tomorrow' : date.toLocaleDateString(locale, { weekday: 'long' }), `${when}${daySeparator} ${time}`];
 };
 
 export const roundPresetTime = (preset: SnoozePreset, stepMinutes: number): SnoozePreset => {

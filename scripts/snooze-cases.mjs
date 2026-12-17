@@ -30,7 +30,7 @@ const test = (name, fn) => {
 const at = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s);
 const same = (actual, expected) => assert.equal(actual.toString(), expected.toString());
 // newer ICU puts a narrow no-break space before AM/PM
-const label = (preset, now) => presetParts(preset, now, 'en-US').join(' ').replace(/ /g, ' ');
+const label = (preset, now, sep = ',') => presetParts(preset, now, sep, 'en-US').join(' ').replace(/ /g, ' ');
 
 // 2026-12-06 is a Sunday
 test('fixture: Dec 6 2026 is a Sunday, in New York', () => {
@@ -45,7 +45,7 @@ test('today, before the time: today at the time', () => {
 
 test('today, past the time (6 PM pressed at 7 PM): tomorrow at the same time, and the label says so', () => {
   same(resolvePreset({ day: 'today', time: '18:00' }, at(2026, 12, 6, 19)), at(2026, 12, 7, 18));
-  assert.equal(label({ day: 'today', time: '18:00' }, at(2026, 12, 6, 19)), 'Tomorrow 6:00 PM');
+  assert.equal(label({ day: 'today', time: '18:00' }, at(2026, 12, 6, 19)), 'Tomorrow Mon, 6:00 PM');
 });
 
 test('today, exactly at the time: tomorrow', () => {
@@ -64,17 +64,18 @@ test('today, past on the last day of the year: rolls into the new year', () => {
 test('tomorrow: the next day at the time, early or late in the day', () => {
   same(resolvePreset({ day: 'tomorrow', time: '08:00' }, at(2026, 12, 6, 0, 5)), at(2026, 12, 7, 8));
   same(resolvePreset({ day: 'tomorrow', time: '08:00' }, at(2026, 12, 6, 23, 30)), at(2026, 12, 7, 8));
-  assert.equal(label({ day: 'tomorrow', time: '08:00' }, at(2026, 12, 6, 23, 30)), 'Tomorrow 8:00 AM');
+  assert.equal(label({ day: 'tomorrow', time: '08:00' }, at(2026, 12, 6, 23, 30)), 'Tomorrow Mon, 8:00 AM');
 });
 
 test('weekday: Saturday from Sunday is six days out', () => {
   same(resolvePreset({ day: 'sat', time: '09:00' }, at(2026, 12, 6, 10)), at(2026, 12, 12, 9));
-  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 6, 10)), 'Sat 9:00 AM');
+  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 6, 10)), 'Saturday Sat, 9:00 AM');
+  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 6, 10), ''), 'Saturday Sat 9:00 AM');
 });
 
 test('weekday: Monday from Sunday is tomorrow', () => {
   same(resolvePreset({ day: 'mon', time: '09:00' }, at(2026, 12, 6, 10)), at(2026, 12, 7, 9));
-  assert.equal(label({ day: 'mon', time: '09:00' }, at(2026, 12, 6, 10)), 'Tomorrow 9:00 AM');
+  assert.equal(label({ day: 'mon', time: '09:00' }, at(2026, 12, 6, 10)), 'Tomorrow Mon, 9:00 AM');
 });
 
 test('weekday, on that day before the time: today', () => {
@@ -84,7 +85,10 @@ test('weekday, on that day before the time: today', () => {
 
 test('weekday, on that day after the time: next week, labelled with its date', () => {
   same(resolvePreset({ day: 'sat', time: '09:00' }, at(2026, 12, 12, 10)), at(2026, 12, 19, 9));
-  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 12, 10)), 'Sat, Dec 19 9:00 AM');
+  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 12, 10)), 'Saturday Sat, Dec 19, 9:00 AM');
+  assert.equal(label({ day: 'sat', time: '09:00' }, at(2026, 12, 12, 10), ''), 'Saturday Sat, Dec 19 9:00 AM');
+  const seven = at(2026, 12, 19, 9);
+  assert.equal(presetParts({ day: 'sat', time: '09:00' }, at(2026, 12, 12, 10), ',', 'ja-JP')[1], `${seven.toLocaleDateString('ja-JP', { weekday: 'short', month: 'short', day: 'numeric' })}, ${seven.toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit' })}`);
 });
 
 test('weekday, on that day within the one-minute margin: next week', () => {
@@ -97,7 +101,7 @@ test('DST spring forward (Mar 14 2027): tomorrow and a rolled today keep the wal
   assert.equal(tomorrow.getHours(), 8);
   assert.equal(tomorrow.getTime() - at(2027, 3, 13, 20).getTime(), 11 * 3600_000, 'an 11h wait, not 12h');
   assert.equal(resolvePreset({ day: 'today', time: '18:00' }, at(2027, 3, 13, 19)).getHours(), 18);
-  assert.equal(label({ day: 'today', time: '18:00' }, at(2027, 3, 13, 19)), 'Tomorrow 6:00 PM');
+  assert.equal(label({ day: 'today', time: '18:00' }, at(2027, 3, 13, 19)), 'Tomorrow Sun, 6:00 PM');
 });
 
 test('DST spring forward: a time that day skips (2:30) lands an hour later', () => {
@@ -110,7 +114,7 @@ test('DST fall back (Nov 7 2027): tomorrow keeps the wall-clock time', () => {
   const date = resolvePreset({ day: 'tomorrow', time: '08:00' }, at(2027, 11, 6, 20));
   same(date, at(2027, 11, 7, 8));
   assert.equal(date.getTime() - at(2027, 11, 6, 20).getTime(), 13 * 3600_000, 'a 13h wait, not 12h');
-  assert.equal(label({ day: 'sun', time: '08:00' }, at(2027, 11, 6, 20)), 'Tomorrow 8:00 AM');
+  assert.equal(label({ day: 'sun', time: '08:00' }, at(2027, 11, 6, 20)), 'Tomorrow Sun, 8:00 AM');
 });
 
 test('cleanPresets: missing or not a list is empty', () => {
@@ -208,7 +212,7 @@ test('outlookPresets: a rounded-down "today" time that has passed rolls to tomor
   // 18:10 rounds to 18:00; at 18:05 that is past, so tomorrow 18:00 (the menu says Tomorrow)
   const [rounded] = outlookPresets([{ day: 'today', time: '18:10' }]);
   same(resolvePreset(rounded, at(2026, 12, 6, 18, 5)), at(2026, 12, 7, 18));
-  assert.equal(label(rounded, at(2026, 12, 6, 18, 5)), 'Tomorrow 6:00 PM');
+  assert.equal(label(rounded, at(2026, 12, 6, 18, 5)), 'Tomorrow Mon, 6:00 PM');
 });
 
 test('outlookDateText / outlookTimeText: M/D/YYYY and h:mm AM, as the dialog boxes read', () => {

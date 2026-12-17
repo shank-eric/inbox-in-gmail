@@ -148,6 +148,7 @@ export const watchOutlookSnooze = () =>
     },
     pickDate: menu => menu.querySelector<HTMLElement>(SNOOZE_CHOOSE_DATE),
     separator: SNOOZE_SEPARATOR,
+    daySeparator: '',
     presets: () => outlookPresets(getOptions().snoozePresets ?? []),
     onPick: (menu, chooseDate, date) => void snoozeTo(menu, chooseDate, date),
   });
