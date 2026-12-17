@@ -8,6 +8,7 @@ export interface SnoozeMenuSite {
   pickDate: (menu: HTMLElement) => HTMLElement | null;
   separator: string;
   daySeparator: string;
+  showWeekdayForToday: boolean;
   presets: () => SnoozePreset[];
   onPick: (menu: HTMLElement, pickDate: HTMLElement, date: Date) => void;
 }
@@ -50,7 +51,7 @@ const inject = (site: SnoozeMenuSite, menu: HTMLElement, anchor: HTMLElement) =>
     return;
   }
   const items = presets.map(preset => {
-    const item = buildItem(template, presetParts(preset, now, site.daySeparator));
+    const item = buildItem(template, presetParts(preset, now, site.daySeparator, site.showWeekdayForToday));
     const date = resolvePreset(preset, now);
     itemDates.set(item, date.getTime());
     item.addEventListener('mousedown', event => {

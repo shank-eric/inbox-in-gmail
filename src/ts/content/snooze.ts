@@ -102,6 +102,7 @@ export const watchGmailSnooze = () =>
     pickDate: menu => menu.querySelector<HTMLElement>(SNOOZE_PICK_DATE),
     separator: SNOOZE_SEPARATOR,
     daySeparator: ',',
+    showWeekdayForToday: true,
     presets: () => getOptions().snoozePresets ?? [],
     onPick: (menu, pickDate, date) => void snoozeTo(menu, pickDate, date),
   });

@@ -58,7 +58,7 @@ const test = (name, page, scenario, check) => cases.push({ name, page, scenario,
 const NOTHING_SNOOZED = /nothing was snoozed/;
 const labelsFor = site => {
   const comma = site === 'gmail' ? ',' : '';
-  return ['Today 1:00 PM', 'Today 6:00 PM', `Tomorrow Wed${comma} 8:00 AM`, `Saturday Sat${comma} 9:00 AM`];
+  return [`Today${site === 'gmail' ? ' Tue,' : ''} 1:00 PM`, `Today${site === 'gmail' ? ' Tue,' : ''} 6:00 PM`, `Tomorrow Wed${comma} 8:00 AM`, `Saturday Sat${comma} 9:00 AM`];
 };
 const gmail = (name, scenario, check) => test(`gmail: ${name}`, 'gmail.html', scenario, check);
 const outlook = (name, scenario, check) => test(`outlook: ${name}`, 'mail/', scenario, check);
@@ -130,8 +130,8 @@ both('no presets: the menu gets nothing added', 'noPresets', (state, site) => {
 both('a menu without a Pick date item is not recognised and gets nothing', 'noPick', state => {
   assert.equal(state.items, 0);
 });
-both('a time that has passed since the menu opened snoozes nothing and says so', 'passed', state => {
-  assert.equal(state.seen.labels[1], 'Today 6:00 PM');
+both('a time that has passed since the menu opened snoozes nothing and says so', 'passed', (state, site) => {
+  assert.equal(state.seen.labels[1], labelsFor(site)[1]);
   assert.deepEqual(state.snoozed, []);
   assert.match(state.notice, /has passed; nothing was snoozed/);
   assert.equal(state.dialogs, 0);
