@@ -102,7 +102,7 @@ try {
   toVoice.querySelector('.yW span').setAttribute('name', 'Pat Example (SMS)');
   toVoice.querySelector('.bog > span:not(.reminder-title)').textContent = 'New text message from Pat Example (555) 010-0123';
   toVoice.querySelector('.y2').textContent = ' - Google Voice. Running late, see you at 6. To respond to this text message, reply to this email or visit Google Voice. YOUR ACCOUNT · HELP CENTER · HELP FORUM.';
-  new Email(toVoice, undefined);
+  new Email(toVoice, undefined, { tabs: [] });
   out.voiceReuse = [
     toVoice.getAttribute('data-reminder'),
     toVoice.querySelectorAll('.reminder-title, .reminder-edit, .reminder-done').length,
