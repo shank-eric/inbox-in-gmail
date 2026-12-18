@@ -273,7 +273,8 @@ export default {
         addClass(rowWrapper(this.currentEmail!), isBundled ? 'sticky-bundle-email' : 'sticky-email');
         // pin the email under its bundle row
         const bundleRow = isBundled ? document.querySelector(`.${BUNDLE_WRAPPER_CLASS}[data-show-emails="true"]`) : null;
-        const bundleRowHeight = bundleRow ? bundleRow.getBoundingClientRect().height : 0;
+        // overlap the bundle row by 1px: the list sits on a half pixel, so the two pinned rows round apart
+        const bundleRowHeight = bundleRow ? bundleRow.getBoundingClientRect().height - 1 : 0;
         if (bundleRow) {
           rowWrapper(this.currentEmail!)?.style.setProperty('top', `${bundleRowHeight}px`, 'important');
         }
