@@ -252,10 +252,7 @@ export default {
           if (bundleRow.nextSibling !== bundlePlaceholder) {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           }
-          // the open row is position:sticky (.btb, bundle.scss), so its own offsetTop moves with the scroll. The
-          // placeholder is its non-sticky next sibling, so its offset is the row's unstuck bottom edge plus the row's
-          // margin-bottom; take back the border and that margin, and the margin-top the pane gets (the row's height).
-          // Read-only: no write, so no forced relayout.
+          // the sticky row's offsetTop moves with the scroll, so measure from its non-sticky placeholder sibling
           const borderHeight = bundleRow.offsetHeight - bundleRow.clientHeight;
           const marginBottom = parseFloat(getComputedStyle(bundleRow).marginBottom) || 0;
           setPaneStyle(bundlePane, 'top', addPixels(offsetTopIn(bundlePlaceholder, bundlePane), -borderHeight, -Math.round(marginBottom), -bundleRow.clientHeight));

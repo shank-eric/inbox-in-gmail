@@ -10,8 +10,7 @@ const fnv1a32 = (text: string) => {
   return hash >>> 0;
 };
 
-// DOM-safe bundle key for a label: 'bk' + base36 hash of the exact title, so it is a valid attribute value,
-// ~= token and element id with no escaping, and the 'bk' prefix can never spell a data-inbox state value.
+// 'bk' + base36 hash: safe as an attribute value, ~= token and id, and never a data-inbox state value
 export const bundleKey = (labelTitle: string) => `bk${fnv1a32(labelTitle).toString(36)}`;
 
 export const hasBundleRow = (count: number, bundleOne: boolean) => count > 1 || (count === 1 && bundleOne);

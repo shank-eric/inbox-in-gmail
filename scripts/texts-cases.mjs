@@ -1,5 +1,4 @@
-// Google Voice row cases for content/texts.ts: kind detection, the snippet cut and subject parsing. Every name, number
-// and message here is made up (555-01xx numbers). Run from the repo root after a build:
+// Google Voice row cases for content/texts.ts; every name and number is made up. Run from the repo root after a build:
 //   yarn build:ts && node scripts/texts-cases.mjs
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';

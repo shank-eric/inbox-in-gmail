@@ -242,8 +242,7 @@ test('sameFieldText: spaces, case and leading zeros do not count; other times do
   assert.ok(!sameFieldText('', '8:00 AM'));
 });
 
-// a fake date box for enterOutlookDate: parses typed text in its locale's order and shows the parsed date back in that
-// order, unpadded, or keeps the typed text unchanged when it isn't a date there (the worst case: no error to give it away)
+// a fake date box: echoes a parsed date unpadded in its locale's order, or keeps text it can't parse
 const dateBox = (dayFirst, reformats = true) => {
   const typed = [];
   const typeAndRead = async text => {

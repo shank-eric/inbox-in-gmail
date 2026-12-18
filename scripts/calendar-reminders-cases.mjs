@@ -47,7 +47,7 @@ try {
   const cal = await import('/js/content/calendarReminders.js');
   const utils = await import('/js/content/emailUtils.js');
 
-  // finding 3: the sender counts as well as the subject
+  // the sender counts as well as the subject
   const genuine = row();
   const spoof = row({ email: 'someone@example.com' });
   out.genuine = [cal.isCalendarReminderRow(genuine), cal.applyCalendarTitle(genuine), genuine.getAttribute('data-reminder')];
@@ -111,11 +111,11 @@ try {
     slots(toVoice.querySelector('.bqY')),
   ];
 
-  // finding 2: the row's description reads the clean title, not Gmail's hidden span with ours
+  // the row's description reads the clean title, not Gmail's hidden span with ours
   out.describe = utils.describeRow(genuine);
   out.describePlain = utils.describeRow(spoof);
 
-  // finding 5: the signed-in address from the page title
+  // the signed-in address from the page title
   const emailFor = async title => {
     document.title = title;
     const fresh = await import('/js/content/emailUtils.js?title=' + encodeURIComponent(title));
@@ -126,7 +126,7 @@ try {
     out.titles.push([title, await emailFor(title)]);
   }
 
-  // finding 7: Done presses only a live Delete; in Trash Gmail dims it
+  // Done presses only a live Delete; in Trash Gmail dims it
   const warnings = [];
   const warn = console.warn;
   console.warn = (...args) => warnings.push(args.join(' '));
@@ -144,7 +144,7 @@ try {
   console.warn = warn;
   out.done = { presses, warned: warnings.length, trashHasEdit: trash.querySelectorAll('.reminder-edit').length };
 
-  // finding 8: Edit's fallback search keeps the title of the row it was clicked on
+  // Edit's fallback search keeps the title of the row it was clicked on
   const editRow = row({ thread: 'edit-1' });
   cal.applyCalendarTitle(editRow);
   cal.addReminderActions(editRow);
@@ -159,7 +159,7 @@ try {
   await sleep(50);
   out.editUrl = popup.location.href;
 
-  // finding 1: the dialog keeps every key from Gmail wherever focus is, and Escape closes it
+  // the dialog keeps every key from Gmail wherever focus is, and Escape closes it
   const seen = [];
   const spy = event => seen.push(event.key);
   document.addEventListener('keydown', spy);
@@ -189,7 +189,7 @@ try {
   out.afterCleanup = [...seen];
   document.removeEventListener('keydown', spy);
 
-  // finding 10: a click after an extension reload (the options field is empty) adds no dialog once the cleanup ran
+  // a click after an extension reload (the options field is empty) adds no dialog once the cleanup ran
   delete window.chrome.runtime.id;
   cal.openReminderDialog();
   await sleep(20);
