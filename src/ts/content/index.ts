@@ -12,6 +12,7 @@ import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
+import { checkSelectors } from './selectorHealth.js';
 
 claimInstance();
 
@@ -45,6 +46,7 @@ async function initInboxReborn() {
   initShiftArchive(GMAIL_QUICK_ACTIONS, { isLive: () => isActiveInstance() && !isStopped(), press: simulateClick, tooltipAttribute: 'data-tooltip' });
   markReadFirst.init();
   leftNav.init();
+  checkSelectors();
 }
 
 if (document.head) {

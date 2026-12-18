@@ -1,0 +1,40 @@
+#inbox-selector-badge {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: #323232;
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  font: 12px/16px Roboto, system-ui, sans-serif;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #f9ab00;
+  }
+}
+
+body:not([data-inbox-selector-warning]) #inbox-selector-badge {
+  display: none;
+}
+
+html.dark,
+html[data-darkreader-scheme='dark'],
+body[data-inbox-dark-mode] {
+  #inbox-selector-badge {
+    border-color: #5f6368;
+    background-color: #3c4043;
+    color: #e8eaed;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+}

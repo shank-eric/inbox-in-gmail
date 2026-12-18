@@ -55,6 +55,7 @@ const fakeOptionsPage = () => {
     'archive-marks-read': [input('archive-marks-read', '')],
     'row-chips': [input('row-chips', '')],
     'voice-texts': [input('voice-texts', '')],
+    'selector-warning': [input('selector-warning', '')],
     'email-aliases': [input('email-aliases', '')],
     'reminders-calendar-id': [input('reminders-calendar-id', '')],
   };
@@ -201,7 +202,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -315,6 +316,24 @@ await test('popup: Google Voice rows are on by default and a click saves only th
   page.click('voice-texts', '');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ voiceTexts: false }]);
+});
+
+await test('popup: the selector warning checkbox is on by default, shows a stored off, and saves only itself', async () => {
+  fresh();
+  let page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.inputs['selector-warning'][0].checked, true, 'on by default');
+  const s = fresh();
+  Object.assign(s.sync.data, SAVED, { selectorWarning: false });
+  page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.inputs['selector-warning'][0].checked, false, 'stored off shown');
+  page.inputs['selector-warning'][0].checked = true;
+  page.click('selector-warning', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ selectorWarning: true }]);
 });
 
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {
@@ -1225,6 +1244,43 @@ await test('popup quick actions: after a failed read the chips are locked and wr
   assert.deepEqual(s.sync.writes, []);
   assert.deepEqual(s.sync.data.quickActionOrder, ['delete', 'archive'], 'real order kept');
   assert.equal(page.ids['#quick-action-error'].hidden, false);
+});
+
+const selectorWarningRig = async setup => {
+  const s = fresh(setup);
+  const attrs = new Set();
+  globalThis.document = {
+    body: { hasAttribute: n => attrs.has(n), setAttribute: n => attrs.add(n), removeAttribute: n => attrs.delete(n) },
+    addEventListener() {},
+    querySelectorAll: () => [],
+    getElementById: () => null,
+  };
+  const { OPTION_ATTRIBUTES } = await load('shared/constants.js');
+  const m = await load('shared/options.js');
+  return { s, attrs, m, attribute: OPTION_ATTRIBUTES.SELECTOR_WARNING };
+};
+
+await test('selector warning: the body attribute is on by default, drops when the option is turned off, and returns when it is turned on', async () => {
+  const { s, attrs, m, attribute } = await selectorWarningRig();
+  await m.loadOptions({ all: '', byName: {} });
+  assert.ok(attrs.has(attribute), 'on by default');
+  await s.sync.set({ selectorWarning: false });
+  assert.ok(!attrs.has(attribute), 'turned off in the options page: the badge hides');
+  assert.equal(m.getOptions().selectorWarning, false);
+  await s.sync.set({ selectorWarning: true });
+  assert.ok(attrs.has(attribute), 'turned back on');
+});
+
+await test('selector warning: a failed storage read leaves the attribute off, so no badge shows', async () => {
+  const { attrs, m, attribute } = await selectorWarningRig({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  const error = console.error;
+  console.error = () => {};
+  try {
+    await m.loadOptions({ all: '', byName: {} });
+  } finally {
+    console.error = error;
+  }
+  assert.ok(!attrs.has(attribute));
 });
 
 await test('review 3 finding 1: loadOptions on a dead context writes no body attributes after the cleanup', async () => {

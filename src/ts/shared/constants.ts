@@ -37,6 +37,7 @@ export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
   BUNDLING: 'data-inbox-bundling',
   ROW_CHIPS: 'data-inbox-row-chips',
+  SELECTOR_WARNING: 'data-inbox-selector-warning',
 };
 
 export const QUICK_ACTIONS = [
@@ -68,3 +69,4 @@ export type QuickActionSelectors = {
 };
 
 export const RELOAD_BAR_ID = 'inbox-reload-bar';
+export const SELECTOR_BADGE_ID = 'inbox-selector-badge';

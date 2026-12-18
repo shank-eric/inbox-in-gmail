@@ -6,6 +6,7 @@ import { DEFAULT_OPTIONS, IMAGE_KEY, SETTING_KEYS, StoredOptions, mergeOptions, 
 
 let options: Required<InboxOptions> = { ...DEFAULT_OPTIONS };
 let stored: StoredOptions = { synced: {} };
+let readFailed = false;
 let quickActions: QuickActionSelectors = { list: '', all: '', byName: {} };
 export const getOptions = () => options;
 
@@ -68,6 +69,7 @@ export const applyBodyAttributes = () => {
     setBodyAttribute(OPTION_ATTRIBUTES.BUNDLING, options.emailBundling === 'enabled');
   }
   setBodyAttribute(OPTION_ATTRIBUTES.ROW_CHIPS, options.rowChips);
+  setBodyAttribute(OPTION_ATTRIBUTES.SELECTOR_WARNING, options.selectorWarning && !readFailed);
   applyActionOrder();
 };
 
@@ -140,6 +142,7 @@ export const loadOptions = (selectors: QuickActionSelectors) => {
       stored = await readStoredOptions();
       options = mergeOptions(stored);
     } catch (error) {
+      readFailed = true;
       console.error('Inbox: could not read options, using defaults', error);
     }
     applyOptions(null);
