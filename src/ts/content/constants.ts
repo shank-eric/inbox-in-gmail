@@ -61,6 +61,7 @@ export const GMAIL_SELECTORS = {
   HEADER_LOGO: 'header[role="banner"] a[href^="#"]',
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   COMPOSE_CONTAINER: '.aic',
+  MESSAGE_BODY: '.a3s',
   LABEL_HIDDEN: '[data-label-hidden]',
   LABEL_TITLE: '[data-label-title]',
   MAIN_CONTAINER: '.bkL',

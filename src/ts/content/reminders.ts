@@ -1,5 +1,10 @@
 const CALENDAR_ORIGIN = 'https://calendar.google.com';
 
+export const isCalendarSubject = (raw: string) => {
+  const lower = raw.toLowerCase();
+  return lower.includes('notification') && lower.includes('(reminders)');
+};
+
 export const parseNotificationSubject = (raw: string) => {
   const match = /^\s*Notification:\s*(.*)$/s.exec(raw);
   if (!match) {
@@ -50,15 +55,19 @@ export const eidFromHref = (href: string): string | null => {
   return wrapped ? eidFromHref(wrapped) : null;
 };
 
-export const eidFromHtml = (html: string) => {
-  const links = html.match(/https?:\/\/(?:www\.google\.com\/(?:url\?|calendar\/)[^"'\s<>]*|calendar\.google\.com\/calendar\/[^"'\s<>]*)/g) ?? [];
-  for (const link of links) {
-    const eid = eidFromHref(link.replace(/&amp;/g, '&'));
+export const firstEid = (hrefs: Iterable<string>) => {
+  for (const href of hrefs) {
+    const eid = eidFromHref(href);
     if (eid) {
       return eid;
     }
   }
   return null;
+};
+
+export const eidFromHtml = (html: string) => {
+  const links = html.match(/https?:\/\/(?:www\.google\.com\/(?:url\?|calendar\/)[^"'\s<>]*|calendar\.google\.com\/calendar\/[^"'\s<>]*)/g) ?? [];
+  return firstEid(links.map(link => link.replace(/&amp;/g, '&')));
 };
 
 export interface Account {
@@ -194,15 +203,23 @@ export interface MessageNode {
   querySelectorAll(selector: string): ArrayLike<unknown>;
 }
 
-export const notificationMessage = (sender: MessageNode, root: MessageNode, rowSelector: string): MessageNode | null => {
+export const notificationMessage = (sender: MessageNode, root: MessageNode, rowSelector: string, bodySelector: string): MessageNode | null => {
   if (sender.closest(rowSelector)) {
     return null;
   }
   for (let node = sender.parentElement; node; node = node === root ? null : node.parentElement) {
-    const bodies = node.querySelectorAll('.a3s').length;
+    const bodies = node.querySelectorAll(bodySelector).length;
     if (bodies) {
       return bodies === 1 ? node : null;
     }
   }
   return null;
+};
+
+export const navigatePopup = (popup: { location: { href: string } } | null, url: string, open: (url: string) => unknown) => {
+  if (popup) {
+    popup.location.href = url;
+  } else {
+    open(url);
+  }
 };

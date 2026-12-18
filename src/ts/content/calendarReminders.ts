@@ -11,10 +11,12 @@ import {
   accountIndexFromPath,
   decodeEid,
   editUrl,
-  eidFromHref,
   eidFromHtml,
   findBundleLine,
+  firstEid,
+  isCalendarSubject,
   labelFromHref,
+  navigatePopup,
   notificationMessage,
   pad,
   parseNotificationSubject,
@@ -37,11 +39,6 @@ const RAW_SUBJECT = `.bog span:not(.${TITLE_CLASS})`;
 const eidCache = new Map<string, string>();
 
 export const rawSubject = (row: Element) => row.querySelector(RAW_SUBJECT)?.textContent ?? '';
-
-const isCalendarSubject = (raw: string) => {
-  const lower = raw.toLowerCase();
-  return lower.includes('notification') && lower.includes('(reminders)');
-};
 
 export const isCalendarReminderRow = (row: Element) =>
   isCalendarSubject(rawSubject(row)) &&
@@ -81,6 +78,8 @@ const currentAccount = (): Account => ({ email: getMyEmailAddress() || null, ind
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const openPopup = () => window.open('', POPUP_NAME, POPUP_FEATURES);
+
+const openIn = (popup: Window | null, url: string) => navigatePopup(popup, url, target => window.open(target, POPUP_NAME, POPUP_FEATURES));
 
 const contextAlive = () => !checkContext() && !!chrome.storage?.local;
 
@@ -145,11 +144,7 @@ const editReminder = async (row: HTMLElement) => {
   }
   const account = currentAccount();
   const url = eid ? editUrl(eid, account) : searchUrl(title, account);
-  if (popup) {
-    popup.location.href = url;
-  } else {
-    window.open(url, POPUP_NAME, POPUP_FEATURES);
-  }
+  openIn(popup, url);
 };
 
 const stopRowOpen = (node: HTMLElement, act: () => void) => {
@@ -214,16 +209,6 @@ export const hideBundleLines = (body: Element) => {
   });
 };
 
-const firstEid = (body: Element) => {
-  for (const link of Array.from(body.querySelectorAll('a[href]'))) {
-    const eid = eidFromHref(link.getAttribute('href') ?? '');
-    if (eid) {
-      return eid;
-    }
-  }
-  return null;
-};
-
 export const processOpenReminders = (root: Element | null, row?: HTMLElement | null) => {
   if (!root) {
     return;
@@ -231,10 +216,10 @@ export const processOpenReminders = (root: Element | null, row?: HTMLElement | n
   const threadId = row?.matches(CALENDAR_ROWS) ? getLegacyThreadId(row) : null;
   const learn = !!threadId && getLegacyThreadId(root) === threadId;
   root.querySelectorAll(`[email="${NOTIFICATION_SENDER}"]`).forEach(sender => {
-    const message = notificationMessage(sender, root, GMAIL_SELECTORS.EMAIL_ROW) as Element | null;
-    message?.querySelectorAll('.a3s').forEach(body => {
+    const message = notificationMessage(sender, root, GMAIL_SELECTORS.EMAIL_ROW, GMAIL_SELECTORS.MESSAGE_BODY) as Element | null;
+    message?.querySelectorAll(GMAIL_SELECTORS.MESSAGE_BODY).forEach(body => {
       hideBundleLines(body);
-      const eid = learn ? firstEid(body) : null;
+      const eid = learn ? firstEid(Array.from(body.querySelectorAll('a[href]'), link => link.getAttribute('href') ?? '')) : null;
       if (eid) {
         learnEid(eid, threadId);
       }
@@ -330,11 +315,7 @@ export const openReminderDialog = () => {
           { title: title.value.trim(), date: date.value, time: time.value, repeat: repeat.value, bundle: bundle.value, calendarId: id, timeZone: timeZone() },
           currentAccount()
         );
-        if (popup) {
-          popup.location.href = url;
-        } else {
-          window.open(url, POPUP_NAME, POPUP_FEATURES);
-        }
+        openIn(popup, url);
       })
       .catch(error => console.error('Inbox for Gmail: new reminder failed', error));
     close();

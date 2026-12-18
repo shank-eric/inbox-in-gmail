@@ -91,7 +91,7 @@ test('open message: a notification sender finds its own message body', () => {
   const sender = node('sender');
   const message = node('message', node('header', sender), node('a3s'));
   const root = node('pane', message);
-  assert.equal(r.notificationMessage(sender, root, '.zA'), message);
+  assert.equal(r.notificationMessage(sender, root, '.zA', '.a3s'), message);
 });
 
 test('open message: a sender in a list row touches no open email (list beside a preview of another mail)', () => {
@@ -99,20 +99,20 @@ test('open message: a sender in a list row touches no open email (list beside a 
   const list = node('list', node('zA', node('yW', rowSender)));
   const otherMail = node('message', node('header', node('other-sender')), node('a3s'));
   const body = node('body', node('main', list, node('preview', otherMail)));
-  assert.equal(r.notificationMessage(rowSender, body, '.zA'), null);
+  assert.equal(r.notificationMessage(rowSender, body, '.zA', '.a3s'), null);
 });
 
 test('open message: a container holding several bodies is shared, so nothing is touched', () => {
   const sender = node('sender');
   const thread = node('thread', node('collapsed', sender), node('m1', node('a3s')), node('m2', node('a3s')));
-  assert.equal(r.notificationMessage(sender, node('root', thread), '.zA'), null);
+  assert.equal(r.notificationMessage(sender, node('root', thread), '.zA', '.a3s'), null);
 });
 
 test('open message: the climb stops at root', () => {
   const sender = node('sender');
   const root = node('root', node('header', sender));
   node('outer', root, node('a3s'));
-  assert.equal(r.notificationMessage(sender, root, '.zA'), null);
+  assert.equal(r.notificationMessage(sender, root, '.zA', '.a3s'), null);
 });
 
 test('account: /mail/u/<n>/ index', () => {
