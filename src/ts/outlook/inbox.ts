@@ -1,4 +1,4 @@
-import { type LabelRecord, type LabelStats, collectLabelStats } from '../shared/bundling.js';
+import { type LabelRecord, type LabelStats, bundleSender, collectLabelStats } from '../shared/bundling.js';
 import { addClass, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
@@ -189,7 +189,7 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         labelRecords.push({
           labels: emailLabels,
-          sender: email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name,
+          sender: bundleSender(!!email.isReminder(), email.getParticipants()[0]?.name),
           unread: !!email.isUnread(),
           item: email,
         });

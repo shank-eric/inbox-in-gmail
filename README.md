@@ -133,6 +133,7 @@ The scripts are TypeScript in `src/ts`, compiled file for file into `src/js` (th
 - `yarn watch` (or `yarn start`) rebuilds the CSS and the scripts on every change. It does not restamp, so the popup keeps the sha of the last full build.
 - `yarn update` pulls, installs and rebuilds in one step.
 - `yarn lint` lints `src/ts` (`yarn lint:fix` to auto-fix); `yarn typecheck` type-checks without emitting.
-- CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint and a real `tsc` compile on every push and pull request.
+- `yarn test` runs the unit tests and the selector smoke test (which skips until page snapshots are saved) with `node --test` on the compiled `src/js`, so build first. `yarn test:browser` runs the ten headless-Chrome case scripts in `scripts/` and needs Chrome; CI doesn't run it.
+- CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint, a real `tsc` compile and `yarn test` on every push and pull request.
 
 Load the `src/` folder as an unpacked extension (see [Installing](#installing)) and reload it after changes.

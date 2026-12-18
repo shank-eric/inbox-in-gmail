@@ -1,26 +1,8 @@
-// Cases for the calendar reminder helpers (src/ts/content/reminders.ts). Run from the repo root after a build:
-//   yarn build:ts && node scripts/reminders-cases.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+import { load } from './compiled.mjs';
 
-const root = process.cwd();
-if (!existsSync(`${root}/src/js/content/reminders.js`)) {
-  console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
-  process.exit(1);
-}
-const r = await import(pathToFileURL(`${root}/src/js/content/reminders.js`).href);
-
-let failed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
-};
+const r = await load('content/reminders.js');
 
 const b64url = text => Buffer.from(text).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const query = url => Object.fromEntries(new URL(url).searchParams);
@@ -210,6 +192,3 @@ test('bundle picker: label names from left-nav hrefs', () => {
   assert.equal(r.labelFromHref('#inbox'), null);
   assert.equal(r.labelFromHref('#label/%E0%A4%A'), null);
 });
-
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);
