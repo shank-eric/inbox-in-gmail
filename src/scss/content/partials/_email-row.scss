@@ -185,11 +185,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
             opacity: 1;
           }
 
-          body[data-inbox-dark-mode] &,
-          html[data-darkreader-scheme='dark'] & {
-            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/label_white_20dp.png');
-          }
-
           &.picking {
             anchor-name: --ig-label-pick;
           }
@@ -202,11 +197,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
 
           &:hover {
             opacity: 1;
-          }
-
-          body[data-inbox-dark-mode] &,
-          html[data-darkreader-scheme='dark'] & {
-            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
           }
         }
 
@@ -226,15 +216,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
             width: 20px;
             height: 20px;
             pointer-events: none;
-          }
-
-          body[data-inbox-dark-mode] &,
-          html[data-darkreader-scheme='dark'] & {
-            color: rgb(255 255 255 / 70%);
-
-            &:hover {
-              color: #fff;
-            }
           }
         }
       }
@@ -284,15 +265,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
         width: 16px;
         height: 16px;
         pointer-events: none;
-      }
-
-      body[data-inbox-dark-mode] &,
-      html[data-darkreader-scheme='dark'] & {
-        color: rgb(255 255 255 / 70%);
-
-        &:hover {
-          color: #fff;
-        }
       }
     }
 

@@ -132,31 +132,5 @@
         color: #fff;
       }
     }
-
-    body[data-inbox-dark-mode] &,
-    html[data-darkreader-scheme='dark'] & {
-      background: #2d2e30;
-      color: #e8eaed;
-
-      .reminder-field {
-        color: #9aa0a6;
-
-        input,
-        select {
-          border-color: #5f6368;
-          color: #e8eaed;
-          color-scheme: dark;
-        }
-      }
-
-      .reminder-cancel {
-        color: #8ab4f8;
-      }
-
-      .reminder-submit {
-        background: #8ab4f8;
-        color: #202124;
-      }
-    }
   }
 }

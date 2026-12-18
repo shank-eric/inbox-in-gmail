@@ -1,5 +1,6 @@
 import { VOICE_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { clearVoiceRow, stopEvent } from '../shared/domHelpers.js';
+import { createVoiceKindIcon, createVoiceOpenIcon } from '../shared/icons.js';
 import { getOptions } from '../shared/options.js';
 import { el, htmlToElements } from '../shared/utils.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
@@ -57,6 +58,7 @@ const addOpenButton = (row: HTMLElement) => {
     return;
   }
   const button = htmlToElements(`<li class="bqX ${OPEN}" data-tooltip="Open in Voice" role="button"></li>`);
+  button.append(createVoiceOpenIcon());
   button.addEventListener('mousedown', stopEvent);
   button.addEventListener('mouseup', stopEvent);
   button.addEventListener('click', event => {
@@ -97,6 +99,9 @@ export const applyVoiceRow = (row: HTMLElement, info: VoiceInfo | null) => {
   addOpenButton(row);
 };
 
+const hasOnlyKindIcon = (avatar: HTMLElement, kind: string | null) =>
+  kind ? avatar.childNodes.length === 1 && (avatar.firstChild as Element).getAttribute?.('data-kind') === kind : !avatar.firstChild;
+
 export const setVoiceAvatar = (row: HTMLElement) => {
   if (getOptions().showAvatar !== 'enabled') {
     return;
@@ -112,7 +117,8 @@ export const setVoiceAvatar = (row: HTMLElement) => {
   }
   avatar.removeAttribute('style');
   avatar.classList.remove('profile-photo');
-  if (avatar.firstChild) {
-    avatar.textContent = '';
+  const kind = row.getAttribute(VOICE_ATTRIBUTE) as VoiceInfo['kind'] | null;
+  if (!hasOnlyKindIcon(avatar, kind)) {
+    avatar.replaceChildren(...(kind ? [createVoiceKindIcon(kind)] : []));
   }
 };
