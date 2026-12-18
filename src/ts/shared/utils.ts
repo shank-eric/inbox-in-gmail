@@ -88,6 +88,13 @@ export const querySelectorWithText = (selector: string, container: ParentNode = 
   const element = container.querySelector<HTMLElement>(selector);
   return element ? { element, text: element.innerText } : { text: '' };
 };
+// innerText forces layout; it is read only when textContent holds one of the needles, and '' means no needle can match
+export const innerTextWith = (element: HTMLElement | null | undefined, needles: string[]) => {
+  const raw = element?.textContent?.toLowerCase().replace(/[ \t\n]+/g, ' ') ?? '';
+  return element && needles.some(needle => raw.includes(needle.toLowerCase().replace(/[ \t\n]+/g, ' '))) ? element.innerText : '';
+};
+export const querySelectorTextWith = (selector: string, container: ParentNode, needles: string[]) =>
+  innerTextWith(container.querySelector<HTMLElement>(selector), needles);
 export const querySelectorText = (selector: string, container: ParentNode = document) => querySelectorWithText(selector, container).text;
 
 // callers always pass a non-empty template, so the first element exists
@@ -108,6 +115,9 @@ type ElProps = Partial<{
   title: string;
   textContent: string;
   role: string;
+  type: string;
+  value: string;
+  required: boolean;
   dataset: Record<string, string>;
 }>;
 
@@ -241,22 +251,6 @@ export const isInViewport = (element: Element) => {
     rect.right <= (window.innerWidth || document.documentElement.clientWidth)
   );
 };
-
-// Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
-export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));
-
-const fnv1a32 = (text: string) => {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-};
-
-// DOM-safe bundle key for a label: 'bk' + base36 hash of the exact title, so it is a valid attribute value,
-// ~= token and element id with no escaping, and the 'bk' prefix can never spell a data-inbox state value.
-export const bundleKey = (labelTitle: string) => `bk${fnv1a32(labelTitle).toString(36)}`;
 
 export const queryParentSelector = (el: Element | null | undefined, selector: string) => {
   if (!el) {

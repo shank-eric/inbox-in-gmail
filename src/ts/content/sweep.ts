@@ -1,11 +1,12 @@
-import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, SWEEP_NOTICE_ID } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
 import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
+import { showNotice } from '../shared/notice.js';
 import { getOptions } from '../shared/options.js';
 import { shiftDeletes } from '../shared/shiftArchive.js';
 import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
-import { el, hasClass } from '../shared/utils.js';
+import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;
 const { ARCHIVE_BUTTON, BUNDLE_PANE_MORE_BUTTON, BUNDLE_PANE_ROWS, DELETE_BUTTON, EMAIL_ROW, MARK_READ_BUTTON, TICKED_EMAIL_ROW: SELECTED_ROW } = GMAIL_SELECTORS;
@@ -39,20 +40,6 @@ export const getDateGroupEmails = (timeRow: Element) => {
     }
   }
   return [...emails];
-};
-
-const NOTICE_MS = 4000;
-let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-
-const showNotice = (message: string) => {
-  document.getElementById(SWEEP_NOTICE_ID)?.remove();
-  clearTimeout(noticeTimer);
-  const notice = el('div', { id: SWEEP_NOTICE_ID, role: 'status', textContent: message });
-  notice.style.cssText =
-    'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:10px 16px;' +
-    'background:#323232;color:#fff;font:14px/20px Roboto,system-ui,sans-serif;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.3);';
-  document.body.appendChild(notice);
-  noticeTimer = setTimeout(() => notice.remove(), NOTICE_MS);
 };
 
 const sweepRows = (candidates: HTMLElement[]) => candidates.filter(row => row.querySelector(CHECKBOX) && !isStarredRow(row));

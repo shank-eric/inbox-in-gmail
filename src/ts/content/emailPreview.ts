@@ -2,7 +2,8 @@ import { addClass, addPixels, htmlToElements, observeForElement, removeClass, ru
 import { buildAvatar, getLegacyThreadId, isInBundle } from './emailUtils.js';
 import { CLASSES, DEFAULT_PROFILE_URL, GMAIL_SELECTORS } from './constants.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { setPaneStyle } from '../shared/panes.js';
+import { offsetTopIn, setPaneStyle } from '../shared/panes.js';
+import { processOpenReminders } from './calendarReminders.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE } = GMAIL_SELECTORS;
 
@@ -55,7 +56,7 @@ export default {
     }
     const currentEmail = this.currentEmail!;
     currentEmail.style.position = 'relative';
-    const selectedTop = currentEmail.offsetTop;
+    const selectedTop = offsetTopIn(currentEmail, previewPane!);
     currentEmail.style.position = '';
     currentEmail.parentNode!.insertBefore(previewPlaceholder, currentEmail.nextSibling);
     setPaneStyle(previewPane!, 'position', 'absolute');
@@ -76,13 +77,14 @@ export default {
     this.previewObserver = runObserver(previewPane, { subtree: true, attributes: true }, adjustPreviewHeight, false, this.previewObserver);
     adjustPreviewHeight();
     this.setAvatars();
+    processOpenReminders(previewPane, currentEmail);
 
     // runs only after runObserver below made the observer, and while currentEmail is still set
     const checkPreviewPosition = () => {
       const email = this.currentEmail!;
       this.rowObserver!.disconnect();
       email.style.position = 'relative';
-      const selectedTop = email.offsetTop;
+      const selectedTop = offsetTopIn(email, previewPane);
       email.style.position = '';
       if (previewPane.style.top !== `${selectedTop}px`) {
         setPaneStyle(previewPane, 'top', `${selectedTop}px`);

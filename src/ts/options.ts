@@ -1,13 +1,17 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
+import { MAX_SNOOZE_PRESETS, SNOOZE_DAYS, isValidTime } from './shared/snooze.js';
 import { el } from './shared/utils.js';
 import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } from './shared/storage.js';
 
 const REMINDER_TREATMENT_SELECTOR = 'input[name=reminder-treatment]';
 const EMAIL_ALIASES_SELECTOR = 'input[name=email-aliases]';
+const REMINDERS_CALENDAR_SELECTOR = 'input[name=reminders-calendar-id]';
+const REMINDERS_CALENDAR_ERROR = '#reminders-calendar-error';
 const BUNDLED_EMAIL_SELECTOR = 'input[name=email-bundling]';
 const AVATAR_SELECTOR = 'input[name=avatar]';
 const BUNDLE_ONE_SELECTOR = 'input[name=bundle-one]';
 const ROW_CHIPS_SELECTOR = 'input[name=row-chips]';
+const VOICE_TEXTS_SELECTOR = 'input[name=voice-texts]';
 const ARCHIVE_MARKS_READ_SELECTOR = 'input[name=archive-marks-read]';
 const EMPTY_IMAGE_INPUT = '#empty-inbox-image';
 const EMPTY_IMAGE_DATA = '#empty-inbox-image-data';
@@ -17,6 +21,22 @@ const EMAIL_ALIASES_ERROR = '#email-aliases-error';
 const QUICK_ACTION_LISTS = { order: '#quick-action-order', hidden: '#quick-action-hidden' };
 const QUICK_ACTION_RESET = '#quick-action-reset';
 const QUICK_ACTION_ERROR = '#quick-action-error';
+const SNOOZE_LIST = '#snooze-presets';
+const SNOOZE_ADD = '#snooze-preset-add';
+const SNOOZE_ERROR = '#snooze-presets-error';
+const SNOOZE_INCOMPLETE = '#snooze-presets-incomplete';
+const NEW_SNOOZE_PRESET: SnoozePreset = { day: 'tomorrow', time: '09:00' };
+const SNOOZE_DAY_LABELS: Record<SnoozeDay, string> = {
+  today: 'Today',
+  tomorrow: 'Tomorrow',
+  mon: 'Monday',
+  tue: 'Tuesday',
+  wed: 'Wednesday',
+  thu: 'Thursday',
+  fri: 'Friday',
+  sat: 'Saturday',
+  sun: 'Sunday',
+};
 
 // the options page's inputs are static markup in options.html, so these lookups always find them
 const $input = (selector: string) => document.querySelector<HTMLInputElement>(selector)!;
@@ -63,6 +83,58 @@ function flushAliases() {
     }
     saveSetting('emailAliases', $input(EMAIL_ALIASES_SELECTOR).value);
   }
+}
+
+let presets: SnoozePreset[] = [];
+let timeInputs: HTMLInputElement[] = [];
+let presetsTimer: ReturnType<typeof setTimeout> | undefined;
+
+function savePresetsSoon() {
+  clearTimeout(presetsTimer);
+  presetsTimer = setTimeout(flushPresets, 400);
+}
+function flushPresets() {
+  if (presetsTimer === undefined) {
+    return;
+  }
+  clearTimeout(presetsTimer);
+  presetsTimer = undefined;
+  if (readFailed) {
+    document.querySelector<HTMLElement>(SNOOZE_ERROR)!.hidden = false;
+    return;
+  }
+  const complete = presets.map(preset => isValidTime(preset.time));
+  timeInputs.forEach((input, index) => (complete[index] ? input.removeAttribute('aria-invalid') : input.setAttribute('aria-invalid', 'true')));
+  document.querySelector<HTMLElement>(SNOOZE_INCOMPLETE)!.hidden = complete.every(Boolean);
+  saveSetting('snoozePresets', presets.filter((_, index) => complete[index]).map(({ day, time }) => ({ day, time })));
+}
+
+function renderPresets() {
+  timeInputs = [];
+  document.querySelector<HTMLElement>(SNOOZE_LIST)!.replaceChildren(
+    ...presets.map(preset => {
+      const day = el('select', { className: 'snooze-preset__day', title: 'Day' }, SNOOZE_DAYS.map(value => el('option', { value, textContent: SNOOZE_DAY_LABELS[value] })));
+      day.value = preset.day;
+      day.addEventListener('change', () => {
+        preset.day = day.value as SnoozeDay;
+        savePresetsSoon();
+      });
+      const time = el('input', { type: 'time', className: 'snooze-preset__time', title: 'Time', required: true, value: preset.time });
+      time.addEventListener('input', () => {
+        preset.time = time.value;
+        savePresetsSoon();
+      });
+      timeInputs.push(time);
+      const remove = el('button', { type: 'button', className: 'snooze-preset__remove', textContent: 'Remove' });
+      remove.addEventListener('click', () => {
+        presets.splice(presets.indexOf(preset), 1);
+        renderPresets();
+        savePresetsSoon();
+      });
+      return el('li', { className: 'snooze-preset' }, [day, time, remove]);
+    })
+  );
+  document.querySelector<HTMLElement>(SNOOZE_ADD)!.hidden = presets.length >= MAX_SNOOZE_PRESETS;
 }
 
 let drag: { key: ListKey; index: number } | undefined;
@@ -176,6 +248,8 @@ async function restoreOptions() {
     readFailed = true;
     document.querySelector<HTMLElement>(EMAIL_ALIASES_ERROR)!.hidden = false;
     document.querySelector<HTMLElement>(QUICK_ACTION_ERROR)!.hidden = false;
+    document.querySelector<HTMLElement>(SNOOZE_ERROR)!.hidden = false;
+    document.querySelector<HTMLElement>(REMINDERS_CALENDAR_ERROR)!.hidden = false;
   }
   orderSaved = options.quickActionOrder.length > 0;
   setQuickActions(options.quickActionOrder.length ? options.quickActionOrder : QUICK_ACTION_NAMES, options.quickActionHidden);
@@ -184,8 +258,12 @@ async function restoreOptions() {
   selectRadioWithValue(AVATAR_SELECTOR, options.showAvatar);
   setCheckbox(BUNDLE_ONE_SELECTOR, options.bundleOne);
   setCheckbox(ROW_CHIPS_SELECTOR, options.rowChips);
+  setCheckbox(VOICE_TEXTS_SELECTOR, options.voiceTexts);
   setCheckbox(ARCHIVE_MARKS_READ_SELECTOR, options.archiveMarksRead);
   $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
+  presets = options.snoozePresets.map(({ day, time }) => ({ day, time }));
+  renderPresets();
+  $input(REMINDERS_CALENDAR_SELECTOR).value = options.remindersCalendarId;
   restored = true;
   const imgData = options.emptyInboxImage;
   $input(EMPTY_IMAGE_DATA).value = imgData;
@@ -230,6 +308,7 @@ monitorRadios(BUNDLED_EMAIL_SELECTOR, 'emailBundling');
 monitorRadios(AVATAR_SELECTOR, 'showAvatar');
 $input(BUNDLE_ONE_SELECTOR).addEventListener('click', () => saveSetting('bundleOne', $input(BUNDLE_ONE_SELECTOR).checked));
 $input(ROW_CHIPS_SELECTOR).addEventListener('click', () => saveSetting('rowChips', $input(ROW_CHIPS_SELECTOR).checked));
+$input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);
 (Object.keys(listElements) as ListKey[]).forEach(key => {
@@ -264,6 +343,27 @@ document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuick
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('input', saveAliasesSoon);
 $input(EMAIL_ALIASES_SELECTOR).addEventListener('change', flushAliases);
 window.addEventListener('pagehide', flushAliases);
+window.addEventListener('pagehide', flushPresets);
+document.querySelector(SNOOZE_ADD)!.addEventListener('click', () => {
+  if (presets.length < MAX_SNOOZE_PRESETS) {
+    presets.push({ ...NEW_SNOOZE_PRESET });
+    renderPresets();
+    savePresetsSoon();
+  }
+});
+let calendarIdDirty = false;
+function flushCalendarId() {
+  if (calendarIdDirty) {
+    calendarIdDirty = false;
+    if (readFailed) {
+      return;
+    }
+    saveSetting('remindersCalendarId', $input(REMINDERS_CALENDAR_SELECTOR).value.trim());
+  }
+}
+$input(REMINDERS_CALENDAR_SELECTOR).addEventListener('input', () => (calendarIdDirty = true));
+$input(REMINDERS_CALENDAR_SELECTOR).addEventListener('change', flushCalendarId);
+window.addEventListener('pagehide', flushCalendarId);
 
 // Handle image selection and preview
 const fileInput = document.querySelector<HTMLInputElement>(EMPTY_IMAGE_INPUT);

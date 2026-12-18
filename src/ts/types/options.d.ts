@@ -7,6 +7,15 @@ interface InboxOptions {
   quickActionHidden?: string[];
   quickActionOrder?: string[];
   reminderTreatment?: string;
+  remindersCalendarId?: string;
   rowChips?: boolean;
   showAvatar?: string;
+  snoozePresets?: SnoozePreset[];
+  voiceTexts?: boolean;
+}
+
+type SnoozeDay = 'today' | 'tomorrow' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+interface SnoozePreset {
+  day: SnoozeDay;
+  time: string;
 }

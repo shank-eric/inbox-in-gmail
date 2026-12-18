@@ -1,4 +1,4 @@
-import { hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
+import { canHandleKey, hasClass, isTypable, shouldHandleKey } from '../shared/utils.js';
 import { isInBundle, isMailRoute, openInbox, openReminder, setCurrentBundle } from './emailUtils.js';
 import emailPreview from './emailPreview.js';
 import { isActiveInstance } from './instance.js';
@@ -31,7 +31,23 @@ interface KeyParameters {
 
 export default {
   init() {
+    window.addEventListener('keydown', this.dropXOnHiddenMail, true);
     window.addEventListener('keydown', this.handleKeyboardEvents.bind(this));
+  },
+  dropXOnHiddenMail(event: KeyboardEvent) {
+    const cursor = document.querySelector(CURSOR_EMAIL_ROW);
+    if (
+      event.key.toLowerCase() === 'x' &&
+      !event.shiftKey &&
+      cursor?.getAttribute('data-inbox') === 'bundled' &&
+      !isStopped() &&
+      isActiveInstance() &&
+      canHandleKey(event, { isMailRoute, mailRowSelector: EMAIL_ROW }) &&
+      !isInBundle()
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   },
   handleKeyboardEvents(event: KeyboardEvent) {
     if (!isActiveInstance()) {

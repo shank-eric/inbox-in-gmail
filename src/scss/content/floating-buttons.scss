@@ -60,6 +60,30 @@
         }
       }
 
+      .add-calendar-reminder {
+        position: relative;
+        margin-bottom: 5px;
+        width: 40px;
+        height: 40px;
+        user-select: none;
+        z-index: 1000;
+        border-radius: 50%;
+        background: #0b8043;
+        box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.302), 0 1px 3px 1px rgba(60, 64, 67, 0.149);
+        color: #fff;
+        cursor: pointer;
+
+        .add-calendar-reminder-icon {
+          position: absolute;
+          inset: 8px;
+          pointer-events: none;
+        }
+
+        &:hover {
+          box-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.302), 0 4px 8px 3px rgba(60, 64, 67, 0.149);
+        }
+      }
+
       @-moz-document url-prefix() {
         .add-reminder::before {
           background-image: url("moz-extension://__MSG_@@extension_id__/images/btw_ic_speeddial_reminders_white_24dp_2x.png") !important;
@@ -79,7 +103,8 @@
 
 /* Hide Compose and Reminder buttons from Gmail's Print view */
 @media print {
-  .add-reminder {
+  .add-reminder,
+  .add-calendar-reminder {
     display: none;
   }
 }

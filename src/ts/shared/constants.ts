@@ -24,6 +24,14 @@ export const CLASSES = {
 };
 
 export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
+export const NOTICE_ID = 'inbox-notice';
+export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';
+
+export const VOICE_ATTRIBUTE = 'data-voice';
+export const VOICE_CLASSES = { CONTACT: 'voice-contact', TEXT: 'voice-text', OPEN: 'voice-open' };
+export const VOICE_OWN_NODES = Object.values(VOICE_CLASSES)
+  .map(name => `.${name}`)
+  .join(', ');
 
 export const OPTION_ATTRIBUTES = {
   AVATARS: 'data-inbox-avatars',
@@ -52,6 +60,9 @@ export type QuickActionSelectors = {
   hide?: Record<string, string>;
   // the Archive button of a row that also has Delete, which Delete replaces while Shift is held
   swap?: string;
+  // rows that keep Archive under Shift: no swap, and Shift-click presses Archive itself
+  keep?: string;
+  first?: string;
   inactive?: string;
   count?: { row: string; buttons: string };
 };

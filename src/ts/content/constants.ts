@@ -1,60 +1,20 @@
-import { objectMap } from '../shared/utils.js';
-import { OPTION_ATTRIBUTES, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE } from '../shared/constants.js';
+import { buildSelectors } from '../shared/utils.js';
+import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-export const NAME_COLORS = [
-  '1bbc9b',
-  '16a086',
-  'f1c40f',
-  'f39c11',
-  '2dcc70',
-  '27ae61',
-  'd93939',
-  'd25400',
-  '3598db',
-  '297fb8',
-  'e84c3d',
-  'c1392b',
-  '9a59b5',
-  '8d44ad',
-  'bec3c7',
-  '34495e',
-  '2d3e50',
-  '95a5a4',
-  '7e8e8e',
-  'ec87bf',
-  'd870ad',
-  'f69785',
-  '9ba37e',
-  'b49255',
-  'b49255',
-  'a94136',
-];
-
-export const DATE_LABELS = {
-  TODAY: 'Today',
-  YESTERDAY: 'Yesterday',
-  THIS_MONTH: 'This month',
-  LAST_YEAR: 'Last year',
-};
+export { DATE_LABELS, MONTHS, NAME_COLORS } from '../shared/constants.js';
 
 export const CLASSES = {
-  AVATAR_EMAIL_CLASS: 'email-with-avatar',
-  AVATAR_CLASS: 'avatar',
-  BUNDLE_WRAPPER_CLASS: 'bundle-wrapper',
-  CALENDAR_EMAIL_CLASS: 'calendar-event',
-  CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
-  REMINDER_EMAIL_CLASS: 'reminder',
-  ROW_CHIPS_CLASS: 'row-chips',
-  TIME_ROW: 'time-row',
-  UNREAD_BUNDLE_CLASS: 'contains-unread',
-  UNBUNDLED_PARENT_LABEL: 'Unbundled',
+  ...SHARED_CLASSES,
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
   MOVE_TO_INBOX_CLASS: 'move-to-inbox',
   APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
   BUNDLE_MISSING_CLASS: 'bundle-missing',
+  REMINDER_TITLE_CLASS: 'reminder-title',
+  REMINDER_EDIT_CLASS: 'reminder-edit',
+  REMINDER_DONE_CLASS: 'reminder-done',
+  REMINDER_DIALOG_CLASS: 'reminder-dialog-backdrop',
+  ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };
 
 export const GMAIL_CLASSES = {
@@ -85,7 +45,7 @@ export const GMAIL_CLASSES = {
   LEFT_NAV_COLLAPSED: 'bhZ',
 };
 
-const CLASS_SELECTORS = objectMap(GMAIL_CLASSES, ([key, value]) => [key, `.${value.split(' ').join(' .')}`]);
+const CLASS_SELECTORS = buildSelectors(GMAIL_CLASSES);
 
 export const GMAIL_SELECTORS = {
   ...CLASS_SELECTORS,
@@ -101,6 +61,7 @@ export const GMAIL_SELECTORS = {
   HEADER_LOGO: 'header[role="banner"] a[href^="#"]',
   LEFT_MENU_BUTTON: 'header[role="banner"] div[role="button"][aria-expanded]',
   COMPOSE_CONTAINER: '.aic',
+  MESSAGE_BODY: '.a3s',
   LABEL_HIDDEN: '[data-label-hidden]',
   LABEL_TITLE: '[data-label-title]',
   MAIN_CONTAINER: '.bkL',
@@ -151,18 +112,28 @@ export const GMAIL_SELECTORS = {
   MARK_READ_BUTTON: '.G-atb [act="1"]',
   ROW_ARCHIVE_ACTION: '.bqY .brq',
   ROW_DELETE_ACTION: '.bqY .bru',
+  ROW_REMINDER_TITLE: `.bog > .${CLASSES.REMINDER_TITLE_CLASS}`,
   ROW_MARK_READ_ACTION: '.bqY .brr',
   // a ticked row (gmail marks it x7)
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
+  SNOOZE_MENU: '.J-M.brx',
+  SNOOZE_PICK_DATE: '.J-N:has(.bsJ)',
+  SNOOZE_SEPARATOR: '.J-Kh',
+  SNOOZE_DIALOG: '[role="dialog"].uW2Fw-bHo',
+  SNOOZE_DIALOG_INPUT: 'input.qdOxv-K0-wGMbrd',
+  SNOOZE_DIALOG_SAVE: '[data-mdc-dialog-action="ok"]',
+  SNOOZE_DIALOG_CANCEL: '[data-mdc-dialog-action="cancel"]',
 };
 
 export const ARCHIVE_VIEW_ATTRIBUTE = 'data-inbox-archive-view';
+export const REMINDER_ATTRIBUTE = 'data-reminder';
+const CALENDAR_REMINDER_ROW = `${CLASS_SELECTORS.EMAIL_ROW}[${REMINDER_ATTRIBUTE}="calendar"]`;
 
 export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
   list: '.bqY',
   all: '.bqY .bqX',
   byName: {
-    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW)`,
+    archive: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW), ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}`,
     delete: GMAIL_SELECTORS.ROW_DELETE_ACTION,
     markRead: `${GMAIL_SELECTORS.ROW_MARK_READ_ACTION}, .bqY .SHFPQe`,
     snooze: '.bqY .brv',
@@ -170,9 +141,11 @@ export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
     label: `.bqY .${CLASSES.APPLY_LABEL_CLASS}`,
   },
   hide: { delete: `${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW) ~ .bru` },
+  first: `.bqY .${VOICE_CLASSES.OPEN}`,
   swap: `html[${SHIFT_ATTRIBUTE}] ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}:not(.pW):has(~ .bru)`,
+  keep: CALENDAR_REMINDER_ROW,
   // pW is how gmail dims a row button that does nothing there (an archived mail's Archive, Archive and Delete in Trash)
-  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv`,
+  inactive: `.bqY .bqX.pW, html[${ARCHIVE_VIEW_ATTRIBUTE}] .bqY .brv, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_ARCHIVE_ACTION}, ${CALENDAR_REMINDER_ROW} ${GMAIL_SELECTORS.ROW_DELETE_ACTION}, ${CALENDAR_REMINDER_ROW} .bqY .${CLASSES.REMINDER_DONE_CLASS}:has(~ .bru.pW)`,
   count: { row: GMAIL_SELECTORS.EMAIL_ROW, buttons: '> .xY.bq4 .bqX' },
 };
 
@@ -180,7 +153,6 @@ export const SWEEP_ATTRIBUTE = 'data-inbox-sweep';
 export const DARK_MODE_ATTRIBUTE = 'data-inbox-dark-mode';
 export const LABEL_PICK_ATTRIBUTE = 'data-inbox-label-pick';
 export const TRACK_BUTTON_LABELS = ['Track package', 'View order'];
-export const SWEEP_NOTICE_ID = 'inbox-sweep-notice';
 export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
@@ -210,10 +182,18 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.ARCHIVE_ITEM_CLASS}`,
     `.${CLASSES.MOVE_TO_INBOX_CLASS}`,
     `.${CLASSES.APPLY_LABEL_CLASS}`,
-    `#${SWEEP_NOTICE_ID}`,
+    `#${NOTICE_ID}`,
+    `.${SNOOZE_ITEM_CLASS}`,
     `.${CLASSES.ROW_CHIPS_CLASS}`,
     `.${CLASSES.BUNDLE_MISSING_CLASS}`,
+    VOICE_OWN_NODES,
+    `.${CLASSES.REMINDER_TITLE_CLASS}`,
+    `.${CLASSES.REMINDER_EDIT_CLASS}`,
+    `.${CLASSES.REMINDER_DONE_CLASS}`,
+    `.${CLASSES.REMINDER_DIALOG_CLASS}`,
+    `.${CLASSES.ADD_CALENDAR_REMINDER_CLASS}`,
   ].join(', '),
+  ROW_ATTRIBUTES: [REMINDER_ATTRIBUTE, VOICE_ATTRIBUTE],
   TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

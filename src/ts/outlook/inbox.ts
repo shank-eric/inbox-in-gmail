@@ -1,4 +1,5 @@
-import { addClass, bundleKey, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
+import { type LabelRecord, type LabelStats, collectLabelStats } from '../shared/bundling.js';
+import { addClass, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 
 import { isInInbox, isMailRoute, isSearchResults } from './outlookUtils.js';
@@ -6,7 +7,7 @@ import { CLASSES } from '../shared/constants.js';
 import { findCheckboxClasses, NATIVE_LIST_FALLBACK_ATTRIBUTE, OUTLOOK_SELECTORS } from './constants.js';
 
 import Email from './email.js';
-import Bundle, { type BundleStats } from './bundle.js';
+import Bundle from './bundle.js';
 import emailPreview from './emailPreview.js';
 import { checkContext, isStopped } from '../shared/lifecycle.js';
 
@@ -29,6 +30,19 @@ const EMPTY_INBOX_CLASS = 'ifg-empty-inbox';
 // the list is briefly empty while outlook loads it (a reload, or coming back from another folder)
 const EMPTY_INBOX_SETTLE_MS = 600;
 let emptyInboxTimer: ReturnType<typeof setTimeout> | undefined;
+
+// the oldest row of each bundle carries bundle-last-email; new mail lands last in the dom and moves later, so clear the rest
+const markLastEmails = (stats: LabelStats<Email>[]) => {
+  const last = new Set(stats.map(({ oldest }) => oldest.emailEl));
+  stats.forEach(({ key }) => {
+    document.querySelectorAll(`[data-bundle-keys~="${key}"].bundle-last-email`).forEach(el => {
+      if (!last.has(el as HTMLElement)) {
+        removeClass(el, 'bundle-last-email');
+      }
+    });
+  });
+  last.forEach(el => addClass(el, 'bundle-last-email'));
+};
 
 const isInboxEmpty = () =>
   !!document.querySelector(EMAIL_CONTAINER) &&
@@ -157,11 +171,10 @@ export default {
     }
 
     const options = getOptions();
-    const labelStats: Record<string, BundleStats> = {};
+    const labelRecords: LabelRecord<Email>[] = [];
     const participantEmails = new Set<string | null>();
 
     // Start from last email on page and head towards first
-    // TODO: this for loop is an area that might be able to be shared with gmail
     for (let i = emailElements.length - 1; i >= 0; i--) {
       const emailElement = emailElements[i];
       if (!emailElement.querySelector(EMAIL_ROW_INNER_CONTAINER)) {
@@ -174,51 +187,25 @@ export default {
 
       // Collect senders, message count and unread stats for each label
       if (emailLabels.length && email.isBundled()) {
-        const firstParticipant = email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name;
-        emailLabels.forEach(label => {
-          const key = bundleKey(label);
-          if (!labelStats[key]) {
-            labelStats[key] = {
-              title: label,
-              key,
-              count: 1,
-              senders: [
-                {
-                  name: firstParticipant,
-                  isUnread: email.isUnread(),
-                },
-              ],
-            };
-            // new mail lands last in the dom and moves later; clear the class from every other row
-            document.querySelectorAll(`[data-bundle-keys~="${key}"].bundle-last-email`).forEach(el => {
-              if (el !== email.emailEl) {
-                removeClass(el, 'bundle-last-email');
-              }
-            });
-            addClass(email.emailEl, 'bundle-last-email');
-          } else {
-            labelStats[key].count++;
-            labelStats[key].senders.push({
-              name: firstParticipant,
-              isUnread: email.isUnread(),
-            });
-          }
-          labelStats[key].email = email;
-          labelStats[key].emailEl = email.emailEl;
-          if (email.isUnread()) {
-            labelStats[key].containsUnread = true;
-          }
+        labelRecords.push({
+          labels: emailLabels,
+          sender: email.isReminder() ? 'Reminder' : email.getParticipants()[0]?.name,
+          unread: !!email.isUnread(),
+          item: email,
         });
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
+
+    const labelStats = collectLabelStats(labelRecords);
+    markLastEmails(Object.values(labelStats));
 
     // Update bundle stats
     if (options.emailBundling === 'enabled' && isInInbox() && !isSearchResults()) {
       document.querySelectorAll<HTMLElement>(`.${BUNDLE_WRAPPER_CLASS}`).forEach(el => (el.style.display = 'flex'));
       Object.values(labelStats).forEach(stats => {
         const bundle = new Bundle(stats);
-        bundle.updateStats(stats);
+        bundle.updateStats();
       });
 
       // a ticked email moved into a collapsed bundle is hidden now, and the bundle's checkbox only shows ticked when every

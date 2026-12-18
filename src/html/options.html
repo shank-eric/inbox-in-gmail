@@ -30,6 +30,14 @@
           <p id="email-aliases-error" class="setting-error" role="alert" hidden>
             Couldn't load your saved aliases, so changes here won't be saved. Close and reopen this page to try again.
           </p>
+          <br />
+          <label for="reminders-calendar-id">Reminders calendar id</label>
+          <br />
+          <span>(for the New calendar reminder button; leave empty to use the id learned from a reminder email)</span>
+          <input type="text" name="reminders-calendar-id" id="reminders-calendar-id" />
+          <p id="reminders-calendar-error" class="setting-error" role="alert" hidden>
+            Couldn't load your saved calendar id, so changes here won't be saved. Close and reopen this page to try again.
+          </p>
         </div>
       </div>
       <div class="setting">
@@ -66,6 +74,14 @@
         </div>
       </div>
       <div class="setting">
+        <div class="setting-title">Google Voice</div>
+        <div class="setting-content">
+          Gmail: shows texts, group notices, voicemails and missed calls that Google Voice forwards by email as chat rows (an icon for each kind, the contact as the sender, the message text instead of the subject) with an Open in Voice button<br /><br />
+          <input type="checkbox" name="voice-texts" id="voice-texts" />
+          <label for="voice-texts">Show Google Voice mail as chat rows</label>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">Archive and Delete</div>
         <div class="setting-content">
           Gmail: when you archive or delete from a row, with e or #, or with a sweep. Outlook: when you click a row's Archive or Delete button, or Shift-click Archive, but not with its Unread filter on. Outlook's keys and ribbon don't mark it read yet<br /><br />
@@ -83,6 +99,21 @@
           <button type="button" id="quick-action-reset">Reset to defaults</button>
           <p id="quick-action-error" class="setting-error" role="alert" hidden>
             Couldn't load your saved buttons, so changes here won't be saved. Close and reopen this page to try again.
+          </p>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-title">Snooze Presets</div>
+        <div class="setting-content">
+          Your own snooze times, added to the Snooze menu in Gmail and Outlook, above Pick date. Gmail's and Outlook's own times stay. A "Today" time that
+          has already passed snoozes to the same time tomorrow.<br /><br />
+          <ol id="snooze-presets" class="snooze-presets"></ol>
+          <button type="button" id="snooze-preset-add">Add preset</button>
+          <p id="snooze-presets-error" class="setting-error" role="alert" hidden>
+            Couldn't load your saved presets, so changes here won't be saved. Close and reopen this page to try again.
+          </p>
+          <p id="snooze-presets-incomplete" class="setting-error" role="alert" hidden>
+            A preset without a time isn't saved. Set its time or remove it.
           </p>
         </div>
       </div>

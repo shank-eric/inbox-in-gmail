@@ -1,7 +1,8 @@
-import Email from './email.js';
-import Bundle, { isOpenBundle, type BundleStats } from './bundle.js';
+import Email, { type PassContext } from './email.js';
+import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { addPixels, bundleKey, htmlToElements, labelSearchSlug, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
+import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
+import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
@@ -10,9 +11,10 @@ import emailPreview from './emailPreview.js';
 import profilePhoto from './profilePhoto.js';
 import { isActiveInstance } from './instance.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { setPaneAttribute, setPaneStyle } from '../shared/panes.js';
-import { addApplyLabelButton, removeStaleApplyLabelButtons } from './applyLabel.js';
+import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js';
+import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
+import { processOpenReminders } from './calendarReminders.js';
 import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -86,6 +88,10 @@ export default {
     this.moveBundleElement();
     emailPreview.checkPreview();
     this.processEmails();
+    processOpenReminders(document.body);
+    if (emailPreview.previewShowing) {
+      processOpenReminders(emailPreview.getPreviewPane(), emailPreview.currentEmail);
+    }
     if (isInBundle()) {
       // processEmails may rebuild or re-bundle rows in the inbox pane (gmail re-rendered it, or new mail landed
       // above the open row), and that starts no new pass, so place the results pane under the row now
@@ -116,10 +122,12 @@ export default {
     }
 
     const tabs = getTabs();
+    const pass: PassContext = { tabs };
     const options = getOptions();
 
     const currentTab = tabs.length && document.querySelector<HTMLElement>('.aAy[aria-selected="true"]');
-    const labelStats: Record<string, BundleStats> = {};
+    const currentTabText = currentTab ? currentTab.innerText : '';
+    const labelRecords: LabelRecord<Email>[] = [];
     const participantEmails = new Set<string | null>();
     let prevDate: Date | undefined;
     let prevList: HTMLElement | null = null;
@@ -135,19 +143,18 @@ export default {
         prevList = emailElement.parentElement;
         prevDate = undefined;
       }
-      const email = new Email(emailElement, prevDate);
+      const email = new Email(emailElement, prevDate, pass);
       prevDate = email.dateInfo.date;
       if (isInMoveToInboxViewFlag) {
         addMoveToInboxButton(emailElement);
       }
-      addApplyLabelButton(emailElement);
 
       const emailLabels = email.getLabels().map(label => label.title);
 
       // Check for labels used for Tabs, and hide them from the row.
       if (currentTab) {
         email.emailEl.querySelectorAll<HTMLElement>('.ar.as').forEach(labelEl => {
-          if (labelEl.innerText === currentTab.innerText) {
+          if (innerTextWith(labelEl, [currentTabText]) === currentTabText) {
             // Remove Tabbed labels from the row.
             labelEl.hidden = true;
           }
@@ -156,39 +163,18 @@ export default {
 
       // Collect senders, message count and unread stats for each label
       if (emailLabels.length && email.isBundled()) {
-        const firstParticipant = email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null);
-        emailLabels.forEach(label => {
-          const key = bundleKey(label);
-          if (!labelStats[key]) {
-            labelStats[key] = {
-              title: label,
-              key,
-              slug: labelSearchSlug(label),
-              count: 1,
-              senders: [
-                {
-                  name: firstParticipant,
-                  isUnread: email.isUnread(),
-                },
-              ],
-            };
-          } else {
-            labelStats[key].count++;
-            labelStats[key].senders.push({
-              name: firstParticipant,
-              isUnread: email.isUnread(),
-            });
-          }
-          labelStats[key].email = email;
-          labelStats[key].emailEl = email.emailEl;
-          if (email.isUnread()) {
-            labelStats[key].containsUnread = true;
-          }
+        labelRecords.push({
+          labels: emailLabels,
+          sender: email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null)),
+          unread: !!email.isUnread(),
+          item: email,
         });
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
+    addApplyLabelButtons(emailElements);
     profilePhoto.fetchProfilePhotos([...participantEmails]);
+    const labelStats = collectLabelStats(labelRecords);
 
     // Update bundle stats
     if ((isInInboxFlag || isInBundle()) && options.emailBundling === 'enabled') {
@@ -266,13 +252,10 @@ export default {
           if (bundleRow.nextSibling !== bundlePlaceholder) {
             bundleRow.parentNode!.insertBefore(bundlePlaceholder, bundleRow.nextSibling);
           }
-          // the open row is position:sticky (.btb, bundle.scss), so its own offsetTop moves with the scroll. The
-          // placeholder is its non-sticky next sibling (same offsetParent), so its offsetTop is the row's unstuck
-          // bottom edge plus the row's margin-bottom; take back the border (offsetHeight - clientHeight) and that
-          // margin to get the old unstuck offsetTop + clientHeight. Read-only: no write, so no forced relayout.
+          // the sticky row's offsetTop moves with the scroll, so measure from its non-sticky placeholder sibling
           const borderHeight = bundleRow.offsetHeight - bundleRow.clientHeight;
           const marginBottom = parseFloat(getComputedStyle(bundleRow).marginBottom) || 0;
-          setPaneStyle(bundlePane, 'top', addPixels(bundlePlaceholder.offsetTop, -borderHeight, -Math.round(marginBottom), 4));
+          setPaneStyle(bundlePane, 'top', addPixels(offsetTopIn(bundlePlaceholder, bundlePane), -borderHeight, -Math.round(marginBottom), -bundleRow.clientHeight));
 
           const placeholder = bundlePlaceholder;
           const adjustBundleHeight = () => {

@@ -1,6 +1,7 @@
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, labelSearchSlug, untickRow } from '../shared/utils.js';
+import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
+import { type LabelStats, hasBundleRow, labelSearchSlug, uniqueSenders } from '../shared/bundling.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
@@ -10,18 +11,7 @@ const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 const { EMAIL_ROW, UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
 const { ROW_CHECKBOX } = GMAIL_SELECTORS;
 
-// per-label stats inbox.processEmails collects; email and emailEl are set right after the stats object is made
-export interface BundleStats {
-  title: string;
-  // DOM key (bundleKey) and Gmail URL search slug (labelSearchSlug)
-  key: string;
-  slug: string;
-  count: number;
-  senders: { name: string | null; isUnread: boolean | null | undefined }[];
-  email?: Email;
-  emailEl?: HTMLElement;
-  containsUnread?: boolean;
-}
+export type BundleStats = LabelStats<Email>;
 
 // the bundle open in the results pane: its row anchors the floating pane, so it must outlive a drop to one mail
 export const isOpenBundle = (slug: string) => {
@@ -38,32 +28,33 @@ export default class Bundle {
     this.element = document.querySelector<HTMLElement>(bundleRowSelector(`[data-inbox="${attrs.key}"]`));
     // a bundle that dropped to one mail (the other was starred out) shows that mail unless bundleOne is on;
     // updateStats skips that case, so the old row would keep its stale count and senders
-    const showEmail = attrs.count === 1 && !getOptions().bundleOne && !isOpenBundle(attrs.slug);
-    if ((attrs.count === 0 || showEmail) && this.element) {
+    if (!this.hasRow() && this.element) {
       this.element.remove();
-      this.element = showEmail ? this.buildBundleWrapper() : null;
+      this.element = attrs.count ? this.buildBundleWrapper() : null;
     } else if (!this.element) {
       this.element = this.buildBundleWrapper();
     }
   }
 
+  hasRow() {
+    return hasBundleRow(this.attrs.count, !!getOptions().bundleOne || isOpenBundle(this.attrs.slug));
+  }
+
   buildBundleWrapper() {
     const importantMarkerClass = checkImportantMarkers() ? '' : 'hide-important-markers';
-    const { email, emailEl, key, slug, title } = this.attrs;
-    const labels = this.attrs.email!.getLabels();
+    const { key, latest, slug, title } = this.attrs;
+    const { emailEl } = latest;
+    const labels = latest.getLabels();
     const label = labels.find(lab => lab.key === key)!;
     const { darkerBg, labelBGColor, rawBGColors, textColor } = label;
-    const { dateLabel, dateDisplay, rawDate } = email!.dateInfo;
-    const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(slug);
-    if (showEmail) {
+    const { dateLabel, dateDisplay, rawDate } = latest.dateInfo;
+    if (!this.hasRow()) {
       document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
       });
       return;
     }
     // a new bundle row starts collapsed, so tuck away rows left on show while the bundle had one mail
-    // (email.ts keeps show-bundled sticky, so without this a rebuilt bundle would leave them loose below it)
     document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
       emailRow.setAttribute('data-inbox', 'bundled');
     });
@@ -158,9 +149,7 @@ export default class Bundle {
   }
 
   updateStats() {
-    const options = getOptions();
-    const showEmail = this.attrs.count === 1 && !options.bundleOne && !isOpenBundle(this.attrs.slug);
-    if (this.attrs.count === 0 || showEmail) {
+    if (!this.hasRow()) {
       return;
     }
     this.addCount();
@@ -174,17 +163,7 @@ export default class Bundle {
   }
 
   addSenders() {
-    const uniqueSenders = this.attrs.senders.reverse().filter((sender, index, self) => {
-      if (self.findIndex(s => s.name === sender.name && s.isUnread === sender.isUnread) === index) {
-        if (!sender.isUnread && self.findIndex(s => s.name === sender.name && s.isUnread) >= 0) {
-          return false;
-        }
-        return true;
-      }
-      return false;
-    });
-
-    const replacementHTML = `${uniqueSenders.map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(', ')}`;
+    const replacementHTML = `${uniqueSenders(this.attrs.senders).map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(', ')}`;
     this.replaceHtml('.bundle-senders', replacementHTML);
   }
 

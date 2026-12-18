@@ -1,0 +1,85 @@
+.zA[data-voice] {
+  .yX:has(> .voice-contact) > .yW,
+  .bog:has(> .voice-text) > :not(.voice-text),
+  .xT:has(.voice-text) > .y2 {
+    display: none;
+  }
+
+  .voice-contact,
+  .voice-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .voice-contact {
+    display: block;
+    font-family: 'Google Sans', Roboto, RobotoDraft, Helvetica, Arial, sans-serif;
+    font-size: 0.875rem;
+
+    .voice-count {
+      margin-left: 4px;
+      font-weight: normal;
+      opacity: 0.7;
+    }
+
+    .voice-draft {
+      color: #d93025;
+      font-weight: normal;
+    }
+  }
+
+  &.zE {
+    .voice-contact,
+    .voice-text {
+      font-weight: 700;
+    }
+  }
+
+  &:is(.aqw, .buL, .cP) .voice-contact {
+    max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px);
+  }
+
+  .avatar {
+    background: none !important;
+  }
+
+  .voice-kind-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    .voice-kind-disc {
+      fill: #1e8e3e;
+    }
+
+    .voice-kind-glyph {
+      fill: #fff;
+    }
+
+    &[data-kind='voicemail'] .voice-kind-disc {
+      fill: #1a73e8;
+    }
+
+    &[data-kind='missed-call'] .voice-kind-disc {
+      fill: #d93025;
+    }
+  }
+
+  .bq4 .bqY .bqX.voice-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5f6368;
+    cursor: pointer;
+
+    &:hover {
+      color: #202124;
+    }
+
+    .voice-open-icon {
+      flex: none;
+      pointer-events: none;
+    }
+  }
+}

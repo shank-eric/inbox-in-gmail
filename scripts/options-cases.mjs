@@ -73,12 +73,17 @@ const fakeOptionsPage = () => {
     'bundle-one': [input('bundle-one', '')],
     'archive-marks-read': [input('archive-marks-read', '')],
     'row-chips': [input('row-chips', '')],
+    'voice-texts': [input('voice-texts', '')],
     'email-aliases': [input('email-aliases', '')],
+    'reminders-calendar-id': [input('reminders-calendar-id', '')],
   };
   const element = () => ({
     children: [],
     handlers: {},
     dataset: {},
+    attrs: {},
+    setAttribute(name, value) { this.attrs[name] = value; },
+    removeAttribute(name) { delete this.attrs[name]; },
     focus() { globalThis.focused = this; },
     getBoundingClientRect() {
       const kids = [ids['#quick-action-order'], ids['#quick-action-hidden']].find(area => area.children.includes(this)).children;
@@ -96,10 +101,15 @@ const fakeOptionsPage = () => {
     '#empty-inbox-image-data': input('data', ''),
     '#empty-inbox-preview': input('preview', ''),
     '#email-aliases-error': { hidden: true },
+    '#reminders-calendar-error': { hidden: true },
     '#quick-action-error': { hidden: true },
     '#quick-action-order': element(),
     '#quick-action-hidden': element(),
     '#quick-action-reset': { ...element(), disabled: false },
+    '#snooze-presets': element(),
+    '#snooze-preset-add': { ...element(), hidden: false },
+    '#snooze-presets-error': { hidden: true },
+    '#snooze-presets-incomplete': { hidden: true },
   };
   const parse = selector => selector.match(/input\[name=([\w-]+)\](:checked)?/);
   const ready = [];
@@ -126,6 +136,12 @@ const fakeOptionsPage = () => {
     handlers['email-aliases::input']();
     handlers['email-aliases::change']();
   };
+  const presetRows = () => ids['#snooze-presets'].children.map(row => ({ day: row.children[0], time: row.children[1], remove: row.children[2] }));
+  const typeCalendarId = text => {
+    inputs['reminders-calendar-id'][0].value = text;
+    handlers['reminders-calendar-id::input']();
+    handlers['reminders-calendar-id::change']();
+  };
   const chips = (key = 'order') => ids[`#quick-action-${key}`].children;
   const names = (key = 'order') => chips(key).map(chip => chip.children[0]);
   const list = (key = 'order') => ids[`#quick-action-${key}`];
@@ -141,7 +157,7 @@ const fakeOptionsPage = () => {
   };
   const dragTo = (from, to, side = 'before') => dragAt(from, (to % 4) * 108 + (side === 'after' ? 75 : 25), Math.floor(to / 4) * 50 + 10)?.split(':')[1];
   const press = (index, key, area = 'order') => chips(area)[index].handlers.keydown({ key, preventDefault() {} });
-  return { inputs, ids, click, typeAliases, chips, names, list, event, dragAt, dragTo, press, restore: () => Promise.all(ready.map(fn => fn())) };
+  return { inputs, ids, click, typeAliases, typeCalendarId, presetRows, chips, names, list, event, dragAt, dragTo, press, restore: () => Promise.all(ready.map(fn => fn())) };
 };
 
 const SAVED = { archiveMarksRead: true, bundleOne: true, emailAliases: 'me@work.com', emailBundling: 'disabled', reminderTreatment: 'none', rowChips: false, showAvatar: 'disabled' };
@@ -204,7 +220,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [] });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -307,6 +323,19 @@ await test('popup: archive-marks-read is on by default and a click saves only it
   assert.deepEqual(s.sync.writes, [{ archiveMarksRead: false }]);
 });
 
+await test('popup: Google Voice rows are on by default and a click saves only that setting', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['voice-texts'][0];
+  assert.equal(box.checked, true);
+  box.checked = false;
+  page.click('voice-texts', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ voiceTexts: false }]);
+});
+
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {
   const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
   Object.assign(s.sync.data, SAVED);
@@ -351,6 +380,139 @@ await test('popup: after a failed read the aliases box does not save over the re
   assert.deepEqual(s.sync.writes, [], 'nothing written');
   assert.equal(s.sync.data.emailAliases, 'me@work.com', 'real aliases kept');
   assert.equal(page.ids['#email-aliases-error'].hidden, false, 'error visible');
+});
+
+await test('snooze presets: missing from sync reads an empty list, as a copy nothing can edit', async () => {
+  fresh();
+  const m = await load('shared/storage.js');
+  const o = await m.readOptions();
+  assert.deepEqual(o.snoozePresets, []);
+  assert.notEqual(o.snoozePresets, m.DEFAULT_OPTIONS.snoozePresets, 'not the default list itself');
+  o.snoozePresets.push({ day: 'sun', time: '10:00' });
+  assert.deepEqual((await m.readOptions()).snoozePresets, []);
+  assert.deepEqual(m.DEFAULT_OPTIONS.snoozePresets, []);
+});
+
+await test('snooze presets: a synced empty list stays empty, junk entries are dropped', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [];
+  const m = await load('shared/storage.js');
+  assert.deepEqual((await m.readOptions()).snoozePresets, []);
+  s.sync.data.snoozePresets = [{ day: 'mon', time: '07:15' }, { day: 'mon' }, 'junk', { day: 'today', time: '25:00' }];
+  assert.deepEqual((await m.readOptions()).snoozePresets, [{ day: 'mon', time: '07:15' }]);
+  s.sync.data.snoozePresets = 'not a list';
+  assert.deepEqual((await m.readOptions()).snoozePresets, m.DEFAULT_OPTIONS.snoozePresets);
+});
+
+await test('snooze presets: a synced change reaches getOptions, cleaned; removing the key brings the empty list back', async () => {
+  const s = fresh();
+  globalThis.document = { body: { hasAttribute: () => false, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, querySelectorAll: () => [], getElementById: () => null };
+  const m = await load('shared/options.js');
+  const { DEFAULT_OPTIONS } = await load('shared/storage.js');
+  await m.loadOptions({ all: '', byName: {} });
+  assert.deepEqual(m.getOptions().snoozePresets, DEFAULT_OPTIONS.snoozePresets);
+  await s.sync.set({ snoozePresets: [{ day: 'fri', time: '16:00' }, { day: 'nope', time: '16:00' }] });
+  assert.deepEqual(m.getOptions().snoozePresets, [{ day: 'fri', time: '16:00' }]);
+  listeners.forEach(fn => fn({ snoozePresets: { oldValue: [] } }, 'sync'));
+  assert.deepEqual(m.getOptions().snoozePresets, DEFAULT_OPTIONS.snoozePresets);
+});
+
+const flush = () => new Promise(r => setTimeout(r, 500));
+
+await test('popup: the preset rows show the saved list, an edit saves only snoozePresets, Add and Remove follow', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [{ day: 'mon', time: '07:15' }, { day: 'sat', time: '09:00' }];
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const rows = page.presetRows();
+  assert.deepEqual(rows.map(r => [r.day.value, r.time.value]), [['mon', '07:15'], ['sat', '09:00']]);
+  rows[0].time.value = '08:30';
+  rows[0].time.handlers.input();
+  await flush();
+  assert.deepEqual(s.sync.writes, [{ snoozePresets: [{ day: 'mon', time: '08:30' }, { day: 'sat', time: '09:00' }] }]);
+  page.presetRows()[1].day.value = 'sun';
+  page.presetRows()[1].day.handlers.change();
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'mon', time: '08:30' }, { day: 'sun', time: '09:00' }]);
+  page.ids['#snooze-preset-add'].click();
+  assert.equal(page.presetRows().length, 3);
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets[2], { day: 'tomorrow', time: '09:00' });
+  page.presetRows()[0].remove.handlers.click();
+  await flush();
+  assert.deepEqual(s.sync.data.snoozePresets.map(p => p.day), ['sun', 'tomorrow']);
+  assert.ok(s.sync.writes.every(write => Object.keys(write).join() === 'snoozePresets'), 'no other setting written');
+});
+
+await test('popup: a row with a blank time is flagged and left out of the save, the other rows still save', async () => {
+  const s = fresh();
+  s.sync.data.snoozePresets = [{ day: 'today', time: '13:00' }, { day: 'today', time: '18:00' }, { day: 'tomorrow', time: '08:00' }, { day: 'sat', time: '09:00' }];
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const [first, second] = page.presetRows();
+  first.time.value = '';
+  first.time.handlers.input();
+  second.time.value = '19:00';
+  second.time.handlers.input();
+  await flush();
+  assert.equal(s.sync.data.snoozePresets.length, 3, 'the blank row was left out');
+  assert.equal(s.sync.data.snoozePresets[0].time, '19:00');
+  assert.equal(page.presetRows()[0].time.attrs['aria-invalid'], 'true');
+  assert.equal(page.ids['#snooze-presets-incomplete'].hidden, false);
+  first.time.value = '12:00';
+  first.time.handlers.input();
+  await flush();
+  assert.equal(page.presetRows()[0].time.attrs['aria-invalid'], undefined);
+  assert.equal(page.ids['#snooze-presets-incomplete'].hidden, true);
+  assert.equal(s.sync.data.snoozePresets.length, 4);
+});
+
+await test('popup: after a failed read the presets do not save over the real list, and show an error', async () => {
+  const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  s.sync.data.snoozePresets = [{ day: 'fri', time: '16:00' }];
+  const page = fakeOptionsPage();
+  const consoleError = console.error;
+  console.error = () => {};
+  await load('options.js');
+  await page.restore();
+  console.error = consoleError;
+  assert.equal(page.ids['#snooze-presets-error'].hidden, false, 'error visible');
+  page.ids['#snooze-preset-add'].click();
+  page.presetRows()[0].time.value = '10:00';
+  page.presetRows()[0].time.handlers.input();
+  await flush();
+  assert.deepEqual(s.sync.writes, []);
+  assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'fri', time: '16:00' }]);
+});
+
+await test('popup: the calendar id box saves after a good read', async () => {
+  const s = fresh();
+  Object.assign(s.sync.data, SAVED);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.typeCalendarId(' cal@group.calendar.google.com ');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ remindersCalendarId: 'cal@group.calendar.google.com' }]);
+  assert.equal(page.ids['#reminders-calendar-error'].hidden, true, 'no error shown');
+});
+
+await test('popup: after a failed read the calendar id box does not save over the real id, and shows an error', async () => {
+  const s = fresh({ sync: { beforeGet: () => Promise.reject(new Error('sync read failed')) } });
+  Object.assign(s.sync.data, SAVED, { remindersCalendarId: 'real@group.calendar.google.com' });
+  const page = fakeOptionsPage();
+  const consoleError = console.error;
+  console.error = () => {};
+  await load('options.js');
+  await page.restore();
+  console.error = consoleError;
+  page.typeCalendarId('typed@after.fail');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [], 'nothing written');
+  assert.equal(s.sync.data.remindersCalendarId, 'real@group.calendar.google.com', 'real id kept');
+  assert.equal(page.ids['#reminders-calendar-error'].hidden, false, 'error visible');
 });
 
 await test('round 1 finding 1: applyBodyAttributes restores a clobbered bundling attribute, no-op when present', async () => {
@@ -499,7 +661,7 @@ await test('quick actions: the legacy copy never writes the new key when legacy 
   assert.ok(!('quickActionOrder' in s.sync.writes[0]));
 });
 
-const INACTIVE = '.bqY .bqX.pW, html[data-inbox-archive-view] .bqY .brv';
+const INACTIVE = '.bqY .bqX.pW, html[data-inbox-archive-view] .bqY .brv, .zA[data-reminder="calendar"] .bqY .brq, .zA[data-reminder="calendar"] .bqY .bru, .zA[data-reminder="calendar"] .bqY .reminder-done:has(~ .bru.pW)';
 
 const siteMaps = async () => {
   const { GMAIL_QUICK_ACTIONS } = await load('content/constants.js');
@@ -611,7 +773,7 @@ await test('inactive archive: hidden whatever the lists say, not counted, and De
   const [[, gmail]] = await siteMaps();
   assert.equal(gmail.inactive, INACTIVE);
   assert.ok(gmail.hide.delete.startsWith('.bqY .brq:not(.pW) ~ '), 'Delete hides only after an active Archive');
-  assert.ok(!gmail.inactive.includes('.brq'), 'any dimmed row button, Delete in Trash included, is hidden');
+  assert.ok(!gmail.inactive.replace('.zA[data-reminder="calendar"] .bqY .brq', '').includes('.brq'), 'any dimmed row button, Delete in Trash included, is hidden');
   for (const hidden of [[], ['archive'], ['delete', 'markRead', 'flag']]) {
     s.sync.data.quickActionHidden = hidden;
     s.sync.data.quickActionOrder = [];
@@ -620,7 +782,7 @@ await test('inactive archive: hidden whatever the lists say, not counted, and De
     const lines = d.css().split('\n');
     assert.ok(lines.some(line => line.includes(INACTIVE) && line.endsWith('{ display: none !important; }')), `hidden: ${hidden}`);
     assert.ok(lines.filter(line => line.includes('nth-child(')).every(line => line.includes(INACTIVE)), 'every width rule leaves it out of the count');
-    assert.ok(!lines[0].includes('.bru') || hidden.includes('delete'), 'Delete is not hidden by the inactive rule');
+    assert.ok(!lines[0].replace(INACTIVE, '').includes('.bru') || hidden.includes('delete'), 'Delete is not hidden by the inactive rule');
     assert.ok(lines[0].includes(INACTIVE), 'a dimmed Delete (Trash) is hidden by the inactive rule');
   }
   s.sync.data.quickActionHidden = [];
@@ -656,7 +818,7 @@ await test('hidden actions: delete hides only after an archive button in the sam
   fresh();
   for (const [site, selectors] of await siteMaps()) {
     assert.match(selectors.hide.delete, / ~ /, site);
-    assert.ok(selectors.hide.delete.includes(selectors.byName.archive), `${site}: scoped to a row that has archive`);
+    assert.ok(selectors.hide.delete.includes(selectors.byName.archive.split(', ')[0]), `${site}: scoped to a row that has archive`);
     assert.ok(selectors.hide.delete.endsWith(selectors.byName.delete.replace('.bqY ', '').replace('.bvdCQ > ', '')), site);
   }
 });
@@ -697,6 +859,9 @@ await test('quick actions: a saved order writes one style that maps each name to
     const expected = order.flatMap((name, index) => (selectors.byName[name] ? [`${selectors.byName[name]} { order: ${index + 1} !important; }`] : []));
     assert.deepEqual(lines.slice(1, 1 + expected.length), expected, site);
     assert.ok(lines[1].startsWith(selectors.byName.markRead), `${site} markRead is first`);
+    if (selectors.first) {
+      assert.equal(lines[1 + expected.length], `${selectors.first} { order: 0 !important; }`, `${site}: our own buttons stay ahead of the saved order`);
+    }
   }
   const [[, gmail], [, outlook]] = await siteMaps();
   assert.ok(gmail.byName.snooze && !outlook.byName.snooze, 'snooze is Gmail only');
@@ -713,11 +878,55 @@ await test('quick actions: ordering and hiding share the one style, order lines 
   assert.equal(d.nodes.length, 1);
   const lines = d.css().split('\n');
   assert.equal(lines[0], `${gmail.all} { order: 99 !important; }`);
-  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1, 'after the six mapped order rules and Delete\'s Shift slot');
+  assert.equal(lines.findIndex(line => line.includes('display: none')), 1 + 6 + 1 + 1, 'after the six mapped order rules, our own buttons\' rule and Delete\'s Shift slot');
   const slot = lines.find(line => line.includes('data-inbox-shift'));
   assert.ok(slot.startsWith(`${gmail.hide.delete}:is(html[data-inbox-shift] *) { order: `), 'the slot applies only to a Delete that follows an active Archive');
 });
 
+await test('reminder Done: no saved order writes no order rule, a saved order gives Done Archive\'s own slot, and hiding Archive hides Done', async () => {
+  const [[, gmail], [, outlook]] = await siteMaps();
+  assert.ok(!('reminderEdit' in gmail.byName) && !('reminderDone' in gmail.byName) && !('reminderEdit' in outlook.byName));
+  assert.ok(gmail.byName.archive.includes('.reminder-done') && !outlook.byName.archive.includes('reminder'), 'Gmail\'s Archive entry also covers Done');
+  fresh();
+  let d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  assert.ok(!d.css().includes('order:'), 'no order rule');
+  assert.ok(d.css().split('\n')[0].includes('[data-reminder="calendar"] .bqY .brq,'), 'Gmail\'s own Archive is hidden on reminder rows');
+  const s = fresh();
+  s.sync.data.quickActionOrder = ['markRead', 'archive', 'delete'];
+  s.sync.data.quickActionHidden = [];
+  d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  assert.ok(d.css().split('\n').includes(`${gmail.byName.archive} { order: 2 !important; }`), 'Done orders with Archive');
+  const t = fresh();
+  t.sync.data.quickActionHidden = ['archive'];
+  d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  assert.ok(d.css().split('\n')[0].startsWith(gmail.byName.archive), 'one rule hides Archive and Done');
+  assert.ok(d.css().includes(`nth-child(1 of :not(${gmail.byName.archive}`), 'and both are out of the hover count');
+});
+
+await test('reminder Done: saved orders and hidden lists that still name the removed Edit and Done buttons keep working', async () => {
+  const [[, gmail]] = await siteMaps();
+  const { QUICK_ACTION_NAMES } = await load('shared/constants.js');
+  assert.ok(!QUICK_ACTION_NAMES.includes('reminderEdit') && !QUICK_ACTION_NAMES.includes('reminderDone'));
+  const s = fresh();
+  s.sync.data.quickActionOrder = ['reminderDone', 'markRead', 'reminderEdit', 'archive'];
+  s.sync.data.quickActionHidden = ['reminderEdit', 'snooze', 'reminderDone'];
+  const d = fakeDocument();
+  await (await load('shared/options.js')).loadOptions(gmail);
+  const o = await (await load('shared/storage.js')).readOptions();
+  assert.deepEqual(o.quickActionOrder.slice(0, 2), ['markRead', 'archive']);
+  assert.ok(!o.quickActionOrder.some(name => name.startsWith('reminder')));
+  assert.deepEqual(o.quickActionHidden, ['snooze']);
+  assert.ok(d.css().includes(`${gmail.byName.markRead} { order: 1 !important; }`));
+  assert.ok(!d.css().includes('reminder-edit'));
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.deepEqual(page.names().slice(0, 2), ['Mark read / unread', 'Archive']);
+  assert.ok(![...page.names(), ...page.names('hidden')].some(name => /reminder/i.test(name)));
+});
 await test('quick actions: a storage change rewrites the style live and clearing the list removes it', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
@@ -834,6 +1043,7 @@ await test('popup quick actions: a saved order with hidden names keeps each in i
 await test('popup quick actions: dragging a chip shows the drop side, then saves the full list and nothing else', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
@@ -854,6 +1064,7 @@ await test('popup quick actions: dragging a chip shows the drop side, then saves
 await test('popup quick actions: a drop lands wherever the bar shows, in a gap or after a line\'s last chip', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
@@ -956,6 +1167,7 @@ await test('popup quick actions: hiding writes only the hidden list until an ord
 await test('popup quick actions: arrow keys move the focused chip within its area and keep focus on it; the ends do nothing', async () => {
   const s = fresh();
   s.sync.data.quickActionHidden = [];
+  s.sync.data.quickActionOrder = ALL_ACTIONS;
   const page = fakeOptionsPage();
   await load('options.js');
   await page.restore();
@@ -1214,7 +1426,7 @@ await test('shift-click: a click on an inactive Archive presses nothing', async 
   fresh();
   const { initShiftArchive } = await load('shared/shiftArchive.js');
   const { GMAIL_QUICK_ACTIONS } = await load('content/constants.js');
-  assert.equal(GMAIL_QUICK_ACTIONS.byName.archive, '.bqY .brq:not(.pW)', 'the inactive Archive is not the archive button');
+  assert.ok(GMAIL_QUICK_ACTIONS.byName.archive.startsWith('.bqY .brq:not(.pW)'), 'the inactive Archive is not the archive button');
   const page = fakeShiftPage();
   const row = page.rowOf(1);
   row.archive.tag = 'inactive';

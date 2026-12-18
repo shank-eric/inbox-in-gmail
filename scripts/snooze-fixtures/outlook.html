@@ -1,0 +1,201 @@
+<!doctype html><meta charset=utf-8>
+<style>#Ribbon-571Dropdown{position:fixed;top:40px;left:20px;background:#fff;color:#242424;box-shadow:0 2px 8px #0004;padding:4px;min-width:260px;font:14px 'Segoe UI',Arial}.root-199{display:block;width:100%;border:0;background:none;text-align:left;padding:6px 8px;font:inherit}.root-199:hover{background:#f0f0f0}.linkContent-200{display:flex;justify-content:space-between}.secondaryText-196{color:#616161}.divider-195{list-style:none;border-top:1px solid #ddd;margin:4px 0}</style>
+<body><div id=ribbon><button data-unique-id="Ribbon-571" aria-haspopup=true aria-expanded=false>Snooze</button></div><div class=G8_Dc id=list>mail list</div><pre id=result></pre>
+<script type=module>
+// a fake Outlook ribbon, snooze dropdown and dialog from the live notes (12/6, 12/16); the run's clock is pinned to Tue 2026-12-15 10:00
+const S = new URLSearchParams(location.search).get('s');
+const RealDate = Date;
+let now = new RealDate(2026, 11, 15, 10, 0, 0).getTime();
+globalThis.Date = class extends RealDate {
+  constructor(...args) { args.length ? super(...args) : super(now); }
+  static now() { return now; }
+};
+let lastNotice = null;
+new MutationObserver(() => { lastNotice = document.getElementById('inbox-notice')?.textContent ?? lastNotice; }).observe(document, { childList: true, subtree: true });
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const snoozed = [];
+const hooks = {};
+const seen = {};
+const mode = { one: false, suggestions: true, parses: true, rewrites: false, list: 'good', pick: true, timeWrong: false, dateReset: false };
+let savePressed = 0;
+let siteSaw = 0;
+const button = document.querySelector('[data-unique-id="Ribbon-571"]');
+const nativeItems = [['Later today', '8:00 PM', 't'], ['Tomorrow', 'Wed 9:00 AM', 'o'], ['This weekend', 'Sat 10:00 AM', 'w'], ['Next week', 'Mon 9:00 AM', 'n']];
+const item = inner => `<li role=presentation>${inner}</li>`;
+const html = () =>
+  '<div><ul role=presentation><li role=presentation><div><ul role=presentation>' +
+  nativeItems.slice(0, mode.one ? 1 : 4).map(([name, time, key], i) => item(`<button role=menuitem class=root-199 name="${name}" data-unique-id=Ribbon-${627 + i} data-ktp-target=ktp-h-s-z-${key} tabindex=${i ? -1 : 0}><div class=linkContent-200><span class=label-202>${name}</span><span class="secondaryTextMenu secondaryText-196">${time}</span></div></button>`)).join('') +
+  '<li role=separator class=divider-195 aria-hidden=true></li></ul></div></li>' +
+  (mode.pick ? '<li role=presentation><div><ul role=presentation>' + item('<button role=menuitem class=root-199 data-unique-id=Ribbon-632 data-ktp-target=ktp-h-s-z-c><div class=linkContent-200><span class=label-202>Choose a date</span></div></button>') + '</ul></div></li>' : '') +
+  '</ul></div>';
+const closeMenu = () => button.setAttribute('aria-expanded', 'false');
+button.onclick = () => {
+  if (button.getAttribute('aria-expanded') === 'true') return closeMenu();
+  document.getElementById('Ribbon-571Dropdown')?.remove();
+  const menu = document.createElement('div');
+  menu.id = 'Ribbon-571Dropdown';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = html();
+  ['mousedown', 'mouseup', 'click'].forEach(type => menu.addEventListener(type, event => { if (event.target.closest?.('.ifg-snooze-item')) siteSaw++; }));
+  menu.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+  const choose = menu.querySelector('[data-ktp-target="ktp-h-s-z-c"]');
+  if (choose) choose.onclick = () => { closeMenu(); setTimeout(dialog, 200); };
+  document.body.append(menu);
+  button.setAttribute('aria-expanded', 'true');
+};
+const timeTexts = Array.from({ length: 48 }, (_, i) => `${Math.floor(i / 2) % 12 || 12}:${i % 2 ? '30' : '00'} ${i < 24 ? 'AM' : 'PM'}`);
+const dialog = () => {
+  const d = document.createElement('div');
+  d.className = 'fui-DialogSurface';
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class=fui-DialogContent>${mode.suggestions ? '<button value=0>s</button><button value=1>s</button>' : ''}<button id=ct>Custom</button></div><div class=fui-DialogActions><button id=sv disabled>Save</button><button id=cn>Cancel</button></div>`;
+  document.body.append(d);
+  let date = '12/16/2026';
+  let time = '8:00 AM';
+  d.querySelector('#cn').onclick = () => { d.remove(); document.getElementById('tl')?.remove(); };
+  d.querySelector('#sv').onclick = () => {
+    savePressed++;
+    snoozed.push(`${date} ${time}`);
+    d.remove();
+  };
+  d.querySelector('#ct').onclick = () => {
+    d.querySelector('.fui-DialogContent').innerHTML = `<div class=fui-DatePicker><input class=fui-Input__input value="${date}"></div><div class=fui-TimePicker><input class=fui-TimePicker__input role=combobox aria-controls=tl value="${time}"><i class=fui-Combobox__expandIcon>v</i></div>`;
+    d.querySelector('#sv').disabled = false;
+    const [dateInput, timeInput] = d.querySelectorAll('input');
+    dateInput.onblur = () => { date = dateInput.value = dateInput.value.split('/').map(Number).join('/'); };
+    timeInput.onblur = () => {
+      const m = timeInput.value.match(/^(\d\d):(\d\d)$/);
+      if (mode.rewrites && m) timeInput.value = `${m[1] % 12 || 12}:${m[2]} ${m[1] < 12 ? 'AM' : 'PM'}`;
+      if (mode.parses) time = timeInput.value;
+    };
+    d.querySelector('.fui-Combobox__expandIcon').onclick = () => {
+      if (mode.list === 'none') return;
+      const box = document.createElement('div');
+      box.id = 'tl';
+      box.className = 'fui-Listbox fui-TimePicker__listbox';
+      box.setAttribute('role', 'listbox');
+      (mode.list === 'short' ? timeTexts.slice(0, 47) : timeTexts).forEach(text => {
+        const option = document.createElement('div');
+        option.className = 'fui-Option';
+        option.setAttribute('role', 'option');
+        option.textContent = text;
+        option.onclick = () => {
+          time = timeInput.value = mode.timeWrong ? '9:30 AM' : text;
+          if (mode.dateReset) setTimeout(() => { dateInput.value = '12/17/2026'; }, 20);
+          box.remove();
+        };
+        box.append(option);
+      });
+      document.body.append(box);
+    };
+  };
+};
+globalThis.chrome = { runtime: { id: 'x' } };
+const { getOptions } = await import('/js/shared/options.js');
+const { watchOutlookSnooze } = await import('/js/outlook/snooze.js');
+const { cleanupOutlook } = await import('/js/outlook/lifecycle.js');
+const PRESETS = [{ day: 'today', time: '13:00' }, { day: 'today', time: '18:00' }, { day: 'tomorrow', time: '08:00' }, { day: 'sat', time: '09:00' }];
+getOptions().snoozePresets = PRESETS;
+watchOutlookSnooze();
+const openMenu = async () => { button.click(); await wait(300); };
+const ours = () => [...document.querySelectorAll('.ifg-snooze-item')];
+const labels = () => ours().map(item => [...item.querySelectorAll('*')].filter(node => !node.children.length).map(node => node.textContent.replace(/\s/g, ' ')).join(' '));
+const pickItem = index => ours()[index].click();
+const state = () => ({
+  snoozed,
+  items: ours().length,
+  savePressed,
+  dialogs: document.querySelectorAll('.fui-DialogSurface').length,
+  menusShown: button.getAttribute('aria-expanded') === 'true' ? 1 : 0,
+  notice: lastNotice,
+  siteSaw,
+  seen,
+});
+const C = {
+  async show() { await openMenu(); },
+  async base() {
+    await openMenu();
+    seen.labels = labels();
+    seen.shape = ours().map(item => item.localName + '>' + item.querySelector('button')?.getAttribute('role'));
+    seen.plain = ours().some(item => item.closest('li') !== item);
+    seen.attrs = ours().map(item => [...item.querySelector('button').attributes].map(a => a.name).sort().join());
+    seen.classes = ours().map(item => item.querySelector('button').className);
+    seen.order = [...ours()[0].parentElement.children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
+    pickItem(2);
+    await wait(3000);
+    seen.after = ours().length;
+  },
+  async oneTime() {
+    mode.one = true;
+    await openMenu();
+    seen.labels = labels();
+    seen.order = [...ours()[0].parentElement.children].map(node => (node.classList.contains('ifg-snooze-item') ? 'ours' : node.getAttribute('role')));
+    seen.dividers = document.querySelectorAll('#Ribbon-571Dropdown .divider-195').length;
+    pickItem(2);
+    await wait(3000);
+  },
+  async press() {
+    await openMenu();
+    const target = ours()[2];
+    seen.prevented = [new MouseEvent('mousedown', { bubbles: true, cancelable: true })].map(event => (target.dispatchEvent(event), event.defaultPrevented))[0];
+    target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await wait(3000);
+  },
+  async nativeKept() {
+    await openMenu();
+    const clone = document.getElementById('Ribbon-571Dropdown').cloneNode(true);
+    clone.querySelectorAll('.ifg-snooze-item').forEach(node => node.remove());
+    const fresh = document.createElement('div');
+    fresh.innerHTML = html();
+    seen.same = clone.innerHTML === fresh.innerHTML;
+  },
+  async reopen() {
+    await openMenu(); seen.first = ours().length;
+    closeMenu(); await openMenu(); seen.second = ours().length;
+    closeMenu(); await openMenu(); seen.third = ours().length;
+    document.querySelector('#Ribbon-571Dropdown').click(); await wait(200);
+    seen.afterClick = ours().length;
+  },
+  async closed() {
+    await openMenu(); seen.first = ours().length;
+    closeMenu();
+    getOptions().snoozePresets = PRESETS.slice(0, 2);
+    document.body.click(); await wait(300);
+    seen.whileClosed = ours().length;
+    await openMenu(); seen.second = ours().length;
+  },
+  async changed() {
+    await openMenu(); seen.first = ours().length;
+    closeMenu(); getOptions().snoozePresets = PRESETS.slice(0, 2);
+    await openMenu(); seen.second = ours().length;
+  },
+  async noPresets() { getOptions().snoozePresets = []; await openMenu(); seen.natives = document.querySelectorAll('#Ribbon-571Dropdown button').length; },
+  async noPick() { mode.pick = false; await openMenu(); },
+  async passed() {
+    now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
+    await openMenu(); seen.labels = labels();
+    now += 15000; pickItem(0); await wait(500);
+  },
+  async listPick() { await openMenu(); pickItem(3); await wait(3000); },
+  async echo() { mode.parses = false; mode.list = 'none'; await openMenu(); pickItem(3); await wait(8000); },
+  async typedRewrite() { mode.list = 'none'; mode.rewrites = true; await openMenu(); pickItem(3); await wait(8000); },
+  async shortList() { mode.list = 'short'; await openMenu(); pickItem(3); await wait(8000); },
+  async noSuggest() { mode.suggestions = false; await openMenu(); pickItem(2); await wait(6000); },
+  async timeWrong() { mode.timeWrong = true; await openMenu(); pickItem(2); await wait(3000); },
+  async dateReset() { mode.dateReset = true; await openMenu(); pickItem(2); await wait(3000); },
+  async cleanup() {
+    now = new RealDate(2026, 11, 15, 17, 58, 50).getTime();
+    await openMenu(); seen.before = ours().length;
+    now += 15000; pickItem(0); await wait(300);
+    seen.noticeBefore = !!document.getElementById('inbox-notice');
+    cleanupOutlook();
+    seen.noticeAfter = !!document.getElementById('inbox-notice');
+    seen.itemsAfter = ours().length;
+  },
+};
+let error = null;
+try { await C[S](); } catch (e) { error = String(e.stack); }
+document.getElementById('result').textContent = JSON.stringify({ ...state(), error, done: true });
+</script>

@@ -52,3 +52,85 @@
     border-radius: 4px !important;
   }
 }
+
+.reminder-bundle-line {
+  display: none !important;
+}
+
+.reminder-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 32%);
+
+  .reminder-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(400px, calc(100vw - 32px));
+    padding: 20px 24px;
+    border-radius: 8px;
+    background: #fff;
+    color: #202124;
+    font: 14px/20px Roboto, system-ui, sans-serif;
+    box-shadow: 0 4px 8px 3px rgb(60 64 67 / 15%), 0 1px 3px rgb(60 64 67 / 30%);
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    .reminder-field {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+      color: #5f6368;
+      font-size: 12px;
+
+      input,
+      select {
+        padding: 6px 8px;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        background: transparent;
+        color: #202124;
+        font: 14px/20px Roboto, system-ui, sans-serif;
+      }
+    }
+
+    .reminder-when {
+      display: flex;
+      gap: 12px;
+    }
+
+    .reminder-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+
+      button {
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 4px;
+        font: 500 14px/20px Roboto, system-ui, sans-serif;
+        cursor: pointer;
+      }
+
+      .reminder-cancel {
+        background: transparent;
+        color: #1a73e8;
+      }
+
+      .reminder-submit {
+        background: #1a73e8;
+        color: #fff;
+      }
+    }
+  }
+}

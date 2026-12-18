@@ -1,3 +1,5 @@
+import { CLASSES, VOICE_ATTRIBUTE, VOICE_OWN_NODES } from './constants.js';
+
 const WAIT_MS = 1500;
 const POLL_MS = 50;
 
@@ -29,4 +31,12 @@ export const setChecked = (checkbox: HTMLElement, checked: boolean) => {
 export const stopEvent = (event: Event) => {
   event.preventDefault();
   event.stopPropagation();
+};
+
+export const clearVoiceRow = (row: Element) => {
+  if (row.hasAttribute(VOICE_ATTRIBUTE)) {
+    row.querySelector(`.${CLASSES.AVATAR_CLASS}`)?.remove();
+    row.removeAttribute(VOICE_ATTRIBUTE);
+  }
+  row.querySelectorAll(VOICE_OWN_NODES).forEach(node => node.remove());
 };

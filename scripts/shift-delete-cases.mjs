@@ -5,6 +5,7 @@ import http from 'node:http';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { chrome } from './chrome.mjs';
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
@@ -13,7 +14,6 @@ if (!existsSync(join(src, 'js/shared/shiftArchive.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
-const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(path => path && existsSync(path));
 if (!chrome) {
   console.error('Chrome not found: set CHROME to a Chrome binary');
   process.exit(1);
@@ -24,7 +24,7 @@ const SITES = {
     constants: 'content/constants.js',
     actions: 'GMAIL_QUICK_ACTIONS',
     row: (id, buttons, dim = []) =>
-      '<div class="zA zE" data-id="' + id + '"><div class="xY bq4"><ul class="bqY">' + buttons.map(name => '<li class="bqX ' + { archive: 'brq', delete: 'bru', markRead: 'brr', snooze: 'brv' }[name] + (dim.includes(name) ? ' pW' : '') + '" data-name="' + name + '"><span class="icon"></span></li>').join('') + '</ul></div></div>',
+      '<div class="zA zE" data-id="' + id + '"><div class="xY bq4"><ul class="bqY">' + buttons.map(name => '<li class="bqX ' + { archive: 'brq', delete: 'bru', markRead: 'brr', snooze: 'brv', done: 'reminder-done' }[name] + (dim.includes(name) ? ' pW' : '') + '" data-name="' + name + '"><span class="icon"></span></li>').join('') + '</ul></div></div>',
     rowSelector: '.zA',
     pressFn: 'button => button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))',
     tooltip: 'data-tooltip',
@@ -77,7 +77,7 @@ try {
     const button = root.querySelector('[data-id="' + id + '"] [data-name="' + name + '"]');
     return !!button && getComputedStyle(button).display !== 'none';
   };
-  const row = id => ['archive', 'delete'].map(name => (shown(id, name) ? name : '-')).join(' ');
+  const row = (id, names = ['archive', 'delete']) => names.map(name => (shown(id, name) ? name : '-')).join(' ');
   const key = (type, init = {}) => document.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', shiftKey: type === 'keydown', bubbles: true, ...init }));
   const mouse = (type, id, name, shiftKey) => root.querySelector('[data-id="' + id + '"] [data-name="' + name + '"] .icon').dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, shiftKey }));
   const click = (id, name, shiftKey) => ['mousedown', 'mouseup', 'click'].forEach(type => mouse(type, id, name, shiftKey));
@@ -130,6 +130,8 @@ try {
   await sleep(20);
   out.plainClickDelete = [...log];
 
+  ${site === 'gmail' ? REMINDER_PROBE : ''}
+
   await setHidden(['markRead', 'flag']);
   key('keydown');
   out.userShowsDelete = row('A');
@@ -157,6 +159,28 @@ try {
 document.getElementById('out').textContent = JSON.stringify(out);
 </script></body>`;
 
+
+const REMINDER_PROBE = `
+  addRow('R', ['done', 'archive', 'delete', 'markRead', 'snooze']);
+  root.querySelector('[data-id="R"]').setAttribute('data-reminder', 'calendar');
+  await sleep(20);
+  const names = ['done', 'archive', 'delete'];
+  out.reminderPlain = row('R', names);
+  key('keydown');
+  out.reminderShift = row('R', names);
+  log.length = 0;
+  click('R', 'done', true);
+  await sleep(20);
+  out.reminderShiftClickDone = [...log];
+  key('keyup', { shiftKey: false });
+  await setHidden(['markRead', 'flag']);
+  out.reminderDeleteShown = row('R', names);
+  key('keydown');
+  out.reminderDeleteShownShift = row('R', names);
+  key('keyup', { shiftKey: false });
+  await setHidden(['archive', 'markRead', 'flag']);
+  out.reminderArchiveHidden = row('R', names);
+  await setHidden(['delete', 'markRead', 'flag']);`;
 
 const SWEEP_PROBE = `
   {
@@ -516,6 +540,16 @@ for (const [site, out] of Object.entries(results)) {
     is('shiftClickArchive', ['delete:A']);
     is('plainClickDelete', ['delete:A']);
   });
+  if (site === 'gmail') {
+    test(`${site}: a calendar reminder row shows Done and neither Archive nor Delete, with or without Shift or the user showing Delete; Shift-click presses Done itself; hiding Archive hides Done`, () => {
+      is('reminderPlain', 'done - -');
+      is('reminderShift', 'done - -');
+      is('reminderShiftClickDone', ['done:R:shift']);
+      is('reminderDeleteShown', 'done - -');
+      is('reminderDeleteShownShift', 'done - -');
+      is('reminderArchiveHidden', '- - -');
+    });
+  }
   test(`${site}: Delete shown by the user, or Archive hidden by the user, changes nothing`, () => {
     is('userShowsDelete', 'archive delete');
     is('userHidesArchive', '- -');

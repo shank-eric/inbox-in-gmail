@@ -185,11 +185,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
             opacity: 1;
           }
 
-          body[data-inbox-dark-mode] &,
-          html[data-darkreader-scheme='dark'] & {
-            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/label_white_20dp.png');
-          }
-
           &.picking {
             anchor-name: --ig-label-pick;
           }
@@ -203,13 +198,78 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
           &:hover {
             opacity: 1;
           }
+        }
 
-          body[data-inbox-dark-mode] &,
-          html[data-darkreader-scheme='dark'] & {
-            background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
+        &.reminder-done {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #5f6368;
+          cursor: pointer;
+
+          &:hover {
+            color: #202124;
+          }
+
+          .reminder-icon {
+            flex: none;
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
           }
         }
       }
+    }
+  }
+
+  &[data-reminder='calendar'] {
+    .bog span:not(.reminder-title),
+    .y2 {
+      display: none;
+    }
+
+    &.zE .reminder-title {
+      font-weight: 700;
+    }
+
+    .bog {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .reminder-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .reminder-edit {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-left: 6px;
+      color: #5f6368;
+      cursor: pointer;
+      visibility: hidden;
+
+      &:hover {
+        color: #202124;
+      }
+
+      .reminder-icon {
+        width: 16px;
+        height: 16px;
+        pointer-events: none;
+      }
+    }
+
+    &:is(:hover, .aqw, .buL, .cP) .reminder-edit {
+      visibility: visible;
     }
   }
 

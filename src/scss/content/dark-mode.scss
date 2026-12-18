@@ -71,12 +71,92 @@ html[data-darkreader-scheme='dark'] body {
     }
   }
 
+  .AO .bGI.nH.oy8Mbf .Nr.UI.Nf.vy .Nu.tf.aZ6 .ae4 .Cp .F.cf.zt tbody .zA {
+    .bq4 .bqY .bqX {
+      &.apply-label {
+        background-image: url('https://www.gstatic.com/images/icons/material/system/2x/label_white_20dp.png');
+      }
+
+      &.move-to-inbox {
+        background-image: url('https://www.gstatic.com/images/icons/material/system/2x/move_to_inbox_white_20dp.png');
+      }
+
+      &.reminder-done {
+        color: rgb(255 255 255 / 70%);
+
+        &:hover {
+          color: #fff;
+        }
+      }
+    }
+
+    &[data-reminder='calendar'] .reminder-edit {
+      color: rgb(255 255 255 / 70%);
+
+      &:hover {
+        color: #fff;
+      }
+    }
+  }
+
+  .zA > .a4W .aKS[data-track-button] .aOd.T-I-awv {
+    border-color: #5f6368;
+    color: #e3e3e3;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+
+  .zA[data-voice] {
+    .voice-contact .voice-draft {
+      color: #f28b82;
+    }
+
+    .bq4 .bqY .bqX.voice-open {
+      color: rgb(255 255 255 / 70%);
+
+      &:hover {
+        color: #fff;
+      }
+    }
+  }
+
+  .reminder-dialog-backdrop .reminder-dialog {
+    background: #2d2e30;
+    color: #e8eaed;
+
+    .reminder-field {
+      color: #9aa0a6;
+
+      input,
+      select {
+        border-color: #5f6368;
+        color: #e8eaed;
+        color-scheme: dark;
+      }
+    }
+
+    .reminder-cancel {
+      color: #8ab4f8;
+    }
+
+    .reminder-submit {
+      background: #8ab4f8;
+      color: #202124;
+    }
+  }
+
   .AO .bGI.nH.oy8Mbf[data-pane='bundle'] {
     background-color: rgb(75, 75, 75);
 
     .bundle-sweep {
       color: rgb(255 255 255 / 70%);
     }
+  }
+
+  .aeN .TK > .archive-menu-item .qj {
+    background-image: url('https://www.gstatic.com/images/icons/material/system_gm/1x/done_white_20dp.png');
   }
 
   // Archive clone in the left nav, selected-row look (light values are in left-nav.scss). data-page is on <body>, which
