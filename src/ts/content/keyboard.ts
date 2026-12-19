@@ -6,7 +6,7 @@ import { isStopped } from '../shared/lifecycle.js';
 import { GMAIL_CLASSES, CLASSES, GMAIL_SELECTORS } from './constants.js';
 import * as shortcutOverlay from '../shared/shortcutOverlay.js';
 
-const { CURSOR_EMAIL_ROW, EMAIL_ROW, SELECTED_EMAIL } = GMAIL_SELECTORS;
+const { CURSOR_EMAIL_ROW, EMAIL_ROW, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { EMAIL_ROW: EMAIL_ROW_CLASS } = GMAIL_CLASSES;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 
@@ -111,7 +111,6 @@ export default {
     Semicolon: ({ mainContainer, shiftKey }) => mainContainer?.scrollBy(0, shiftKey ? 250 : 25),
     KeyT: openReminder,
     [shortcutOverlay.OVERLAY_KEY]: () => shortcutOverlay.open('Inbox shortcuts', SHORTCUTS),
-    // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   navigate({ currentRow, keyCode }: KeyParameters) {
     // no selected row (an open thread, or the list not drawn yet): nothing to move from
@@ -132,7 +131,7 @@ export default {
       }
       if (emailToSelect) {
         emailToSelect.setAttribute('data-selected', 'true');
-        const checkbox = emailToSelect.querySelector<HTMLElement>('.aid [role="checkbox"]')!;
+        const checkbox = emailToSelect.querySelector<HTMLElement>(ROW_CHECKBOX)!;
         checkbox.click(); // check the box to select the row
         checkbox.click(); // check it again to uncheck the box, but leave it selected
       }
