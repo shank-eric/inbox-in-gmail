@@ -22,6 +22,54 @@ export const parseNotificationSubject = (raw: string) => {
   return { title };
 };
 
+const MONTH_ABBREVIATIONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const WEEKDAY_ABBREVIATIONS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DUE_WHEN = /^[a-z]{3}\s+([a-z]{3})\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2})(?::(\d{2}))?(am|pm)(?:\s+-\s+.*)?$/i;
+
+export const notificationWhen = (raw: string) => {
+  const at = raw.lastIndexOf(' @ ');
+  if (!isCalendarSubject(raw) || at < 0) {
+    return null;
+  }
+  const when = raw
+    .slice(at + 3)
+    .replace(/\s*\(reminders\)\s*$/i, '')
+    .replace(/\s*\([A-Z]{2,5}\)\s*$/, '')
+    .trim();
+  return when || null;
+};
+
+// the zone abbreviation is ignored: the time is read as the browser's own
+export const parseDue = (when: string | null) => {
+  const match = when ? DUE_WHEN.exec(when) : null;
+  if (!match) {
+    return null;
+  }
+  const month = MONTH_ABBREVIATIONS.indexOf(match[1].toLowerCase());
+  const [day, year, hour12, minute] = [match[2], match[3], match[4], match[5] ?? '0'].map(Number);
+  if (month < 0 || hour12 < 1 || hour12 > 12 || minute > 59) {
+    return null;
+  }
+  const hour = (hour12 % 12) + (match[6].toLowerCase() === 'pm' ? 12 : 0);
+  const due = new Date(year, month, day, hour, minute);
+  return due.getMonth() === month && due.getDate() === day ? due : null;
+};
+
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+export const dueChip = (due: Date, now: Date = new Date()) => {
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(due)) / 86400000);
+  const time = `${due.getHours() % 12 || 12}:${pad(due.getMinutes())} ${due.getHours() < 12 ? 'AM' : 'PM'}`;
+  if (daysAgo === 0) {
+    return { text: time, overdue: false };
+  }
+  if (daysAgo === 1) {
+    return { text: `Yesterday ${time}`, overdue: true };
+  }
+  const day = `${WEEKDAY_ABBREVIATIONS[due.getDay()]} ${MONTH_ABBREVIATIONS[due.getMonth()].replace(/^./, c => c.toUpperCase())} ${due.getDate()}`;
+  return { text: day, overdue: daysAgo > 1 };
+};
+
 const CALENDAR_ID_SUFFIXES: Record<string, string> = {
   '@g': '@group.calendar.google.com',
   '@m': '@gmail.com',

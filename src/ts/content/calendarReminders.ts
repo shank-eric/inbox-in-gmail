@@ -3,13 +3,14 @@ import { checkContext, isStopped } from '../shared/lifecycle.js';
 import { getOptions } from '../shared/options.js';
 import { createReminderDoneIcon, createReminderEditIcon } from '../shared/icons.js';
 import { el, htmlToElements } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE } from './constants.js';
+import { CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from './constants.js';
 import { getLegacyThreadId, getMyEmailAddress, simulateClick } from './emailUtils.js';
 import {
   type Account,
   REPEATS,
   accountIndexFromPath,
   decodeEid,
+  dueChip,
   editUrl,
   eidFromHtml,
   findBundleLine,
@@ -18,14 +19,22 @@ import {
   labelFromHref,
   navigatePopup,
   notificationMessage,
+  notificationWhen,
   pad,
+  parseDue,
   parseNotificationSubject,
   REMINDERS_SENDER,
   searchUrl,
   templateUrl,
 } from './reminders.js';
 
-const { REMINDER_TITLE_CLASS: TITLE_CLASS, REMINDER_EDIT_CLASS: EDIT_CLASS, REMINDER_DONE_CLASS: DONE_CLASS, REMINDER_DIALOG_CLASS: DIALOG_CLASS } = CLASSES;
+const {
+  REMINDER_TITLE_CLASS: TITLE_CLASS,
+  REMINDER_EDIT_CLASS: EDIT_CLASS,
+  REMINDER_DONE_CLASS: DONE_CLASS,
+  REMINDER_DIALOG_CLASS: DIALOG_CLASS,
+  REMINDER_DUE_CLASS: DUE_CLASS,
+} = CLASSES;
 const MARKER = REMINDER_ATTRIBUTE;
 const BUNDLE_LINE_CLASS = 'reminder-bundle-line';
 const LEARNED_CALENDAR_KEY = 'learnedRemindersCalendarId';
@@ -34,7 +43,7 @@ const POPUP_FEATURES = 'popup,width=960,height=820';
 const FETCH_TIMEOUT_MS = 5000;
 
 const CALENDAR_ROWS = `[${MARKER}="calendar"]`;
-const RAW_SUBJECT = `.bog span:not(.${TITLE_CLASS})`;
+const RAW_SUBJECT = `.bog span:not(.${TITLE_CLASS}, .${DUE_CLASS})`;
 
 const eidCache = new Map<string, string>();
 
@@ -49,7 +58,32 @@ export const clearCalendarReminder = (row: HTMLElement) => {
     return;
   }
   row.removeAttribute(MARKER);
-  row.querySelectorAll(`.${TITLE_CLASS}, .${EDIT_CLASS}, .${DONE_CLASS}`).forEach(node => node.remove());
+  row.removeAttribute(REMINDER_TOP_ATTRIBUTE);
+  row.querySelectorAll(`.${TITLE_CLASS}, .${EDIT_CLASS}, .${DONE_CLASS}, .${DUE_CLASS}`).forEach(node => node.remove());
+};
+
+export const reminderDue = (row: Element) => parseDue(notificationWhen(rawSubject(row)));
+
+export const applyDueChip = (row: HTMLElement, now = new Date()) => {
+  const due = reminderDue(row);
+  const bog = row.querySelector('.bog');
+  const anchor = bog?.querySelector(`:scope > .${EDIT_CLASS}`) ?? bog?.querySelector(`:scope > .${TITLE_CLASS}`);
+  const existing = row.querySelector<HTMLElement>(`.${DUE_CLASS}`);
+  if (!due || !anchor) {
+    existing?.remove();
+    return;
+  }
+  const { text, overdue } = dueChip(due, now);
+  const chip = existing ?? el('span', { className: DUE_CLASS });
+  if (chip.textContent !== text) {
+    chip.textContent = text;
+  }
+  if (chip.hasAttribute('data-overdue') !== overdue) {
+    chip.toggleAttribute('data-overdue', overdue);
+  }
+  if (chip.previousElementSibling !== anchor) {
+    anchor.after(chip);
+  }
 };
 
 export const applyCalendarTitle = (row: HTMLElement) => {

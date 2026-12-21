@@ -1,6 +1,6 @@
 import { type Participant, buildAvatar, getMyEmailAddress, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
 import calendar from './calendar.js';
 import { TRACK_BUTTON_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
@@ -11,7 +11,7 @@ import { type VoiceInfo } from './texts.js';
 import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
 import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
-import { addReminderActions, applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
+import { addReminderActions, applyCalendarTitle, applyDueChip, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
 
 import {
   addClass,
@@ -66,6 +66,7 @@ export default class Email {
     }
     this.processCalendar();
     this.processDate(prevDate);
+    this.processReminderSection();
     if (options.rowChips) {
       this.processChips();
       this.processTrackButton();
@@ -253,6 +254,13 @@ export default class Email {
     }
   }
 
+  processReminderSection() {
+    const top = getOptions().remindersSection && this.emailEl.matches(`[${REMINDER_ATTRIBUTE}="calendar"]`) && !this.isBundled() && this.isBundleable();
+    if (this.emailEl.hasAttribute(REMINDER_TOP_ATTRIBUTE) !== top) {
+      this.emailEl.toggleAttribute(REMINDER_TOP_ATTRIBUTE, top);
+    }
+  }
+
   processCalendar() {
     const isCalendarEvent = querySelectorTextWith('.aKS .aJ6', this.emailEl, ['RSVP']) === 'RSVP';
 
@@ -282,6 +290,9 @@ export default class Email {
   processReminder() {
     if (applyCalendarTitle(this.emailEl)) {
       addReminderActions(this.emailEl);
+      if (getOptions().remindersSection) {
+        applyDueChip(this.emailEl);
+      }
     } else {
       const subjectEl = this.emailEl.querySelector<HTMLElement>('.bog span');
       const subject = innerTextWith(subjectEl, ['reminder']);

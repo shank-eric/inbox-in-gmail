@@ -4,6 +4,8 @@
 //   node scripts/screens-app.mjs [--port 4931]
 //   /gmail/#inbox  /outlook/mail/   (?options=<json> presets the extension options)
 //   ?hover=<n> draws the n-th visible Gmail row as hovered (its hover actions show)
+//   ?demo=reminders turns fixture rows into calendar reminders (two filed under a Chores label) dated from today's clock
+//   ?expand=1 (with a demo) clicks the first bundle row's Show emails button after load
 //   ?dark=0 turns Gmail's dark look off (the capture's text is light, so the rows then read as blank: only for checking); Outlook is always the dark capture (its theme is baked into the saved page)
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -25,10 +27,39 @@ const options = Object.assign({}, q.get('options') ? JSON.parse(q.get('options')
 window.chrome = { runtime: { id: 'screens-fixture' }, storage: { local: { get: async () => ({ options }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } };
 </script>`;
 
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const clock = (date) => `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}\u202f${date.getHours() < 12 ? 'AM' : 'PM'}`;
+const dayAt = (daysAgo, hour, minute = 0, now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute);
+const subjectWhen = (date) => `${DAY_NAMES[date.getDay()]} ${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()} ${date.getHours() % 12 || 12}${date.getMinutes() ? ':' + String(date.getMinutes()).padStart(2, '0') : ''}${date.getHours() < 12 ? 'am' : 'pm'}`;
+const CHORES_LABEL = '<div class="yi"><div class="ar as"><div class="at" title="Chores" style="border-color:rgb(22, 167, 101)"><div class="au" style="border-color:#16a765"><div class="av">Chores</div></div></div></div><div class="as">&nbsp;</div></div>';
+const DEMO_ROWS = [
+  [1, 'Take out trash', dayAt(0, 9), dayAt(0, 9), false],
+  [3, 'Pay rent & utilities', dayAt(1, 6), dayAt(1, 6), false],
+  [4, 'Water the plants', dayAt(2, 7), dayAt(1, 7), true],
+  [5, 'Take pills', dayAt(1, 8), dayAt(1, 8), true],
+  [9, 'Renew passport', dayAt(3, 5), new Date(new Date().getFullYear(), new Date().getMonth() - 1, 29, 5), false],
+];
+function demoReminders(html) {
+  const starts = [...html.matchAll(/<tr[^>]*class="zA/g)].map((m) => m.index);
+  const rows = starts.map((at, i) => html.slice(at, starts[i + 1] ?? html.indexOf('</tbody>', at)));
+  DEMO_ROWS.forEach(([index, title, due, received, chores]) => {
+    const when = `${DAY_NAMES[received.getDay()]}, ${MONTH_NAMES[received.getMonth()]} ${received.getDate()}, ${received.getFullYear()}, ${clock(received)}`;
+    rows[index] = rows[index]
+      .replace(/email="[^"]*" name="[^"]*" data-hovercard-id="[^"]*">[^<]*/g, 'email="calendar-notification@google.com" name="Google Calendar" data-hovercard-id="calendar-notification@google.com">Google Calendar')
+      .replace(/(class="bog"><span[^>]*>)[^<]*/, `$1Notification: ${title} @ ${subjectWhen(due)} (EST) (Reminders)`)
+      .replace(/title="[^"]*" id="(:[0-9a-z]+)" aria-label="[^"]*"><span[^>]*>[^<]*/, `title="${when}" id="$1" aria-label="${when}"><span class="bq3">${clock(received)}`)
+      .replace('<div class="xT">', `<div class="xT">${chores ? CHORES_LABEL : ''}`);
+  });
+  const first = starts[0];
+  return html.slice(0, first) + rows.join('') + html.slice(html.indexOf('</tbody>', starts.at(-1)));
+}
+
 function page(kind, search) {
   const file = join(fixtures, `${kind}.json`);
   if (!existsSync(file)) return null;
   const f = JSON.parse(readFileSync(file, 'utf8'));
+  if (kind === 'gmail' && new URLSearchParams(search).get('demo') === 'reminders') f.html = demoReminders(f.html);
   // the Gmail capture is of a dark theme (its text colours are light), so Gmail is dark unless ?dark=0
   const dark = kind === 'gmail' && new URLSearchParams(search).get('dark') !== '0';
   // what the saved CSS cannot say: Gmail hides its menus and tooltips by a rule the capture does not keep, its search
@@ -56,6 +87,7 @@ const kick = () => {
 };
 kick();
 const hover = Number(new URLSearchParams(${JSON.stringify(search)}).get('hover'));
+if (${JSON.stringify(kind)} === 'gmail' && new URLSearchParams(${JSON.stringify(search)}).get('expand')) setTimeout(() => document.querySelector('.bundle-wrapper .show-emails')?.click(), 2500);
 if (${JSON.stringify(kind)} === 'gmail' && hover) setInterval(() => [...document.querySelectorAll('tr.zA')].filter(r => r.getClientRects().length)[hover - 1]?.classList.add('aqw'), 100);
 </script>
 </body></html>`;

@@ -1,6 +1,6 @@
 import { hasClass, htmlToElements } from '../shared/utils.js';
 import { buildDateLabel } from '../shared/dateLabel.js';
-import { CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from './constants.js';
 import { createDateSweepButton } from './sweep.js';
 
 const { TIME_ROW } = CLASSES;
@@ -13,7 +13,7 @@ export default {
     this.cleanupDateLabels();
     const emailContainer = document.querySelector(`${EMAIL_CONTAINER}[role=main]`);
     if (emailContainer) {
-      const emailElements = emailContainer.querySelectorAll<HTMLElement>(`${EMAIL_ROW}:not([data-inbox="bundled"])`);
+      const emailElements = emailContainer.querySelectorAll<HTMLElement>(`${EMAIL_ROW}:not([data-inbox="bundled"]):not([${REMINDER_TOP_ATTRIBUTE}])`);
       emailElements.forEach(emailEl => {
         const dateLabel = emailEl.getAttribute('data-date-label');
         // start the label run again in each list
@@ -67,7 +67,7 @@ export default {
     if (hasClass(sibling, TIME_ROW)) {
       return true;
     }
-    if (sibling.getAttribute('data-inbox') !== 'bundled') {
+    if (sibling.getAttribute('data-inbox') !== 'bundled' && !sibling.hasAttribute(REMINDER_TOP_ATTRIBUTE)) {
       return false;
     }
     return this.isEmptyDateLabel(sibling);

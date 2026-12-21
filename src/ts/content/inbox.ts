@@ -15,6 +15,7 @@ import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js'
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
+import { syncRemindersHeader } from './remindersSection.js';
 import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
@@ -197,6 +198,7 @@ export default {
     }
 
     document.body.toggleAttribute(SWEEP_ATTRIBUTE, isSweepView());
+    syncRemindersHeader();
     dateLabels.addDateLabels();
 
     const imgData = options.emptyInboxImage || '';

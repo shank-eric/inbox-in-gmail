@@ -54,6 +54,7 @@ const fakeOptionsPage = () => {
     'bundle-one': [input('bundle-one', '')],
     'archive-marks-read': [input('archive-marks-read', '')],
     'row-chips': [input('row-chips', '')],
+    'reminders-section': [input('reminders-section', '')],
     'voice-texts': [input('voice-texts', '')],
     'selector-warning': [input('selector-warning', '')],
     'email-aliases': [input('email-aliases', '')],
@@ -213,7 +214,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -345,6 +346,19 @@ await test('popup: the selector warning checkbox is on by default, shows a store
   page.click('selector-warning', '');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ selectorWarning: true }]);
+});
+
+await test('popup: the reminders section is off by default and a click saves only that setting', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['reminders-section'][0];
+  assert.equal(box.checked, false);
+  box.checked = true;
+  page.click('reminders-section', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ remindersSection: true }]);
 });
 
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {

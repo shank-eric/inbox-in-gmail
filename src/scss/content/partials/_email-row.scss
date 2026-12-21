@@ -228,7 +228,7 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   }
 
   &[data-reminder='calendar'] {
-    .bog span:not(.reminder-title),
+    .bog span:not(.reminder-title, .reminder-due),
     .y2 {
       display: none;
     }
