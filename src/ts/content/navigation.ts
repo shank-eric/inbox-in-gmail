@@ -1,11 +1,11 @@
 import { addClass, hasClass, htmlToElements, observeForCondition, observeForElement } from '../shared/utils.js';
 import { labelSearchSlug } from '../shared/bundling.js';
-import { getCurrentBundle, isInArchive, isInBundle, isInInbox, openBundle, openReminder } from './emailUtils.js';
+import { getCurrentBundle, isInArchive, isInBundle, isInInbox, isInReminders, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
+import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, REMINDERS_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { createCalendarReminderIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
@@ -101,6 +101,9 @@ export default {
       if (isInArchive()) {
         hash = ARCHIVE_HASH;
         title = 'archive';
+      } else if (isInReminders()) {
+        hash = REMINDERS_HASH;
+        title = 'reminders';
       } else if (!leftNav.menuItems.some(item => `#${item.label}` === hash)) {
         hash = '#inbox';
         title = 'gmail';

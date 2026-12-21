@@ -163,9 +163,14 @@ html[data-darkreader-scheme='dark'] body {
     background-image: url('https://www.gstatic.com/images/icons/material/system_gm/1x/done_white_20dp.png');
   }
 
+  .aeN .TK > .reminders-menu-item .qj .reminders-nav-icon {
+    color: rgb(232, 230, 227);
+  }
+
   // Archive clone in the left nav, selected-row look (light values are in left-nav.scss). data-page is on <body>, which
   // is the root here, so it is an attribute on &
-  &[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO {
+  &[data-page='archive'] .aeN .ajl.aib .wT .n3 .TK > .archive-menu-item .TO,
+  &[data-page='reminders'] .aeN .ajl.aib .wT .n3 .TK > .reminders-menu-item .TO {
     background-color: rgba(255, 255, 255, 0.05);
 
     .TN .nU {

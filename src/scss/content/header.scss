@@ -50,6 +50,13 @@
     }
   }
 
+  body[data-page='reminders'] & {
+    &,
+    .nH.nn {
+      background-color: #8e24aa;
+    }
+  }
+
   .Yb,
   .Yb:not(.abs):focus {
     border-color: transparent;
@@ -94,6 +101,10 @@
 
     &[href='#archive']::after {
       content: 'Archive';
+    }
+
+    body[data-page='reminders'] &::after {
+      content: 'Reminders';
     }
 
     &[href='#starred']::after {

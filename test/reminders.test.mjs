@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
+// shared/lifecycle.js pulls in shared/panes.js, which makes a MutationObserver when it loads
+globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
+
 const r = await load('content/reminders.js');
 
 const b64url = text => Buffer.from(text).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -191,4 +194,47 @@ test('bundle picker: label names from left-nav hrefs', () => {
   assert.equal(r.labelFromHref('#label/Work%2FProjects'), 'Work/Projects');
   assert.equal(r.labelFromHref('#inbox'), null);
   assert.equal(r.labelFromHref('#label/%E0%A4%A'), null);
+});
+
+test('reminders search: one sender shared with the row rule, hash in Gmail\'s own form', async () => {
+  const { REMINDERS_HASH } = await load('content/constants.js');
+  assert.equal(r.REMINDERS_SENDER, 'calendar-notification@google.com');
+  assert.equal(r.REMINDERS_SEARCH, 'from:calendar-notification@google.com subject:(notification reminders)');
+  assert.equal(REMINDERS_HASH, '#search/from%3Acalendar-notification%40google.com+subject%3A(notification+reminders)');
+});
+
+test('isInReminders: matches the search however Gmail writes the hash, not other searches or views', async () => {
+  globalThis.document = { location: { hash: '' } };
+  const { isInReminders } = await load('content/emailUtils.js');
+  const { REMINDERS_HASH } = await load('content/constants.js');
+  const base = '#search/from%3Acalendar-notification%40google.com+subject%3A';
+  const yes = [
+    REMINDERS_HASH,
+    `${base}(notification+reminders)`,
+    `${base}%28notification%20reminders%29`,
+    `${base}(notification%20reminders)`,
+    `${REMINDERS_HASH}/FMfcgzQabc`,
+    `${REMINDERS_HASH}/p2`,
+    `${base}(notification+reminders)/p2`,
+  ];
+  const no = [
+    '#search/from%3Acalendar-notification%40google.com',
+    '#search/subject%3A%28notification+reminders%29',
+    `${REMINDERS_HASH}+is%3Aunread`,
+    '#search/reminders',
+    '#inbox',
+    '#archive',
+    '#snoozed',
+    '#search/%E0%A4%A',
+    '',
+  ];
+  yes.forEach(hash => {
+    document.location.hash = hash;
+    assert.equal(isInReminders(), true, hash);
+  });
+  no.forEach(hash => {
+    document.location.hash = hash;
+    assert.equal(isInReminders(), false, hash);
+  });
+  delete globalThis.document;
 });

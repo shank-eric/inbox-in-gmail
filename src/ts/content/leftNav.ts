@@ -1,6 +1,7 @@
 import { addClass, hasClass, observeForElement, queryParentSelector, removeClass } from '../shared/utils.js';
 import inbox from './inbox.js';
-import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES } from './constants.js';
+import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES, REMINDERS_HASH } from './constants.js';
+import { createRemindersNavIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
 
 const {
@@ -9,7 +10,7 @@ const {
   CATEGORY_ROWS, ANY_CATEGORY_ROW, CATEGORY_UPDATES, CATEGORY_FORUMS, CATEGORY_PROMOTIONS, CATEGORY_SOCIAL,
 } = GMAIL_SELECTORS;
 const { LEFT_NAV_ACTIVE, LEFT_NAV_ACTIVE_EXTRA, LEFT_NAV_ROW_ACTIVE, LEFT_NAV_COLLAPSED } = GMAIL_CLASSES;
-const { ARCHIVE_ITEM_CLASS } = CLASSES;
+const { ARCHIVE_ITEM_CLASS, REMINDERS_ITEM_CLASS } = CLASSES;
 const MENU_BUTTON_TIMEOUT_MS = 10000;
 
 // Gmail's own rows stay where Gmail put them: moving them broke their click handlers (Snoozed, Inbox)
@@ -35,12 +36,12 @@ export default {
         return;
       }
       // Gmail hasn't drawn the rows yet; the observer fires again. Snoozed isn't awaited: it can sit
-      // folded under More, and insertArchiveItem runs again from observeLabelNav once it shows up.
+      // folded under More, and insertCloneItems runs again from observeLabelNav once it shows up.
       if (!this.findMenuItem(INBOX_ROW)) {
         return;
       }
       observer.disconnect();
-      this.insertArchiveItem();
+      this.insertCloneItems();
 
       this.setupClickEventForNodes();
       this.observeLabelNav();
@@ -49,11 +50,16 @@ export default {
     observer.observe(document.body, { subtree: true, childList: true });
   },
   // Gmail rebuilds the menu now and then, so this runs again from observeLabelNav and skips if the copy is there.
-  // Copies Snoozed, or Inbox while Snoozed is folded under More, so Archive always shows next to Inbox.
-  insertArchiveItem() {
+  insertCloneItems() {
+    this.insertCloneItem({ className: ARCHIVE_ITEM_CLASS, hash: ARCHIVE_HASH, label: 'Archive' });
+    const reminders = this.insertCloneItem({ className: REMINDERS_ITEM_CLASS, hash: REMINDERS_HASH, label: 'Reminders' });
+    reminders?.querySelector('.qj')?.appendChild(createRemindersNavIcon());
+  },
+  // Copies Snoozed, or Inbox while Snoozed is folded under More, so the copies always show next to Inbox.
+  insertCloneItem({ className, hash, label }: { className: string; hash: string; label: string }) {
     const template = this.findMenuItem(SNOOZED_ROW) ?? this.findMenuItem(INBOX_ROW);
-    if (!template || document.querySelector(`.${ARCHIVE_ITEM_CLASS}`)) {
-      return;
+    if (!template || document.querySelector(`.${className}`)) {
+      return null;
     }
     const item = template.cloneNode(true) as HTMLElement;
     item.querySelectorAll('*').forEach(el => GMAIL_WIRING_ATTRIBUTES.forEach(attr => el.removeAttribute(attr)));
@@ -67,26 +73,27 @@ export default {
       removeClass(el, LEFT_NAV_ACTIVE_EXTRA);
     });
     removeClass(item, LEFT_NAV_ROW_ACTIVE);
-    addClass(item, ARCHIVE_ITEM_CLASS);
+    addClass(item, className);
     const link = item.querySelector('a');
     if (link) {
-      link.href = ARCHIVE_HASH;
-      link.textContent = 'Archive';
+      link.href = hash;
+      link.textContent = label;
       link.removeAttribute('aria-label');
     }
     // the template's hover text and collapsed-nav tooltip say Snoozed/Inbox
     item.querySelectorAll('[title], [data-tooltip]').forEach(el => {
-      el.setAttribute('title', 'Archive');
-      el.setAttribute('data-tooltip', 'Archive');
+      el.setAttribute('title', label);
+      el.setAttribute('data-tooltip', label);
     });
     item.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      window.location.hash = ARCHIVE_HASH;
+      window.location.hash = hash;
     });
     // appended rather than placed after Snoozed, so Gmail's own rows keep their positions. Goes next to Inbox,
     // not the template: a Snoozed row folded under More sits in More's hidden container
     this.findMenuItem(INBOX_ROW)?.parentNode?.appendChild(item);
+    return item;
   },
   observeLabelNav() {
     this.applyLabelColors();
@@ -95,7 +102,7 @@ export default {
         observer.disconnect();
         return;
       }
-      this.insertArchiveItem();
+      this.insertCloneItems();
       this.applyLabelColors();
       this.setupClickEventForNodes();
     });

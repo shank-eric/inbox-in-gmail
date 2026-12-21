@@ -1,4 +1,5 @@
 import { buildSelectors } from '../shared/utils.js';
+import { REMINDERS_SEARCH } from './reminders.js';
 import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
 export { DATE_LABELS, MONTHS, NAME_COLORS } from '../shared/constants.js';
@@ -6,6 +7,7 @@ export { DATE_LABELS, MONTHS, NAME_COLORS } from '../shared/constants.js';
 export const CLASSES = {
   ...SHARED_CLASSES,
   ARCHIVE_ITEM_CLASS: 'archive-menu-item',
+  REMINDERS_ITEM_CLASS: 'reminders-menu-item',
   MOVE_TO_INBOX_CLASS: 'move-to-inbox',
   APPLY_LABEL_CLASS: 'apply-label',
   HEADER_LOGO_CLASS: 'header-logo',
@@ -161,6 +163,8 @@ export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
+// Gmail's own form of a search hash: '+' for spaces
+export const REMINDERS_HASH = `#search/${encodeURIComponent(REMINDERS_SEARCH).replace(/%20/g, '+')}`;
 export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name', 'aria-labelledby', 'aria-describedby'];
 
 // bundle rows in the main pane or the inbox pane, optionally narrowed by a suffix such as an attribute
@@ -184,6 +188,7 @@ export const GMAIL_CLEANUP = {
     '.preview-placeholder',
     '.add-reminder',
     `.${CLASSES.ARCHIVE_ITEM_CLASS}`,
+    `.${CLASSES.REMINDERS_ITEM_CLASS}`,
     `.${CLASSES.MOVE_TO_INBOX_CLASS}`,
     `.${CLASSES.APPLY_LABEL_CLASS}`,
     `#${NOTICE_ID}`,
