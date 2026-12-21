@@ -16,6 +16,10 @@ export const CLASSES = {
   REMINDER_EDIT_CLASS: 'reminder-edit',
   REMINDER_DONE_CLASS: 'reminder-done',
   REMINDER_DIALOG_CLASS: 'reminder-dialog-backdrop',
+  REMINDER_SCOPE_CLASS: 'reminder-scope',
+  REMINDER_NOTE_CLASS: 'reminder-note',
+  REMINDER_ERROR_CLASS: 'reminder-error',
+  REMINDER_OPEN_CLASS: 'reminder-open',
   ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };
 

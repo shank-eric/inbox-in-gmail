@@ -17,7 +17,7 @@
     "lint:fix": "eslint 'src/ts/**/*.ts' --fix",
     "start": "yarn watch",
     "test": "node --test 'test/**/*.test.mjs' scripts/screens-capture/scrub.test.mjs",
-    "test:browser": "node scripts/bundle-keys-cases.mjs && node scripts/bundle-top-card-cases.mjs && node scripts/calendar-reminders-cases.mjs && node scripts/gmail-track-button-cases.mjs && node scripts/outlook-chips-cases.mjs && node scripts/outlook-keys-cases.mjs && node scripts/outlook-markread-cases.mjs && node scripts/reminders-nav-cases.mjs && node scripts/reminders-section-cases.mjs && node scripts/shift-delete-cases.mjs && node scripts/snooze-run-cases.mjs && node scripts/voice-row-cases.mjs",
+    "test:browser": "node scripts/bundle-keys-cases.mjs && node scripts/bundle-top-card-cases.mjs && node scripts/calendar-api-cases.mjs && node scripts/calendar-reminders-cases.mjs && node scripts/gmail-track-button-cases.mjs && node scripts/outlook-chips-cases.mjs && node scripts/outlook-keys-cases.mjs && node scripts/outlook-markread-cases.mjs && node scripts/reminders-nav-cases.mjs && node scripts/reminders-section-cases.mjs && node scripts/shift-delete-cases.mjs && node scripts/snooze-run-cases.mjs && node scripts/voice-row-cases.mjs",
     "typecheck": "tsc -p . --noEmit",
     "update": "git pull --ff-only && yarn install && yarn build",
     "watch": "concurrently -k -n css,ts \"yarn watch:css\" \"yarn watch:ts\"",

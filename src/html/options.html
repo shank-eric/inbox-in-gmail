@@ -82,6 +82,15 @@
         </div>
       </div>
       <div class="setting">
+        <div class="setting-title">Google Calendar editing</div>
+        <div class="setting-content">
+          Gmail: Edit on a reminder, and New reminder, save through the Google Calendar API in a form inside Gmail, with "just this one" or "all of them" for repeating reminders. Google's Allow window opens the first time you use it. Off, or if saving fails, they open the Calendar popup as before. Needs the one-time setup in the README<br /><br />
+          <input type="checkbox" name="calendar-api" id="calendar-api" />
+          <label for="calendar-api">Edit and create reminders inside Gmail with Google Calendar (experimental)</label>
+          <p id="calendar-api-status" class="setting-error" role="alert"></p>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">Google Voice</div>
         <div class="setting-content">
           Gmail: shows texts, group notices, voicemails and missed calls that Google Voice forwards by email as chat rows (an icon for each kind, the contact as the sender, the message text instead of the subject) with an Open in Voice button<br /><br />

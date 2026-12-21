@@ -55,6 +55,7 @@ const fakeOptionsPage = () => {
     'archive-marks-read': [input('archive-marks-read', '')],
     'row-chips': [input('row-chips', '')],
     'reminders-section': [input('reminders-section', '')],
+    'calendar-api': [input('calendar-api', '')],
     'voice-texts': [input('voice-texts', '')],
     'selector-warning': [input('selector-warning', '')],
     'email-aliases': [input('email-aliases', '')],
@@ -85,6 +86,7 @@ const fakeOptionsPage = () => {
     '#empty-inbox-preview': input('preview', ''),
     '#email-aliases-error': { hidden: true },
     '#reminders-calendar-error': { hidden: true },
+    '#calendar-api-status': { textContent: '' },
     '#quick-action-error': { hidden: true },
     '#quick-action-order': element(),
     '#quick-action-hidden': element(),
@@ -214,7 +216,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, calendarApi: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -359,6 +361,45 @@ await test('popup: the reminders section is off by default and a click saves onl
   page.click('reminders-section', '');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ remindersSection: true }]);
+});
+
+await test('popup: Google Calendar editing is off by default; ticking asks Chrome for googleapis.com and saves only when allowed', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  const asked = [];
+  let allow = true;
+  chrome.permissions = { request: async details => (asked.push(details), allow), remove: async () => true };
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['calendar-api'][0];
+  assert.equal(box.checked, false);
+  box.checked = true;
+  page.click('calendar-api', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(asked, [{ origins: ['https://www.googleapis.com/*'] }]);
+  assert.deepEqual(s.sync.writes, [{ calendarApi: true }]);
+  allow = false;
+  box.checked = true;
+  page.click('calendar-api', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(box.checked, false, 'put back when Chrome refuses');
+  assert.deepEqual(s.sync.writes, [{ calendarApi: true }], 'nothing more saved');
+  assert.match(page.ids['#calendar-api-status'].textContent, /did not allow/);
+});
+
+await test('popup: unticking Google Calendar editing saves off and gives the permission back', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  const removed = [];
+  chrome.permissions = { request: async () => true, remove: async details => (removed.push(details), true) };
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['calendar-api'][0];
+  box.checked = false;
+  page.click('calendar-api', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ calendarApi: false }]);
+  assert.deepEqual(removed, [{ origins: ['https://www.googleapis.com/*'] }]);
 });
 
 await test('review 2 finding 1: a failed read shows defaults, and a click writes only that setting over the real ones', async () => {

@@ -31,6 +31,7 @@ From then on, run `yarn update` (pulls, installs and rebuilds) instead of a plai
 - Colored avatars based on senders name
 - Calendar events displayed in a small card, with inline responses
 - Optional Reminders section at the top of the Gmail inbox, with a chip showing when each calendar reminder was due
+- Optional editing and creating of calendar reminders inside Gmail, through the Google Calendar API (needs a one-time setup)
 
 
 ## Extension Options
@@ -63,6 +64,23 @@ This option adds small link chips to list rows, and shows Gmail's own Track pack
 #### Reminders section
 Gmail only. Shows the calendar reminders that sit loose in the inbox together in a Reminders group above Today, each with a chip showing when it was due (tinted when that day has passed). Reminders filed in a bundle such as Chores stay in their bundle. The due time is read from the email's subject, in English, and a reminder whose subject does not read as a dated time gets no chip. Gmail's own j and k keys follow the order of the list in the page, so they can jump to and from this group. Off by default.
 - Toggle Enable/Disable
+
+#### Google Calendar editing
+Gmail only, for your own build. Edit on a calendar reminder, and the New reminder button, normally open a Google Calendar popup, because Calendar cannot be shown inside Gmail. With this option on they open a form inside Gmail and save through the Google Calendar API: filled in from the event, with "This reminder only" or "All reminders in the series" for a repeating reminder (the date is not editable for the whole series, and Calendar's "This and following reminders" is not offered; a repeat the form cannot name, such as every other week, shows as "Custom (kept)" and is left alone). Reminders that last all day still open the popup. If anything fails (not signed in, no permission, offline, Google refusing) the form says why and **Open in Calendar** opens the popup as before. Off by default, and needs the one-time setup below. Turning it on asks Chrome for access to `www.googleapis.com`; Google's own Allow window comes the first time you use it.
+- Toggle Enable/Disable
+
+##### One-time setup in Google's developer console
+Do this signed in to the Google account that owns your Reminders calendar, in a Chrome profile that is signed in to that same account (Google's sign-in window uses the account you choose).
+1. Open https://console.cloud.google.com/ and, in the project picker at the top, choose New project. Name it `Inbox reminders`, leave Organization as "No organization", click Create, and make sure that project is selected.
+2. Open https://console.cloud.google.com/apis/library/calendar-json.googleapis.com and click Enable on "Google Calendar API".
+3. Open https://console.cloud.google.com/auth/overview ("Google Auth Platform") and click Get started. App name `Inbox reminders`, your address as the support email, Next. Audience: External, Next. Your address as the contact email, Next. Tick the agreement, then Continue and Create.
+4. In the left menu choose Data Access, then Add or remove scopes. Filter for `calendar.events`, tick only `.../auth/calendar.events` ("View and edit events on all your calendars"), then Update and Save.
+5. In the left menu choose Audience. If Publishing status says Testing, click Publish app and Confirm, so it says "In production". (In Testing, Google expires the permission after about 7 days and you would have to Allow again every week.) The app stays unverified, so Google shows "Google hasn't verified this app" when you Allow it: click Advanced, then "Go to Inbox reminders (unsafe)". Do not submit it for verification.
+6. Open `chrome://extensions`, turn on Developer mode, and copy this extension's ID (32 letters under its name). In the console choose Clients, then Create client. Application type: Web application. Name `Inbox extension`. Under Authorized redirect URIs click Add URI and enter `https://<extension ID>.chromiumapp.org/` exactly, with the trailing slash and no path. Click Create and copy the Client ID (it ends in `.apps.googleusercontent.com`).
+7. In `src/ts/background/calendar.ts`, replace the `CLIENT_ID` constant with that Client ID (keep the edit to your own copy), run `yarn build`, and click Reload on the extension in `chrome://extensions`.
+8. Open the extension's options, tick "Edit and create reminders inside Gmail with Google Calendar", and click Allow when Chrome asks. Reload Gmail, click a reminder's pencil, and click Allow in Google's window (step 5's warning). You see that once, until you remove the app at https://myaccount.google.com/permissions.
+
+The extension's ID depends on the folder Chrome loads it from, so keep loading the same folder; a different folder is a different ID and needs its own redirect URI on the client. Google may delete a client that goes unused for a long time; if sign-in later says the client is invalid, repeat step 6 and paste the new ID. This costs nothing and needs no billing.
 
 #### Archive and Delete
 This option marks unread mail as read when you archive or delete it, and is on by default. On Gmail it applies to a row's buttons, the e and # keys and sweeps. On Outlook it applies to a row's Archive and Delete buttons and to Shift-click on Archive (which deletes); Outlook's keys and ribbon don't mark mail read yet, and nothing changes in Deleted Items or while Outlook's Unread filter is on.
@@ -124,6 +142,7 @@ If you'd like a specific label not to be bundled, create a label called 'Unbundl
 ## Privacy
 
 - The only network requests it makes go to Google, as you, from your open Gmail™ tab: a contact lookup for sender profile photos (the same lookup Gmail itself uses). Nothing is sent anywhere else.
+- Only if you turn on Google Calendar editing: your reminders' titles, times and repeats are read from and saved to `www.googleapis.com/calendar` as you, through a token Chrome keeps (the extension never stores it), and Google's sign-in window comes from `accounts.google.com`.
 - This extension does not use any analytics platforms.
 - The code is open source, ready for you to audit.
 
