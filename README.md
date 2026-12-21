@@ -30,6 +30,7 @@ From then on, run `yarn update` (pulls, installs and rebuilds) instead of a plai
 - Display emails sent to yourself with subject "Reminder" as reminders
 - Colored avatars based on senders name
 - Calendar events displayed in a small card, with inline responses
+- Optional Reminders section at the top of the Gmail inbox, with a chip showing when each calendar reminder was due
 
 
 ## Extension Options
@@ -57,6 +58,10 @@ This option will show a circle with the first letter initial of the sender, to t
 
 #### Row Chips
 This option adds small link chips to list rows, and shows Gmail's own Track package and View order buttons on Gmail rows (Gmail hides them in this layout). Off by default.
+- Toggle Enable/Disable
+
+#### Reminders section
+Gmail only. Shows the calendar reminders that sit loose in the inbox together in a Reminders group above Today, each with a chip showing when it was due (tinted when that day has passed). Reminders filed in a bundle such as Chores stay in their bundle. The due time is read from the email's subject, in English, and a reminder whose subject does not read as a dated time gets no chip. Gmail's own j and k keys follow the order of the list in the page, so they can jump to and from this group. Off by default.
 - Toggle Enable/Disable
 
 #### Archive and Delete

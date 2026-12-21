@@ -1,4 +1,4 @@
-import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE } from './constants.js';
+import { CLASSES, OPTION_ATTRIBUTES, QUICK_ACTION_STYLE_ID, REMINDER_TOP_ATTRIBUTE, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE } from './constants.js';
 import { clearVoiceRow } from './domHelpers.js';
 import { el, removeClass } from './utils.js';
 import { checkContext } from './lifecycle.js';
@@ -70,6 +70,7 @@ export const applyBodyAttributes = () => {
   }
   setBodyAttribute(OPTION_ATTRIBUTES.ROW_CHIPS, options.rowChips);
   setBodyAttribute(OPTION_ATTRIBUTES.SELECTOR_WARNING, options.selectorWarning && !readFailed);
+  setBodyAttribute(OPTION_ATTRIBUTES.REMINDERS_SECTION, options.remindersSection);
   applyActionOrder();
 };
 
@@ -94,6 +95,13 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
     document.querySelectorAll(`.${CLASSES.ROW_CHIPS_CLASS}`).forEach(chipsEl => chipsEl.remove());
     document.querySelectorAll<HTMLElement>('[data-chips-key]').forEach(rowEl => delete rowEl.dataset.chipsKey);
     document.querySelectorAll(`[${TRACK_BUTTON_ATTRIBUTE}]`).forEach(buttonEl => buttonEl.removeAttribute(TRACK_BUTTON_ATTRIBUTE));
+  }
+  if (options.remindersSection !== previous.remindersSection) {
+    document.querySelectorAll(`.${CLASSES.TIME_ROW}`).forEach(headingEl => headingEl.remove());
+  }
+  if (!options.remindersSection && previous.remindersSection) {
+    document.querySelectorAll(`.${CLASSES.REMINDERS_HEADER_CLASS}, .${CLASSES.REMINDER_DUE_CLASS}`).forEach(node => node.remove());
+    document.querySelectorAll(`[${REMINDER_TOP_ATTRIBUTE}]`).forEach(row => row.removeAttribute(REMINDER_TOP_ATTRIBUTE));
   }
   if (!options.voiceTexts && previous.voiceTexts) {
     document.querySelectorAll(`[${VOICE_ATTRIBUTE}]`).forEach(clearVoiceRow);

@@ -1,4 +1,4 @@
-import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { BUNDLE_SWEEP_CLASS, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from './constants.js';
 import { findToolbarButton, isInBundle, isInInbox, isStarredRow, simulateClick } from './emailUtils.js';
 import { waitFor } from '../shared/domHelpers.js';
 import { createSweepButton } from '../shared/icons.js';
@@ -35,7 +35,7 @@ export const getDateGroupEmails = (timeRow: Element) => {
   for (let row = timeRow.nextElementSibling as HTMLElement | null; row && !hasClass(row, TIME_ROW); row = row.nextElementSibling as HTMLElement | null) {
     if (hasClass(row, BUNDLE_WRAPPER_CLASS)) {
       getBundleEmails(row).forEach(email => emails.add(email));
-    } else if (row.matches(EMAIL_ROW) && row.getAttribute('data-inbox') !== 'bundled') {
+    } else if (row.matches(EMAIL_ROW) && row.getAttribute('data-inbox') !== 'bundled' && !row.hasAttribute(REMINDER_TOP_ATTRIBUTE)) {
       emails.add(row);
     }
   }

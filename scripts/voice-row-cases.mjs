@@ -248,7 +248,7 @@ test("the kind icon takes over the avatar: the last mail's photo, letter and sty
 });
 
 test('extension-reload cleanup covers the row attribute and our nodes', () => {
-  assert.deepEqual(out.cleanup, [['data-reminder', 'data-voice'], true]);
+  assert.deepEqual(out.cleanup, [['data-reminder', 'data-reminder-top', 'data-voice'], true]);
 });
 
 test('turning the option off takes everything off the rows at once and stops reading Voice rows', () => {

@@ -238,3 +238,68 @@ test('isInReminders: matches the search however Gmail writes the hash, not other
   });
   delete globalThis.document;
 });
+
+const REAL_SUBJECTS = [
+  ['Notification: Take out trash? @ Mon Dec 21, 2026 7:30am (EST) (Reminders)', [2026, 11, 21, 7, 30]],
+  ['Notification: Pay rent & utilities; send / file @ Mon Dec 21, 2026 7am (EST) (Reminders)', [2026, 11, 21, 7, 0]],
+  ['Notification: Call back - Sam, re: car @ Mon Dec 21, 2026 6:30am (EST) (Reminders)', [2026, 11, 21, 6, 30]],
+  ['Notification: Work out @ Mon Dec 21, 2026 6am (EST) (Reminders)', [2026, 11, 21, 6, 0]],
+  ['Notification: Review Entertainment Subs @ Mon Dec 21, 2026 5am (EST) (Reminders)', [2026, 11, 21, 5, 0]],
+  ['Notification: Water plants @ Sat Dec 19, 2026 7am (EST) (Reminders)', [2026, 11, 19, 7, 0]],
+  ['Notification: Take pills @ Fri Dec 18, 2026 6am (EST) (Reminders)', [2026, 11, 18, 6, 0]],
+  ['Notification: Renew passport @ Fri Nov 28, 2025 5am (EST) (Reminders)', [2025, 10, 28, 5, 0]],
+  ['Notification: Move the car @ Fri Sep 26, 2025 7am (EDT) (Reminders)', [2025, 8, 26, 7, 0]],
+];
+
+test('due: the nine real subject shapes give their local date and time', () => {
+  for (const [subject, [year, month, day, hour, minute]] of REAL_SUBJECTS) {
+    const due = r.parseDue(r.notificationWhen(subject));
+    assert.deepEqual(due && [due.getFullYear(), due.getMonth(), due.getDate(), due.getHours(), due.getMinutes()], [year, month, day, hour, minute], subject);
+  }
+});
+
+test('due: a time range reads its start, noon and midnight read right, pm adds twelve', () => {
+  const at = when => {
+    const due = r.parseDue(when);
+    return due && [due.getHours(), due.getMinutes()];
+  };
+  assert.deepEqual(at('Mon Dec 7, 2026 9am - 9:30am'), [9, 0]);
+  assert.deepEqual(at('Mon Dec 7, 2026 12pm'), [12, 0]);
+  assert.deepEqual(at('Mon Dec 7, 2026 12:15am'), [0, 15]);
+  assert.deepEqual(at('Mon Dec 7, 2026 3:45pm'), [15, 45]);
+});
+
+test('due: a subject that does not read as a dated time gives no chip', () => {
+  const due = subject => r.parseDue(r.notificationWhen(subject));
+  assert.equal(due('Notification: Take out trash @ Weekly from 9am (Reminders)'), null);
+  assert.equal(due('Notification: Take out trash @ Mon Dec 7, 2026 (EST) (Reminders)'), null, 'all-day');
+  assert.equal(due('Notification: Take out trash @ sometime soon (Reminders)'), null);
+  assert.equal(due('Notification: Take out trash @ Mon Dec 41, 2026 9am (EST) (Reminders)'), null, 'a day the month lacks');
+  assert.equal(due('Notification: Take out trash (Reminders)'), null, 'no time at all');
+  assert.equal(due('Lunch @ Mon Dec 7, 2026 9am (EST)'), null, 'not a calendar subject');
+  assert.equal(r.parseDue(null), null);
+});
+
+test('due: the title may hold " @ " and the time is read after the last one', () => {
+  assert.equal(r.notificationWhen('Notification: Email bob@example.com @ team @ Mon Dec 7, 2026 9am (EST) (Reminders)'), 'Mon Dec 7, 2026 9am');
+});
+
+test('chip: today shows the time, yesterday adds the word, older shows the day, the day before today is overdue', () => {
+  const now = new Date(2026, 11, 21, 14, 0);
+  const chip = (...due) => r.dueChip(new Date(...due), now);
+  assert.deepEqual(chip(2026, 11, 21, 7, 30), { text: '7:30 AM', overdue: false });
+  assert.deepEqual(chip(2026, 11, 21, 15, 0), { text: '3:00 PM', overdue: false }, 'later today is not overdue');
+  assert.deepEqual(chip(2026, 11, 21, 0, 5), { text: '12:05 AM', overdue: false });
+  assert.deepEqual(chip(2026, 11, 20, 12, 0), { text: 'Yesterday 12:00 PM', overdue: true });
+  assert.deepEqual(chip(2026, 11, 19, 7, 0), { text: 'Sat Dec 19', overdue: true });
+  assert.deepEqual(chip(2025, 10, 28, 5, 0), { text: 'Fri Nov 28', overdue: true });
+  assert.deepEqual(chip(2026, 11, 23, 9, 0), { text: 'Wed Dec 23', overdue: false }, 'a future day');
+});
+
+test('chip: overdue turns over at local midnight and across a month end and a DST change', () => {
+  assert.equal(r.dueChip(new Date(2026, 11, 21, 23, 59), new Date(2026, 11, 21, 0, 0)).overdue, false);
+  assert.equal(r.dueChip(new Date(2026, 11, 20, 23, 59), new Date(2026, 11, 21, 0, 0)).overdue, true);
+  assert.equal(r.dueChip(new Date(2026, 10, 30, 9, 0), new Date(2026, 11, 1, 8, 0)).text, 'Yesterday 9:00 AM');
+  assert.equal(r.dueChip(new Date(2026, 2, 7, 9, 0), new Date(2026, 2, 8, 8, 0)).text, 'Yesterday 9:00 AM');
+  assert.equal(r.dueChip(new Date(2026, 10, 1, 9, 0), new Date(2026, 10, 2, 8, 0)).overdue, true);
+});

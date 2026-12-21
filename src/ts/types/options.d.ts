@@ -8,6 +8,7 @@ interface InboxOptions {
   quickActionOrder?: string[];
   reminderTreatment?: string;
   remindersCalendarId?: string;
+  remindersSection?: boolean;
   rowChips?: boolean;
   selectorWarning?: boolean;
   showAvatar?: string;

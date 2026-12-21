@@ -1,0 +1,73 @@
+// the list is a flex column only while it holds a section row, so with none it is exactly as Gmail draws it
+body[data-inbox-reminders-section] {
+  .D.E.G-atb {
+    flex-shrink: 0;
+  }
+
+  tbody:has(> [data-reminder-top]) {
+    display: flex;
+    flex-direction: column;
+
+    > [data-reminder-top] {
+      order: -1;
+    }
+
+    > [data-reminder-top] + .preview-placeholder {
+      order: -1;
+    }
+
+    > .reminders-header {
+      order: -2;
+    }
+  }
+}
+
+.reminders-header {
+  color: #666;
+  font-size: 13px;
+  padding: 0 0 8px 4px;
+}
+
+body:not([data-inbox-reminders-section]) .reminders-header,
+body:not([data-inbox-reminders-section]) .reminder-due {
+  display: none;
+}
+
+.reminder-due {
+  display: inline-block;
+  flex-shrink: 0;
+  margin-left: 6px;
+  border: 1px solid #c4c7c5;
+  border-radius: 8px;
+  color: #444746;
+  font-size: 11px;
+  line-height: 14px;
+  padding: 0 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+
+  &[data-overdue] {
+    background: #fef0cd;
+    border-color: #f5c26b;
+    color: #7a4b00;
+  }
+}
+
+body[data-inbox-dark-mode],
+html.dark,
+html[data-darkreader-scheme='dark'] body {
+  .reminders-header {
+    color: #ccc;
+  }
+
+  .reminder-due {
+    border-color: #5f6368;
+    color: #e3e3e3;
+
+    &[data-overdue] {
+      background: #4a3a14;
+      border-color: #8a6a1f;
+      color: #f2d28a;
+    }
+  }
+}

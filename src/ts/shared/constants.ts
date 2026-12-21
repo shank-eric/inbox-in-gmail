@@ -17,6 +17,8 @@ export const CLASSES = {
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
+  REMINDER_DUE_CLASS: 'reminder-due',
+  REMINDERS_HEADER_CLASS: 'reminders-header',
   ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
@@ -27,6 +29,7 @@ export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
 export const NOTICE_ID = 'inbox-notice';
 export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';
 
+export const REMINDER_TOP_ATTRIBUTE = 'data-reminder-top';
 export const VOICE_ATTRIBUTE = 'data-voice';
 export const VOICE_CLASSES = { CONTACT: 'voice-contact', TEXT: 'voice-text', OPEN: 'voice-open' };
 export const VOICE_OWN_NODES = Object.values(VOICE_CLASSES)
@@ -38,6 +41,7 @@ export const OPTION_ATTRIBUTES = {
   BUNDLING: 'data-inbox-bundling',
   ROW_CHIPS: 'data-inbox-row-chips',
   SELECTOR_WARNING: 'data-inbox-selector-warning',
+  REMINDERS_SECTION: 'data-inbox-reminders-section',
 };
 
 export const QUICK_ACTIONS = [
