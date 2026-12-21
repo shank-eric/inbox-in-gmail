@@ -128,6 +128,11 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     }
   }
 
+  //trash-marker-column
+  td.aqM {
+    display: none;
+  }
+
   //important-indicator-column
   .WA {
     padding: 0;
