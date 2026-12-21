@@ -4,7 +4,7 @@
 // lifecycle.ts (content/ for gmail, outlook/ for outlook); this file keeps the shared parts.
 
 import { restorePanes } from './panes.js';
-import { RELOAD_BAR_ID } from './constants.js';
+import { RELOAD_BAR_ID, SELECTOR_BADGE_ID } from './constants.js';
 import { htmlToElements } from './utils.js';
 
 let stopped = false;
@@ -39,6 +39,7 @@ export const restoreLabels = (hiddenSelector: string, titleSelector: string, tex
 
 const cleanup = () => {
   try {
+    removeAll(`#${SELECTOR_BADGE_ID}`);
     // every pane write was recorded (panes.ts): put back what it replaced, unless gmail/outlook changed it since
     restorePanes();
     appCleanup();

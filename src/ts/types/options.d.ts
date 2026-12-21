@@ -9,6 +9,7 @@ interface InboxOptions {
   reminderTreatment?: string;
   remindersCalendarId?: string;
   rowChips?: boolean;
+  selectorWarning?: boolean;
   showAvatar?: string;
   snoozePresets?: SnoozePreset[];
   voiceTexts?: boolean;

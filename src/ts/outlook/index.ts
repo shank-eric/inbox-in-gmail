@@ -11,6 +11,7 @@ import { cleanupOutlook } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';
 import { initShiftArchive } from '../shared/shiftArchive.js';
 import archiveMarksRead from './archiveMarksRead.js';
+import { checkSelectors, isListPath } from './selectorHealth.js';
 
 const { EMAIL_CONTAINER, TOP_BAR_CONTAINER } = OUTLOOK_SELECTORS;
 
@@ -32,6 +33,8 @@ async function startMail() {
   setupOutlookNavigation();
 }
 
+let selectorsChecked = false;
+
 function onRoute() {
   if (isStopped()) {
     return;
@@ -39,6 +42,14 @@ function onRoute() {
   document.documentElement.toggleAttribute(DELETED_ITEMS_ATTRIBUTE, isDeletedItemsPath(document.location.pathname));
   if (!isMailRoute()) {
     return;
+  }
+  if (!selectorsChecked && isListPath(document.location.pathname, true)) {
+    selectorsChecked = true;
+    checkSelectors().then(result => {
+      if (result === 'dropped') {
+        selectorsChecked = false;
+      }
+    });
   }
   if (mailStarted) {
     inbox.reattach();
