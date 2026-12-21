@@ -95,6 +95,8 @@ export const GMAIL_SELECTORS = {
   // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
   TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
   MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"], [role="menu"] [role="menuitem"][act="304"]',
+  TOOLBAR_MOVE_TO_INBOX: '.G-atb [act="8"]',
+  ROW_ARCHIVE_DIMMED: '.bqY .brq.pW',
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,

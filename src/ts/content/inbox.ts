@@ -15,7 +15,7 @@ import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js'
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
-import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
+import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -110,7 +110,6 @@ export default {
     const emailElements = Array.from(document.querySelectorAll<HTMLElement>(isInBundle() ? `${MAIN_PANE_ROWS}, ${INBOX_PANE_ROWS}` : MAIN_PANE_ROWS));
     // rows on show before this pass; any of them a bundle hides below gets unticked
     const shownRows = emailElements.filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
-    const isInMoveToInboxViewFlag = isInMoveToInboxView();
     removeStaleMoveToInboxButtons();
     removeStaleApplyLabelButtons();
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
@@ -145,9 +144,6 @@ export default {
       }
       const email = new Email(emailElement, prevDate, pass);
       prevDate = email.dateInfo.date;
-      if (isInMoveToInboxViewFlag) {
-        addMoveToInboxButton(emailElement);
-      }
 
       const emailLabels = email.getLabels().map(label => label.title);
 
@@ -172,6 +168,7 @@ export default {
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
+    addMoveToInboxButtons(emailElements);
     addApplyLabelButtons(emailElements);
     profilePhoto.fetchProfilePhotos([...participantEmails]);
     const labelStats = collectLabelStats(labelRecords);
