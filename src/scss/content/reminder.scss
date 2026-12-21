@@ -53,6 +53,33 @@
   }
 }
 
+@mixin reminder-label-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 15px;
+
+  .label-link {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    height: 20px;
+    margin: 0;
+    padding: 0 20px;
+    overflow: hidden;
+    align-items: baseline;
+    font-weight: 700;
+    line-height: 20px;
+    white-space: pre;
+
+    > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
 .reminder-bundle-line {
   display: none !important;
 }
@@ -173,5 +200,240 @@
         color: #fff;
       }
     }
+  }
+}
+
+// inside .ar4 the column is already applied
+.ar4 .reminders-list {
+  max-width: none;
+  padding: 0;
+}
+
+.reminders-list-bar {
+  max-width: $inbox-max-width;
+  margin: 0 auto;
+
+  @media (min-width: 1200px) {
+    margin: 0 $inbox-gutter;
+  }
+
+  .ar4 & {
+    max-width: none;
+    margin: 0;
+  }
+}
+
+.reminders-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #8e24aa;
+  color: #fff;
+  font: 500 16px/20px Roboto, system-ui, sans-serif;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: 500 13px/20px Roboto, system-ui, sans-serif;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+[role='main']:has(> .reminders-list) {
+  position: relative;
+  min-height: calc(100vh - 130px);
+
+  > :not(.reminders-list) {
+    visibility: hidden;
+  }
+}
+
+.reminders-list {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  @include inbox-column;
+  z-index: 5;
+  overflow: auto;
+  outline: none;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: #8e24aa;
+    font: 500 13px/20px Roboto, system-ui, sans-serif;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .reminders-list-header button {
+    color: #fff;
+  }
+
+  .reminders-list-message {
+    margin: 0;
+    padding: 24px 16px;
+    opacity: 0.7;
+  }
+
+  .reminders-list-heading {
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(128, 128, 128, 0.14);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #8e24aa;
+      outline-offset: -2px;
+    }
+
+    .time::before {
+      content: '\25BE\00a0';
+    }
+  }
+
+  .reminders-list-section[data-collapsed] {
+    .reminders-list-heading .time::before {
+      content: '\25B8\00a0';
+    }
+
+    .zA {
+      display: none;
+    }
+  }
+
+  .reminders-list-confirm,
+  .reminders-list-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .reminders-list-error {
+    color: #d93025;
+    font-size: 13px;
+  }
+
+  .reminders-list-danger {
+    color: #d93025;
+  }
+
+  // Gmail's row rules carry margins and anchor positions that outrank these, hence !important
+  .reminders-list-row {
+    .reminders-list-lead {
+      @include reminder-label-cell;
+      margin: 0 0 0 52px !important;
+
+      .avatar {
+        flex: 0 0 28px !important;
+        width: 28px !important;
+        height: 28px !important;
+        margin: -3px 0 -3px 20px !important;
+        left: 0 !important;
+        visibility: visible !important;
+      }
+    }
+
+    .reminders-list-title {
+      box-sizing: border-box;
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0 !important;
+      min-height: 22px;
+      padding: 0 16px 0 0;
+
+      .xS,
+      .xT {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      // Gmail stacks the sender over the snippet and orders them the other way round
+      .xT {
+        display: flex !important;
+        align-items: baseline;
+      }
+
+      .yW {
+        display: block !important;
+        flex: 0 1 auto !important;
+        order: 0 !important;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 700;
+      }
+
+      .y2 {
+        display: block;
+        flex: 1 1 0;
+        order: 1 !important;
+        min-width: 0;
+        margin-left: 8px;
+        color: #5f6368;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    &[data-asking] .reminders-list-title .xS {
+      display: none;
+    }
+
+    .reminders-list-when {
+      box-sizing: border-box;
+      flex: 0 0 110px;
+      width: 110px;
+      margin: 0 !important;
+      padding: 0 24px 0 0;
+      text-align: right;
+    }
+
+    // same spot as the inbox: over the right end of the label cell, left of the title
+    > .bq4 {
+      right: anchor(--ig-sender right) !important;
+      left: auto !important;
+      max-width: anchor-size(--ig-sender width) !important;
+      margin: 0 !important;
+    }
+
+    &:is(.aqw, .buL, .cP) .reminders-list-lead .label-link {
+      max-width: calc(100% + 15px - var(--ig-hover-actions) * var(--ig-hover-icon) - 4px);
+    }
+  }
+
+}
+
+body[data-inbox-dark-mode],
+html.dark,
+html[data-darkreader-scheme='dark'] body {
+  .reminders-list button {
+    color: #d7aefb;
+  }
+
+  .reminders-list .reminders-list-header button {
+    color: #fff;
+  }
+
+  .reminders-list .reminders-list-danger,
+  .reminders-list .reminders-list-error {
+    color: #f28b82;
   }
 }

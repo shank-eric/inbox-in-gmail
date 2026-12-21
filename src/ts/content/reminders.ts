@@ -1,4 +1,4 @@
-import type { CalendarBody, CalendarEvent } from '../shared/calendarApi.js';
+import type { CalendarAnswer, CalendarBody, CalendarEvent } from '../shared/calendarApi.js';
 
 const CALENDAR_ORIGIN = 'https://calendar.google.com';
 
@@ -391,4 +391,372 @@ export const insertBody = ({ title, date, time, repeat, bundle }: ReminderValues
     ...(rule ? { recurrence: [rule] } : {}),
     reminders: { useDefault: true },
   };
+};
+
+const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const UNITS: Record<string, [string, string]> = { DAILY: ['day', 'Daily'], WEEKLY: ['week', 'Weekly'], MONTHLY: ['month', 'Monthly'], YEARLY: ['year', 'Yearly'] };
+const SIMPLE_PARTS = new Set(['FREQ', 'INTERVAL', 'BYDAY', 'WKST', 'UNTIL', 'COUNT']);
+
+export interface SimpleRule {
+  freq: string;
+  interval: number;
+  days: number[];
+  until?: Date;
+  count?: number;
+}
+
+const parseUntil = (value: string) => {
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
+  if (!match) {
+    return null;
+  }
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
+  if (match[4] === undefined) {
+    return new Date(year, month - 1, day + 1);
+  }
+  return match[7] ? new Date(Date.UTC(year, month - 1, day, hour, minute, second)) : new Date(year, month - 1, day, hour, minute, second);
+};
+
+const ruleParts = (rule: string) => Object.fromEntries(rule.slice(6).toUpperCase().split(';').map(part => part.split('=') as [string, string]));
+
+const isSimpleParts = (parts: Record<string, string>) =>
+  Object.keys(parts).every(key => SIMPLE_PARTS.has(key)) && !!UNITS[parts.FREQ] && !(parts.BYDAY && parts.FREQ !== 'WEEKLY');
+
+const endLimits = (parts: Record<string, string>) => {
+  const until = parts.UNTIL === undefined ? undefined : parseUntil(parts.UNTIL);
+  const count = parts.COUNT === undefined ? undefined : Number(parts.COUNT);
+  const valid = until !== null && !(parts.UNTIL !== undefined && parts.COUNT !== undefined) && !(count !== undefined && !(Number.isInteger(count) && count >= 1));
+  return valid ? { until, count } : null;
+};
+
+export const parseSimpleRule = (recurrence?: string[]): SimpleRule | null => {
+  const rules = (recurrence ?? []).filter(isRrule);
+  if (rules.length !== 1) {
+    return null;
+  }
+  const parts = ruleParts(rules[0]);
+  if (!isSimpleParts(parts)) {
+    return null;
+  }
+  const interval = parts.INTERVAL === undefined ? 1 : Number(parts.INTERVAL);
+  const days = parts.BYDAY ? parts.BYDAY.split(',').map(code => DAY_CODES.indexOf(code)) : [];
+  const limits = endLimits(parts);
+  if (!limits || (parts.WKST !== undefined && parts.WKST !== 'MO' && interval > 1)) {
+    return null;
+  }
+  const { until, count } = limits;
+  return Number.isInteger(interval) && interval >= 1 && !days.includes(-1) ? { freq: parts.FREQ, interval, days, ...(until ? { until } : {}), ...(count ? { count } : {}) } : null;
+};
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ORDINAL_WORDS: Record<string, string> = { '1': 'first', '2': 'second', '3': 'third', '4': 'fourth', '-1': 'last' };
+const LABEL_PARTS = new Set([...SIMPLE_PARTS, 'BYMONTHDAY', 'BYMONTH', 'BYSETPOS']);
+
+const monthName = (index: number) => MONTH_ABBREVIATIONS[index].replace(/^./, c => c.toUpperCase());
+
+const ordinal = (value: number) => {
+  const tens = value % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[value % 10] ?? 'th';
+  return `${value}${suffix}`;
+};
+
+const rruleParts = (recurrence?: string[]) => {
+  const rules = (recurrence ?? []).filter(isRrule);
+  if (rules.length !== 1) {
+    return null;
+  }
+  return Object.fromEntries(rules[0].slice(6).toUpperCase().split(';').map(part => part.split('=') as [string, string]));
+};
+
+const untilText = (value: string, now: Date) => {
+  const date = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
+  const at = date ? new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])) : parseUntil(value);
+  return at && !Number.isNaN(at.getTime()) ? `${monthName(at.getMonth())} ${at.getDate()}${at.getFullYear() === now.getFullYear() ? '' : `, ${at.getFullYear()}`}` : null;
+};
+
+const repeatSuffix = (parts: Record<string, string>, now: Date) => {
+  if (parts.UNTIL !== undefined) {
+    const text = untilText(parts.UNTIL, now);
+    return text ? `, until ${text}` : null;
+  }
+  if (parts.COUNT !== undefined) {
+    const count = Number(parts.COUNT);
+    return Number.isInteger(count) && count >= 1 ? `, ${count} ${count === 1 ? 'time' : 'times'}` : null;
+  }
+  return '';
+};
+
+const monthlyPhrase = (parts: Record<string, string>, every: string) => {
+  const day = parts.BYMONTHDAY;
+  if (day !== undefined && parts.BYDAY === undefined && parts.BYSETPOS === undefined) {
+    const value = Number(day);
+    if (value === -1) {
+      return `${every} on the last day`;
+    }
+    return Number.isInteger(value) && value >= 1 && value <= 31 ? `${every} on the ${ordinal(value)}` : null;
+  }
+  const nth = /^(-?\d)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(parts.BYDAY ?? '');
+  if (day !== undefined || !nth) {
+    return null;
+  }
+  const position = nth[1] ?? parts.BYSETPOS;
+  if ((nth[1] !== undefined) === (parts.BYSETPOS !== undefined) || !ORDINAL_WORDS[position]) {
+    return null;
+  }
+  return `${every} on the ${ORDINAL_WORDS[position]} ${WEEKDAY_NAMES[DAY_CODES.indexOf(nth[2])]}`;
+};
+
+const inRange = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
+
+const yearlyPhrase = (parts: Record<string, string>, interval: number) => {
+  const month = Number(parts.BYMONTH);
+  const day = Number(parts.BYMONTHDAY);
+  const plain = interval === 1 && parts.BYDAY === undefined && parts.BYSETPOS === undefined;
+  return parts.FREQ === 'YEARLY' && plain && inRange(month, 1, 12) && inRange(day, 1, 31) ? `Yearly on ${monthName(month - 1)} ${day}` : null;
+};
+
+const extraPhrase = (parts: Record<string, string>) => {
+  const interval = parts.INTERVAL === undefined ? 1 : Number(parts.INTERVAL);
+  if (!Object.keys(parts).every(key => LABEL_PARTS.has(key)) || !Number.isInteger(interval) || interval < 1) {
+    return null;
+  }
+  if (parts.FREQ === 'MONTHLY' && parts.BYMONTH === undefined) {
+    return monthlyPhrase(parts, interval === 1 ? 'Monthly' : `Every ${interval} months`);
+  }
+  return yearlyPhrase(parts, interval);
+};
+
+const simplePhrase = (recurrence?: string[]) => {
+  const rule = parseSimpleRule(recurrence);
+  if (!rule) {
+    return null;
+  }
+  const [unit, plain] = UNITS[rule.freq];
+  const names = rule.days.map(day => WEEKDAY_ABBREVIATIONS[day]).join(', ');
+  if (rule.days.length === 5 && rule.interval === 1 && [...rule.days].sort().join() === '1,2,3,4,5') {
+    return 'Every weekday';
+  }
+  if (rule.interval === 1) {
+    return names ? `${plain} on ${names}` : plain;
+  }
+  return `Every ${rule.interval} ${unit}s${names ? ` on ${names}` : ''}`;
+};
+
+export const repeatLabel = (recurrence?: string[], now: Date = new Date()) => {
+  const parts = rruleParts(recurrence);
+  const suffix = parts && repeatSuffix(parts, now);
+  const phrase = suffix === null || !parts ? null : (simplePhrase(recurrence) ?? extraPhrase(parts));
+  return phrase === null || suffix === null ? 'Custom' : `${phrase}${suffix}`;
+};
+
+export const rawRule = (recurrence?: string[]) => (recurrence ?? []).filter(isRrule).join('\n');
+
+const MAX_STEPS = 20000;
+
+export const eventStart = (event: CalendarEvent) => {
+  const { dateTime, date } = event.start ?? {};
+  const wall = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? '');
+  if (dateTime) {
+    const at = new Date(dateTime);
+    return Number.isNaN(at.getTime()) ? null : { at, allDay: false };
+  }
+  return wall ? { at: new Date(Number(wall[1]), Number(wall[2]) - 1, Number(wall[3])), allDay: true } : null;
+};
+
+type Walk = { rule: SimpleRule; at: (y: number, m: number, d: number) => Date; year: number; month: number; day: number; from: number };
+
+const walkWeekly = ({ rule, at, year, month, day, from }: Walk, ended: (candidate: Date) => boolean, see: () => void) => {
+  const first = at(year, month - 1, day);
+  const days = rule.days.length ? rule.days : [first.getDay()];
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const candidate = at(year, month - 1, day + step);
+    const weeks = Math.floor((step + ((first.getDay() + 6) % 7)) / 7);
+    if (days.includes(candidate.getDay()) && weeks % rule.interval === 0) {
+      see();
+    } else if (!ended(candidate)) {
+      continue;
+    }
+    if (ended(candidate)) {
+      return null;
+    }
+    if (candidate.getTime() >= from) {
+      return candidate;
+    }
+  }
+  return null;
+};
+
+const walkSteps = ({ rule, at, year, month, day, from }: Walk, ended: (candidate: Date) => boolean, see: () => void) => {
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const count = step * rule.interval;
+    const candidate = { DAILY: at(year, month - 1, day + count), MONTHLY: at(year, month - 1 + count, day), YEARLY: at(year + count, month - 1, day) }[rule.freq]!;
+    if (rule.freq !== 'DAILY' && candidate.getDate() !== day) {
+      continue;
+    }
+    see();
+    if (ended(candidate)) {
+      return null;
+    }
+    if (candidate.getTime() >= from) {
+      return candidate;
+    }
+  }
+  return null;
+};
+
+export const nextOccurrence = (event: CalendarEvent, now: Date = new Date()): Date | null => {
+  const rule = parseSimpleRule(event.recurrence);
+  const start = eventStart(event);
+  if (!rule || !start) {
+    return null;
+  }
+  const [year, month, day, hour, minute] = [start.at.getFullYear(), start.at.getMonth() + 1, start.at.getDate(), start.at.getHours(), start.at.getMinutes()];
+  const walk: Walk = { rule, at: (y, m, d) => new Date(y, m, d, hour, minute), year, month, day, from: start.allDay ? startOfDay(now) : now.getTime() };
+  let seen = 0;
+  const ended = (candidate: Date) => (rule.until !== undefined && candidate.getTime() > rule.until.getTime()) || (rule.count !== undefined && seen > rule.count);
+  const see = () => {
+    seen++;
+  };
+  return rule.freq === 'WEEKLY' ? walkWeekly(walk, ended, see) : walkSteps(walk, ended, see);
+};
+
+export const reminderWhen = (when: Date, allDay: boolean, now: Date = new Date()) => {
+  const date = `${WEEKDAY_ABBREVIATIONS[when.getDay()]}, ${MONTH_ABBREVIATIONS[when.getMonth()].replace(/^./, c => c.toUpperCase())} ${when.getDate()}${when.getFullYear() === now.getFullYear() ? '' : `, ${when.getFullYear()}`}`;
+  return allDay ? date : `${date}, ${when.getHours() % 12 || 12}:${pad(when.getMinutes())} ${when.getHours() < 12 ? 'AM' : 'PM'}`;
+};
+
+const clock = (when: Date) => `${when.getHours() % 12 || 12}:${pad(when.getMinutes())} ${when.getHours() < 12 ? 'AM' : 'PM'}`;
+
+export const nextRunText = (when: Date, allDay: boolean, now: Date = new Date()) => {
+  const days = Math.round((startOfDay(when) - startOfDay(now)) / 864e5);
+  if (days === 0) {
+    return allDay ? 'Today' : clock(when);
+  }
+  if (days === 1) {
+    return 'Tomorrow';
+  }
+  if (days > 1 && days < 7) {
+    return WEEKDAY_ABBREVIATIONS[when.getDay()];
+  }
+  const date = `${MONTH_ABBREVIATIONS[when.getMonth()].replace(/^./, c => c.toUpperCase())} ${when.getDate()}`;
+  return when.getFullYear() === now.getFullYear() ? date : `${date}, ${when.getFullYear()}`;
+};
+
+const SCHEDULE_END = /, (?:until .+|\d+ times?)$/;
+
+const scheduleDay = (base: string, start: Date) => {
+  if (/^(Weekly|Every \d+ weeks)$/.test(base)) {
+    return `${base} on ${WEEKDAY_ABBREVIATIONS[start.getDay()]}`;
+  }
+  if (/^(Monthly|Every \d+ months)$/.test(base)) {
+    return `${base} on the ${ordinal(start.getDate())}`;
+  }
+  if (/^(Yearly|Every \d+ years)$/.test(base)) {
+    return `${base} on ${monthName(start.getMonth())} ${start.getDate()}`;
+  }
+  return base === 'Every weekday' ? 'Weekdays' : base;
+};
+
+export const scheduleText = (recurrence: string[] | undefined, start: Date, allDay: boolean, now: Date = new Date()) => {
+  const label = repeatLabel(recurrence, now);
+  const end = SCHEDULE_END.exec(label)?.[0] ?? '';
+  const named = scheduleDay(label.slice(0, label.length - end.length), start);
+  return allDay ? `${named}${end}` : `${named} at ${clock(start)}${end}`;
+};
+
+export const hasRule = (event: CalendarEvent) => !!event.recurrence?.some(isRrule);
+
+const zoneOffset = (at: number, timeZone: string) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+      .formatToParts(new Date(at))
+      .map(part => [part.type, Number(part.value)])
+  );
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(at / 1000) * 1000;
+};
+
+export const inZone = (wall: Date, timeZone?: string) => {
+  if (!timeZone) {
+    return wall;
+  }
+  try {
+    const asUtc = Date.UTC(wall.getFullYear(), wall.getMonth(), wall.getDate(), wall.getHours(), wall.getMinutes());
+    return new Date(asUtc - zoneOffset(asUtc - zoneOffset(asUtc, timeZone), timeZone));
+  } catch {
+    return wall;
+  }
+};
+
+export type SeriesMatch = CalendarEvent | 'one-time' | null;
+
+const runAfter = (event: CalendarEvent, after: Date) => {
+  if (parseSimpleRule(event.recurrence)) {
+    return nextOccurrence(event, after);
+  }
+  const starts = (event.runs ?? []).map(run => eventStart({ start: run })?.at);
+  return starts.find(at => !!at && at.getTime() >= after.getTime()) ?? null;
+};
+
+const isBounded = (event: CalendarEvent) => !!event.recurrence?.some(line => isRrule(line) && /;(UNTIL|COUNT)=/i.test(line));
+
+const longestPrefix = (events: CalendarEvent[], eventId: string) =>
+  events.filter(event => event.id && eventId.startsWith(`${event.id}_`)).sort((a, b) => (b.id?.length ?? 0) - (a.id?.length ?? 0))[0];
+
+const lookup = (events: CalendarEvent[], title: string, eventId?: string) => ({
+  byId: eventId ? (events.find(event => event.id === eventId) ?? longestPrefix(events, eventId)) : undefined,
+  matches: events.filter(event => (event.summary ?? '').trim() === title.trim()),
+});
+
+const splitSuccessor = (recurring: CalendarEvent[], sentAt?: Date) => {
+  const live = sentAt ? recurring.filter(event => runAfter(event, sentAt)) : recurring;
+  if (live.length === 1) {
+    return live[0];
+  }
+  const open = live.filter(event => !isBounded(event));
+  return sentAt && live.length > 1 && open.length === 1 ? live.sort((x, y) => runAfter(x, sentAt)!.getTime() - runAfter(y, sentAt)!.getTime())[0] : null;
+};
+
+export const matchReminderEvent = (events: CalendarEvent[], title: string, eventId?: string, sentAt?: Date): CalendarEvent | null => {
+  const found = matchSeries(events, title, eventId, sentAt);
+  if (found !== 'one-time') {
+    return found;
+  }
+  const { byId, matches } = lookup(events, title, eventId);
+  return byId ?? (matches.length === 1 ? matches[0] : null);
+};
+
+export const matchSeries = (events: CalendarEvent[], title: string, eventId?: string, sentAt?: Date): SeriesMatch => {
+  const { byId, matches } = lookup(events, title, eventId);
+  if (byId) {
+    return hasRule(byId) ? byId : 'one-time';
+  }
+  const recurring = matches.filter(hasRule);
+  if (recurring.length) {
+    return recurring.length === 1 ? recurring[0] : splitSuccessor(recurring, sentAt);
+  }
+  return matches.length ? 'one-time' : null;
+};
+
+export const refreshAt = (due: Date, now: Date) => {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return due.getTime() < midnight.getTime() ? due : midnight;
+};
+
+export const inboxDue = (event: CalendarEvent, sentAt: Date, now: Date = new Date()) => {
+  const run = runAfter(event, new Date(inZone(sentAt, event.start?.timeZone).getTime() + 1));
+  if (!run) {
+    return null;
+  }
+  return run.getTime() <= now.getTime() ? { text: 'Overdue', overdue: true, at: run } : { text: `Due ${nextRunText(run, eventStart(event)?.allDay ?? false, now)}`, overdue: false, at: run };
+};
+
+export const SERIES_TTL_MS = 5 * 60 * 1000;
+const STALE_SERIES_TTLS = 3;
+
+export const refreshedEvents = (previous: { events: CalendarEvent[]; loadedAt: number } | null, answer: CalendarAnswer | null, now: number) => {
+  if (answer && 'items' in answer) {
+    return answer.items;
+  }
+  const kept = answer && !answer.ok && answer.reason === 'network' && previous && now - previous.loadedAt <= STALE_SERIES_TTLS * SERIES_TTL_MS;
+  return kept ? previous.events : [];
 };

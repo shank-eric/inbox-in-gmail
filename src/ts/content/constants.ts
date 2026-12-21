@@ -1,8 +1,8 @@
 import { buildSelectors } from '../shared/utils.js';
 import { REMINDERS_SEARCH } from './reminders.js';
-import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, REMINDER_TOP_ATTRIBUTE, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
+import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
-export { DATE_LABELS, MONTHS, NAME_COLORS, REMINDER_TOP_ATTRIBUTE } from '../shared/constants.js';
+export { DATE_LABELS, MONTHS, NAME_COLORS, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from '../shared/constants.js';
 
 export const CLASSES = {
   ...SHARED_CLASSES,
@@ -20,6 +20,15 @@ export const CLASSES = {
   REMINDER_NOTE_CLASS: 'reminder-note',
   REMINDER_ERROR_CLASS: 'reminder-error',
   REMINDER_OPEN_CLASS: 'reminder-open',
+  BUNDLE_LABEL_CLASS: 'label-link',
+  REMINDERS_LIST_BAR_CLASS: 'reminders-list-bar',
+  REMINDERS_LIST_SECTION_CLASS: 'reminders-list-section',
+  REMINDERS_LIST_HEADING_CLASS: 'reminders-list-heading',
+  REMINDERS_LIST_ROW_CLASS: 'reminders-list-row',
+  REMINDERS_LIST_ACTION_CLASS: 'reminders-list-icon',
+  REMINDERS_LIST_LEAD_CLASS: 'reminders-list-lead',
+  REMINDERS_LIST_TITLE_CLASS: 'reminders-list-title',
+  REMINDERS_LIST_WHEN_CLASS: 'reminders-list-when',
   ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };
 
@@ -52,11 +61,47 @@ export const GMAIL_CLASSES = {
   LEFT_NAV_COLLAPSED: 'bhZ',
 };
 
+export const GMAIL_ROW_CLASSES = {
+  LIST_WRAPPERS: ['Nr UI Nf vy', 'Nu tf aZ6', 'ae4', 'Cp'],
+  TABLE: 'F cf zt',
+  ROW: 'zA zE',
+  CELL_MARGIN: 'PF xY',
+  CELL_CHECKBOX: 'oZ-x3 xY',
+  CELL_STAR: 'apU xY',
+  CELL_BUNDLE_ICON: 'qj aEe xY oZ-x3',
+  CELL_SENDER: 'yX xY',
+  SENDER: 'yW',
+  SENDER_NAMES: 'bA4',
+  SENDER_NAME: 'zF',
+  CELL_SUBJECT: 'xY a4W',
+  SUBJECT_BLOCK: 'a4X',
+  SUBJECT_LINE: 'xS',
+  SUBJECT_ROW: 'xT',
+  LABELS: 'yi',
+  LABEL: 'ar as',
+  LABEL_BACKGROUND: 'at',
+  LABEL_BORDER: 'au',
+  LABEL_TEXT: 'av',
+  SUBJECT: 'y6',
+  SUBJECT_TEXT: 'bog',
+  SNIPPET: 'y2',
+  CELL_SNOOZED: 'byZ xY',
+  CELL_FLAG: 'yf xY',
+  CELL_DATE: 'xW xY',
+  CELL_ACTIONS: 'bq4 xY',
+  ACTIONS: 'bqY',
+  ACTION: 'bqX',
+  CELL_END: 'xY',
+  HOVER: 'aqw',
+};
+
 const CLASS_SELECTORS = buildSelectors(GMAIL_CLASSES);
 
 export const GMAIL_SELECTORS = {
   ...CLASS_SELECTORS,
+  LEFT_NAV_LABEL_COLOR: '[data-label-name]',
   // the compose button: the classic one, then the newer ones
+  MAIN: '[role="main"]',
   COMPOSE_BUTTON_CLASSIC: '.T-I.T-I-KE.L3',
   COMPOSE_BUTTON_NEW: '.Yh.akV',
   COMPOSE_BUTTON_ATTR: '[gh="cm"]',
@@ -98,7 +143,8 @@ export const GMAIL_SELECTORS = {
   INBOX_PANE: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"]`,
   INBOX_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="inbox"] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
   // the main pane's rows (the inbox pane's own rows are INBOX_PANE_ROWS)
-  MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS})`,
+  // the Reminders list reuses the row markup but its rows are not mail
+  MAIN_PANE_ROWS: `${CLASS_SELECTORS.EMAIL_CONTAINER}[role=main] ${CLASS_SELECTORS.EMAIL_ROW}:not(.${CLASSES.BUNDLE_WRAPPER_CLASS}, .${CLASSES.REMINDERS_LIST_CLASS} *)`,
   // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
   TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
   MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"], [role="menu"] [role="menuitem"][act="304"]',
@@ -137,6 +183,7 @@ export const GMAIL_SELECTORS = {
 
 export const ARCHIVE_VIEW_ATTRIBUTE = 'data-inbox-archive-view';
 export const REMINDER_ATTRIBUTE = 'data-reminder';
+export const EVENT_BUNDLE_ATTRIBUTE = 'data-event-bundle';
 const CALENDAR_REMINDER_ROW = `${CLASS_SELECTORS.EMAIL_ROW}[${REMINDER_ATTRIBUTE}="calendar"]`;
 
 export const GMAIL_QUICK_ACTIONS: QuickActionSelectors = {
@@ -204,11 +251,12 @@ export const GMAIL_CLEANUP = {
     `.${CLASSES.REMINDER_EDIT_CLASS}`,
     `.${CLASSES.REMINDER_DONE_CLASS}`,
     `.${CLASSES.REMINDER_DIALOG_CLASS}`,
-    `.${CLASSES.REMINDER_DUE_CLASS}`,
     `.${CLASSES.REMINDERS_HEADER_CLASS}`,
     `.${CLASSES.ADD_CALENDAR_REMINDER_CLASS}`,
+    `.${CLASSES.REMINDERS_LIST_CLASS}`,
+    `.${CLASSES.REMINDERS_LIST_BAR_CLASS}`,
   ].join(', '),
-  ROW_ATTRIBUTES: [REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, VOICE_ATTRIBUTE],
+  ROW_ATTRIBUTES: [REMINDER_ATTRIBUTE, EVENT_BUNDLE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, VOICE_ATTRIBUTE],
   TRACK_BUTTONS: `[${TRACK_BUTTON_ATTRIBUTE}]`,
   PREVIEW_PANE_CLASSES: ['show-preview'],
   HEADER_IMAGE: '.aCi img',

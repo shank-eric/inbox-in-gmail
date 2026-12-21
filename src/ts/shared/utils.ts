@@ -1,3 +1,4 @@
+import { CLASSES } from './constants.js';
 import { isStopped } from './lifecycle.js';
 import { OVERLAY_KEY } from './shortcutOverlay.js';
 
@@ -216,10 +217,12 @@ const isInChord = () => Date.now() - chordStartedAt < CHORD_WINDOW_MS;
 
 // on a mail route, and not inside a menu/dialog/listbox/grid other than the mail list
 const isOnMailList = (event: KeyboardEvent, { isMailRoute, mailRowSelector }: KeyGuardOptions) => {
-  if (!isMailRoute()) {
+  const target = event.target as Element;
+  // the Reminders panel hides the mail list, so no key in it may act on that list
+  if (!isMailRoute() || target.closest?.(`.${CLASSES.REMINDERS_LIST_CLASS}`)) {
     return false;
   }
-  const { widget, isMailList } = widgetAround(event.target as Element, mailRowSelector);
+  const { widget, isMailList } = widgetAround(target, mailRowSelector);
   return !widget || isMailList;
 };
 
@@ -327,4 +330,15 @@ export const createRgba = (r: number | string, g: number | string, b: number | s
 export const createGradient = (colors: string[], direction = 'to right') => {
   const gradient = `linear-gradient(${direction}, ${colors.join(', ')})`;
   return gradient;
+};
+
+export const bundleLabelStyle = (title: string, rawBGColors: (string | number)[], textColor: string, darkerBg: boolean) => {
+  const randomStart = randomNumber(5, 19);
+  const titlePx = title.length * 6;
+  const randomMid = randomNumber(randomStart + titlePx, randomStart + titlePx + 25);
+  const randomEnd = randomNumber(randomMid, randomMid + 25);
+  const bgOpacities = darkerBg ? ['0.25', '0.75', '1'] : ['0.10', '0.5', '0.9'];
+  const [lighterBgColor, darkerBgColor, darkestBgColor] = bgOpacities.map(opacity => createRgba(rawBGColors[0], rawBGColors[1], rawBGColors[2], opacity));
+  const gradientColors = [`${lighterBgColor} 0%`, `${darkerBgColor} ${randomStart}px`, `${darkestBgColor} ${randomMid}px`, `${lighterBgColor} ${randomEnd}%`, 'rgba(0, 0, 0, 0) 100%'];
+  return `color: ${textColor}; background: linear-gradient(90deg, ${gradientColors.join(', ')});`;
 };

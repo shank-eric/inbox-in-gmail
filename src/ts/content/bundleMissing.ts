@@ -1,7 +1,7 @@
 import { isVisible } from '../shared/domHelpers.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { createSettler, el } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { CLASSES, EVENT_BUNDLE_ATTRIBUTE, GMAIL_SELECTORS } from './constants.js';
 import { describeRow, getCurrentBundle, getLegacyThreadId, isInBundle, isInInbox, isStarredRow } from './emailUtils.js';
 
 const { BUNDLE_MISSING_CLASS, BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -69,7 +69,7 @@ const findTarget = (): Target | 'none' | 'waiting' => {
   // the bundled rows carry no key when starred, which the search leaves out on purpose (-in:starred)
   const absent = Array.from(document.querySelectorAll(`${INBOX_PANE_ROWS}[data-bundle-keys~="${row.getAttribute('data-inbox')}"]`)).filter(inboxRow => {
     const id = idOf(inboxRow);
-    return id && !found.has(id) && !isStarredRow(inboxRow);
+    return id && !found.has(id) && !isStarredRow(inboxRow) && inboxRow.getAttribute(EVENT_BUNDLE_ATTRIBUTE) !== row.getAttribute('data-inbox');
   });
   const { ids } = tracked;
   const missing = ids ? absent.filter(inboxRow => ids.has(idOf(inboxRow))) : absent;

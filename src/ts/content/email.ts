@@ -1,6 +1,6 @@
 import { type Participant, buildAvatar, getMyEmailAddress, isDarkMode, isInBundle, isInInbox, isStarredRow, openInbox } from './emailUtils.js';
 import dateLabels from './dateLabels.js';
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
+import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, EVENT_BUNDLE_ATTRIBUTE, REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, TRACK_BUTTON_LABELS, bundleRowSelector } from './constants.js';
 import calendar from './calendar.js';
 import { TRACK_BUTTON_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
@@ -9,9 +9,10 @@ import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { type VoiceInfo } from './texts.js';
 import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
-import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
+import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowBundleTitles, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
-import { addReminderActions, applyCalendarTitle, applyDueChip, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
+import { addReminderActions, applyCalendarTitle, applyDueChip, clearCalendarReminder, isCalendarReminderRow, rowEventBundle } from './calendarReminders.js';
+import { labelColors } from './remindersList.js';
 
 import {
   addClass,
@@ -39,6 +40,7 @@ export interface EmailDateInfo {
 export interface PassContext {
   tabs: string[];
   expandedKeys?: Set<string>;
+  labelTitles?: string[];
 }
 
 const collectExpandedKeys = () => {
@@ -47,11 +49,34 @@ const collectExpandedKeys = () => {
   return keys;
 };
 
+const readLabel = (labelContainer: Element) => {
+  const labelEl = labelContainer.querySelector<HTMLElement>(EMAIL_LABELS)!;
+  const labelTitle = labelEl.getAttribute('title')!;
+  const labelText = labelContainer.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!;
+  const whiteText = labelText.style.color === 'rgb(255, 255, 255)';
+  const bgColor = labelEl.style.backgroundColor;
+  const rawBGColors = bgColor.replace('rgb(', '').replace(')', '').split(',');
+  const darkerBg = isDarkMode() ? !whiteText : whiteText;
+
+  return {
+    title: labelTitle,
+    key: bundleKey(labelTitle),
+    slug: labelSearchSlug(labelTitle),
+    textColor: labelText.style.color,
+    darkerBg,
+    rawBGColors,
+    whiteText,
+    labelBGColor: labelEl.style.backgroundColor,
+    element: labelEl,
+  };
+};
+
 export default class Email {
   declare emailEl: HTMLElement;
   declare dateInfo: EmailDateInfo;
   declare voice: VoiceInfo | null;
   declare pass: PassContext;
+  declare resolvedEventBundle?: string;
 
   constructor(emailEl: HTMLElement, prevDate: Date | undefined, pass: PassContext) {
     this.emailEl = emailEl;
@@ -75,27 +100,38 @@ export default class Email {
   }
 
   getLabels() {
-    return Array.from(this.emailEl.querySelectorAll(EMAIL_LABEL_CONTAINERS)).map(labelContainer => {
-      const labelEl = labelContainer.querySelector<HTMLElement>(EMAIL_LABELS)!;
-      const labelTitle = labelEl.getAttribute('title')!;
-      const labelText = labelContainer.querySelector<HTMLElement>(EMAIL_LABEL_TEXTS)!;
-      const whiteText = labelText.style.color === 'rgb(255, 255, 255)';
-      const bgColor = labelEl.style.backgroundColor;
-      const rawBGColors = bgColor.replace('rgb(', '').replace(')', '').split(',');
-      const darkerBg = isDarkMode() ? !whiteText : whiteText;
+    return Array.from(this.emailEl.querySelectorAll(EMAIL_LABEL_CONTAINERS)).map(readLabel);
+  }
 
-      return {
-        title: labelTitle,
-        key: bundleKey(labelTitle),
-        slug: labelSearchSlug(labelTitle),
-        textColor: labelText.style.color,
-        darkerBg,
-        rawBGColors,
-        whiteText,
-        labelBGColor: labelEl.style.backgroundColor,
-        element: labelEl,
-      };
-    });
+  eventBundle() {
+    return (this.resolvedEventBundle ??= rowEventBundle(this.emailEl, this.pass));
+  }
+
+  bundleTitles() {
+    return rowBundleTitles(
+      this.getLabels().map(label => label.title),
+      this.eventBundle()
+    );
+  }
+
+  bundleLook(key: string) {
+    const label = this.getLabels().find(lab => lab.key === key);
+    if (label) {
+      return label;
+    }
+    const title = this.bundleTitles().find(name => bundleKey(name) === key) ?? '';
+    const chip = Array.from(document.querySelectorAll(EMAIL_LABEL_CONTAINERS)).find(container => container.querySelector(EMAIL_LABELS)?.getAttribute('title') === title);
+    if (chip) {
+      return readLabel(chip);
+    }
+    const [red, green, blue] = (labelColors().get(title.toLowerCase()) ?? '200 200 200').split(' ');
+    const dark = isDarkMode();
+    return {
+      darkerBg: dark,
+      labelBGColor: `rgb(${red}, ${green}, ${blue})`,
+      rawBGColors: [red, green, blue],
+      textColor: dark ? 'rgb(255, 255, 255)' : 'rgb(32, 33, 36)',
+    };
   }
 
   getParticipants() {
@@ -219,7 +255,16 @@ export default class Email {
     if (this.isBundleable()) {
       const isStarred = isStarredRow(this.emailEl);
       const isUnbundled = labels.some(label => isUnbundledLabel(label.title));
-      const keys = bundleKeysFor(labels.map(label => label.title), isStarred);
+      const eventBundle = this.eventBundle();
+      const keys = bundleKeysFor(rowBundleTitles(labels.map(label => label.title), eventBundle), isStarred);
+      const eventKey = eventBundle && !isUnbundled ? bundleKey(eventBundle) : '';
+      if ((this.emailEl.getAttribute(EVENT_BUNDLE_ATTRIBUTE) ?? '') !== eventKey) {
+        if (eventKey) {
+          this.emailEl.setAttribute(EVENT_BUNDLE_ATTRIBUTE, eventKey);
+        } else {
+          this.emailEl.removeAttribute(EVENT_BUNDLE_ATTRIBUTE);
+        }
+      }
       const prevKeys = this.emailEl.getAttribute('data-bundle-keys') ?? '';
       let expandedKeys = new Set<string>();
       if (keys.length && keys.join(' ') !== prevKeys) {
@@ -288,7 +333,8 @@ export default class Email {
   }
 
   processReminder() {
-    if (applyCalendarTitle(this.emailEl)) {
+    const calendarRow = applyCalendarTitle(this.emailEl);
+    if (calendarRow) {
       addReminderActions(this.emailEl);
       if (getOptions().remindersSection) {
         applyDueChip(this.emailEl);

@@ -62,7 +62,9 @@ test('request: ids outside the pattern, unknown actions and unknown body keys ar
   for (const request of [
     { ...GET, calendarId: 'a/../b' },
     { ...GET, eventId: 'x?y=1' },
-    { ...GET, action: 'delete' },
+    { ...GET, action: 'remove' },
+    { ...GET, action: 'delete', eventId: 'x?y=1' },
+    { type: 'calendar-api', action: 'list', calendarId: 'a/../b' },
     { ...PATCH, body: { summary: 'x', attendees: [] } },
     { ...PATCH, body: [] },
     { type: 'other', action: 'get' },
@@ -187,6 +189,169 @@ test('token: reused until it expires, then asked for again', async () => {
   await handleCalendar(GET, MAIL);
   assert.equal(s.flows.length, 2);
   assert.deepEqual(s.calls.map(call => call.headers.Authorization), ['Bearer t1', 'Bearer t1', 'Bearer t2']);
+});
+
+const LIST = { type: 'calendar-api', action: 'list', calendarId: 'cal@group.calendar.google.com' };
+const DELETE = { type: 'calendar-api', action: 'delete', calendarId: 'cal@group.calendar.google.com', eventId: 'abc' };
+const FUTURE = { id: 'one', end: { dateTime: '2999-01-01T10:00:00Z' } };
+
+test('list: asks for masters from now, follows pages, and keeps series, upcoming one-offs and nothing else', async () => {
+  const items = [
+    { id: 'series', recurrence: ['RRULE:FREQ=DAILY'], end: { dateTime: '2001-01-01T10:00:00Z' } },
+    FUTURE,
+    { id: 'past', end: { dateTime: '2001-01-01T10:00:00Z' } },
+    { id: 'gone', status: 'cancelled', recurrence: ['RRULE:FREQ=DAILY'] },
+    { id: 'exception', recurringEventId: 'series', end: { dateTime: '2999-01-01T10:00:00Z' } },
+    { id: 'exdate-only', recurrence: ['EXDATE:20261214T140000Z'], end: { dateTime: '2001-01-01T10:00:00Z' } },
+  ];
+  const s = setup({ replies: [json(200, { items: items.slice(0, 2), nextPageToken: 'p2' }), json(200, { items: items.slice(2) })] });
+  const answer = await handleCalendar(LIST, MAIL);
+  assert.deepEqual(answer.items.map(event => event.id), ['series', 'one']);
+  const [first, second] = s.calls.map(call => new URL(call.url));
+  assert.equal(first.pathname, new URL(BASE).pathname);
+  assert.equal(first.searchParams.get('singleEvents'), 'false');
+  assert.ok(first.searchParams.get('timeMin'));
+  assert.equal(first.searchParams.get('pageToken'), null);
+  assert.equal(second.searchParams.get('pageToken'), 'p2');
+  assert.ok(s.calls.every(call => call.method === 'GET' && call.headers.Authorization === 'Bearer t1'));
+});
+
+test('list: a series we cannot compute gets its next instance from Google, and one with none left is dropped', async () => {
+  const items = [
+    { id: 'custom', recurrence: ['RRULE:FREQ=MONTHLY;BYDAY=2TU'], start: { dateTime: '2020-01-01T09:00:00Z' } },
+    { id: 'over', recurrence: ['RRULE:FREQ=MONTHLY;BYMONTHDAY=1;COUNT=2'], start: { dateTime: '2020-01-01T09:00:00Z' } },
+    { id: 'simple', recurrence: ['RRULE:FREQ=DAILY;WKST=MO'], start: { dateTime: '2020-01-01T09:00:00Z' } },
+    { id: 'unknown', recurrence: ['RRULE:FREQ=MONTHLY;BYMONTHDAY=3'], start: { dateTime: '2020-01-01T09:00:00Z' } },
+  ];
+  const next = { items: [{ start: { dateTime: '2027-01-12T09:00:00Z' } }] };
+  const s = setup({ replies: [json(200, { items }), json(200, next), json(200, { items: [] }), json(200, next), json(500)] });
+  const answer = await handleCalendar(LIST, MAIL);
+  assert.deepEqual(answer.items.map(event => [event.id, event.nextStart?.dateTime]), [['custom', '2027-01-12T09:00:00Z'], ['simple', '2027-01-12T09:00:00Z'], ['unknown', undefined]]);
+  const asked = s.calls.slice(1).map(call => new URL(call.url));
+  assert.deepEqual(asked.map(url => url.pathname), ['custom', 'over', 'simple', 'unknown'].map(id => new URL(`${BASE}/${id}/instances`).pathname));
+  assert.equal(asked[0].searchParams.get('maxResults'), '1');
+  assert.ok(asked[0].searchParams.get('timeMin'));
+  assert.ok(s.calls.every(call => call.method === 'GET' && call.headers.Authorization === 'Bearer t1'));
+});
+
+test('list: a plain Daily series whose instances all ended elsewhere is dropped, and passive keeps it without asking', async () => {
+  const ended = { id: 'ended', summary: 'avoid sonic!', recurrence: ['RRULE:FREQ=DAILY'], start: { dateTime: '2026-01-20T23:00:00-05:00', timeZone: 'America/New_York' } };
+  const s = setup({ replies: [json(200, { items: [ended] }), json(200, { items: [] })] });
+  assert.deepEqual((await handleCalendar(LIST, MAIL)).items, []);
+  assert.equal(new URL(s.calls[1].url).pathname, new URL(`${BASE}/ended/instances`).pathname);
+  const passive = setup({ replies: [json(200, { items: [ended] })] });
+  assert.deepEqual((await handleCalendar(PASSIVE, MAIL)).items.map(event => event.id), ['ended']);
+  assert.equal(passive.calls.length, 1);
+});
+
+test('list: an empty instances page with a token keeps the series, without a token drops it, and the token is requested', async () => {
+  const series = id => ({ id, recurrence: ['RRULE:FREQ=DAILY'], start: { dateTime: '2020-01-01T09:00:00Z' } });
+  const s = setup({ replies: [json(200, { items: [series('more'), series('done')] }), json(200, { items: [], nextPageToken: 'x' }), json(200, { items: [] })] });
+  assert.deepEqual((await handleCalendar(LIST, MAIL)).items.map(event => [event.id, event.nextStart]), [['more', undefined]]);
+  assert.match(new URL(s.calls[1].url).searchParams.get('fields'), /nextPageToken/);
+});
+
+test('list: instances calls run at most five at a time', async () => {
+  const items = Array.from({ length: 12 }, (_, n) => ({ id: `s${n}`, recurrence: ['RRULE:FREQ=MONTHLY;BYDAY=2TU'], start: { dateTime: '2020-01-01T09:00:00Z' } }));
+  setup({ replies: [json(200, { items })] });
+  let open = 0;
+  let peak = 0;
+  const first = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).includes('/instances')) return first(url, init);
+    open++;
+    peak = Math.max(peak, open);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    open--;
+    return json(200, { items: [{ start: { dateTime: '2027-01-12T09:00:00Z' } }] });
+  };
+  assert.equal((await handleCalendar(LIST, MAIL)).items.length, 12);
+  assert.equal(peak, 5);
+});
+
+test('list: concurrent 401s on instances share one sign-in', async () => {
+  const items = Array.from({ length: 4 }, (_, n) => ({ id: `s${n}`, recurrence: ['RRULE:FREQ=MONTHLY;BYDAY=2TU'], start: { dateTime: '2020-01-01T09:00:00Z' } }));
+  const ok = json(200, { items: [{ start: { dateTime: '2027-01-12T09:00:00Z' } }] });
+  const s = setup({ tokens: ['t1', 't2', 't3', 't4'], replies: [json(200, { items }), json(401), json(401), json(401), json(401), ok, ok, ok, ok] });
+  assert.equal((await handleCalendar(LIST, MAIL)).items.length, 4);
+  assert.equal(s.flows.length, 2);
+});
+
+test('list: stops at the page cap, and a failure on any page is the answer', async () => {
+  const pages = Array.from({ length: 12 }, () => json(200, { items: [], nextPageToken: 'more' }));
+  const s = setup({ replies: pages });
+  assert.deepEqual(await handleCalendar(LIST, MAIL), { ok: true, items: [] });
+  assert.equal(s.calls.length, 8);
+  setup({ replies: [json(200, { items: [FUTURE], nextPageToken: 'p2' }), json(403)] });
+  assert.deepEqual(await handleCalendar(LIST, MAIL), { ok: false, reason: 'forbidden', status: 403 });
+});
+
+const PASSIVE = { ...LIST, passive: true };
+
+test('passive list: never opens a sign-in window, and a refused silent token is just a failure', async () => {
+  const s = setup({ tokens: [null, 'unused'], replies: [json(200)] });
+  assert.deepEqual(await handleCalendar(PASSIVE, MAIL), { ok: false, reason: 'no-token' });
+  assert.deepEqual(s.flows.map(flow => flow.interactive), [false]);
+  assert.equal(s.calls.length, 0);
+  const user = setup({ tokens: [null, 't1'], replies: [json(200, { items: [] })] });
+  assert.deepEqual(await handleCalendar(LIST, MAIL), { ok: true, items: [] });
+  assert.deepEqual(user.flows.map(flow => flow.interactive), [false, true]);
+});
+
+test('passive list: a stale token is retried silently only', async () => {
+  const s = setup({ tokens: ['t1', null, 't3'], replies: [json(401)] });
+  assert.deepEqual(await handleCalendar(PASSIVE, MAIL), { ok: false, reason: 'no-token' });
+  assert.deepEqual(s.flows.map(flow => flow.interactive), [false, false]);
+});
+
+test('passive list: looks back for one-time events that already ended, and keeps them', async () => {
+  const items = [{ id: 'past', end: { dateTime: '2001-01-01T10:00:00Z' } }, FUTURE, { id: 'series', recurrence: ['RRULE:FREQ=DAILY'] }];
+  const s = setup({ replies: [json(200, { items })] });
+  const answer = await handleCalendar(PASSIVE, MAIL);
+  assert.deepEqual(answer.items.map(event => event.id), ['past', 'one', 'series']);
+  const asked = Date.parse(new URL(s.calls[0].url).searchParams.get('timeMin'));
+  assert.ok(realNow() - asked > 80 * 864e5 && realNow() - asked < 100 * 864e5);
+});
+
+test('passive list: a series we cannot compute carries the runs from Google, silently', async () => {
+  const items = [{ id: 'custom', recurrence: ['RRULE:FREQ=MONTHLY;BYDAY=2TU'], start: { dateTime: '2020-01-01T09:00:00Z' } }];
+  const runs = [{ start: { dateTime: '2026-12-08T09:00:00Z' } }, { status: 'cancelled', start: { dateTime: '2027-01-12T09:00:00Z' } }, { start: { dateTime: '2027-02-09T09:00:00Z' } }];
+  const s = setup({ replies: [json(200, { items }), json(200, { items: runs })] });
+  const answer = await handleCalendar(PASSIVE, MAIL);
+  assert.deepEqual(answer.items[0].runs, [{ dateTime: '2026-12-08T09:00:00Z' }, { dateTime: '2027-02-09T09:00:00Z' }]);
+  const asked = new URL(s.calls[1].url);
+  assert.equal(asked.pathname, new URL(`${BASE}/custom/instances`).pathname);
+  assert.equal(asked.searchParams.get('maxResults'), '250');
+  assert.deepEqual(s.flows.map(flow => flow.interactive), [false]);
+});
+
+test('list: passive must be a boolean', async () => {
+  const s = setup({ replies: [json(200, { items: [] })] });
+  assert.deepEqual(await handleCalendar({ ...LIST, passive: 'yes' }, MAIL), { ok: false, reason: 'bad-request' });
+  assert.equal(s.calls.length, 0);
+});
+
+test('delete: removes the whole event without notifying guests, and the empty 204 reply is fine', async () => {
+  const s = setup({ replies: [{ ok: true, status: 204, json: async () => Promise.reject(new Error('no body')) }] });
+  assert.deepEqual(await handleCalendar(DELETE, MAIL), { ok: true, deleted: true });
+  assert.deepEqual([s.calls[0].method, s.calls[0].url], ['DELETE', `${BASE}/abc?sendUpdates=none`]);
+});
+
+test('delete: already gone counts as done, other failures are reported, a stale token is retried', async () => {
+  setup({ replies: [json(410)] });
+  assert.deepEqual(await handleCalendar(DELETE, MAIL), { ok: true, deleted: true });
+  setup({ replies: [json(403)] });
+  assert.deepEqual(await handleCalendar(DELETE, MAIL), { ok: false, reason: 'forbidden', status: 403 });
+  const s = setup({ replies: [json(401), { ok: true, status: 204, json: async () => ({}) }] });
+  assert.deepEqual(await handleCalendar(DELETE, MAIL), { ok: true, deleted: true });
+  assert.equal(s.calls.length, 2);
+});
+
+test('list and delete: refused while the option is off', async () => {
+  const s = setup({ enabled: false, replies: [json(200)] });
+  assert.equal((await handleCalendar(LIST, MAIL)).reason, 'not-enabled');
+  assert.equal((await handleCalendar(DELETE, MAIL)).reason, 'not-enabled');
+  assert.equal(s.calls.length, 0);
 });
 
 test.after(() => {
