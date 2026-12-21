@@ -118,7 +118,12 @@ export const voiceInfo = ({
 };
 
 export const voiceUrl = (kind: VoiceKind, pathname: string) => {
-  const page = kind === 'voicemail' ? 'voicemail' : kind === 'missed-call' ? 'calls' : 'messages';
+  let page = 'messages';
+  if (kind === 'voicemail') {
+    page = 'voicemail';
+  } else if (kind === 'missed-call') {
+    page = 'calls';
+  }
   const account = pathname.match(/^\/mail\/u\/(\d+)\//)?.[1] ?? '0';
   return `https://voice.google.com/u/${account}/${page}`;
 };

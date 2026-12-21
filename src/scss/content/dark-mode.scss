@@ -61,6 +61,10 @@ html[data-darkreader-scheme='dark'] body {
       .a4W {
         .bundle-senders {
           color: rgba(255, 255, 255, 1);
+
+          .bundle-subject {
+            color: rgba(255, 255, 255, 0.7);
+          }
         }
       }
     }

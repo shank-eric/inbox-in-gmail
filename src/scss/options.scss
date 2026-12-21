@@ -122,3 +122,21 @@ ul.quick-actions {
     outline: 2px solid #c5221f;
   }
 }
+
+.gmail-times__account {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+
+.gmail-times__row {
+  margin-bottom: 4px;
+
+  label {
+    width: 90px;
+    padding-top: 0;
+  }
+}
+
+#gmail-times button {
+  margin-right: 4px;
+}

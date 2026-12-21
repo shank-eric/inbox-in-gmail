@@ -1,30 +1,12 @@
-// Pure cases for the snooze preset time rules (shared/snooze.ts). Run from the repo root after a build:
-//   yarn build:ts && node scripts/snooze-cases.mjs
-// The rules use local time, so the cases pin a zone with DST changes (set before any Date is made).
+// the rules use local time, so pin a zone with DST changes before any Date is made
 process.env.TZ = 'America/New_York';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+import { load } from './compiled.mjs';
 
-const root = process.cwd();
-if (!existsSync(`${root}/src/js/shared/snooze.js`)) {
-  console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
-  process.exit(1);
-}
-const { isAhead, readSiteTime, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await import(pathToFileURL(`${root}/src/js/shared/snooze.js`).href);
+const { isAhead, readSiteTime, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await load('shared/snooze.js');
 // outlook's dialog text and 30-minute steps (outlook/snoozeTime.ts imports no DOM)
-const { outlookPresets, outlookDateText, outlookTimeText, timeOptionIndex, sameFieldText, enterOutlookDate, outlookTimeTyped, outlookTimeTook } = await import(pathToFileURL(`${root}/src/js/outlook/snoozeTime.js`).href);
-
-let failed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
-};
+const { outlookPresets, outlookDateText, outlookTimeText, timeOptionIndex, sameFieldText, enterOutlookDate, outlookTimeTyped, outlookTimeTook } = await load('outlook/snoozeTime.js');
 
 // local wall-clock time, month 1-based
 const at = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s);
@@ -156,9 +138,7 @@ test('cleanPresets: at most nine, and copies (editing the result leaves the inpu
 });
 
 // gmail's Pick date & time dialog (content/snoozeText.ts)
-const { gmailDateText, gmailTimeTyped, gmailTimeShown, sameFieldText: gmailSameText, timeTook } = await import(
-  pathToFileURL(`${root}/src/js/content/snoozeText.js`).href
-);
+const { gmailDateText, gmailTimeTyped, gmailTimeShown, sameFieldText: gmailSameText, timeTook } = await load('content/snoozeText.js');
 
 test('gmail date text: en-US "Mon D, YYYY", no leading zero', () => {
   assert.equal(gmailDateText(at(2026, 12, 8, 14, 30)), 'Dec 8, 2026');
@@ -259,17 +239,7 @@ const dateBox = (dayFirst, reformats = true) => {
   return { typed, typeAndRead };
 };
 
-const testAsync = async (name, fn) => {
-  try {
-    await fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
-};
-
-await testAsync('enterOutlookDate: a day/month box (12h locale) never takes 1/5/2027 as 1 May; an M/D box does', async () => {
+await test('enterOutlookDate: a day/month box (12h locale) never takes 1/5/2027 as 1 May; an M/D box does', async () => {
   // Jan 5: both parts 12 or below, so the M/D echo alone would pass in a D/M box
   assert.equal(await dateBox(true).typeAndRead('1/5/2027'), '1/5/2027');
   const dm = dateBox(true);
@@ -284,11 +254,11 @@ await testAsync('enterOutlookDate: a day/month box (12h locale) never takes 1/5/
   assert.equal(await enterOutlookDate(dateBox(false).typeAndRead, at(2026, 11, 5)), true);
 });
 
-await testAsync('enterOutlookDate: an M/D box that never reformats proves nothing, so ambiguous dates give up', async () => {
+await test('enterOutlookDate: an M/D box that never reformats proves nothing, so ambiguous dates give up', async () => {
   assert.equal(await enterOutlookDate(dateBox(false, false).typeAndRead, at(2027, 1, 5)), false);
 });
 
-await testAsync('enterOutlookDate: always probes first; a D/M box that keeps 12/14 unchanged still gives up', async () => {
+await test('enterOutlookDate: always probes first; a D/M box that keeps 12/14 unchanged still gives up', async () => {
   const md = dateBox(false);
   assert.equal(await enterOutlookDate(md.typeAndRead, at(2026, 12, 14)), true);
   assert.deepEqual(md.typed, ['01/13/2027', '12/14/2026']);
@@ -358,6 +328,3 @@ test('5: isAhead is the one-minute margin the pick is held to', () => {
   assert.ok(isAhead(at(2026, 12, 15, 18, 0, 6), now));
   assert.ok(!isAhead(at(2026, 12, 15, 17, 0), now));
 });
-
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);

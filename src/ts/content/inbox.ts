@@ -1,7 +1,7 @@
 import Email, { type PassContext } from './email.js';
 import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
+import { type LabelRecord, bundleSender, collectLabelStats } from '../shared/bundling.js';
 import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
@@ -15,7 +15,7 @@ import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js'
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
-import { addMoveToInboxButton, isInMoveToInboxView, removeStaleMoveToInboxButtons } from './moveToInbox.js';
+import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -110,7 +110,6 @@ export default {
     const emailElements = Array.from(document.querySelectorAll<HTMLElement>(isInBundle() ? `${MAIN_PANE_ROWS}, ${INBOX_PANE_ROWS}` : MAIN_PANE_ROWS));
     // rows on show before this pass; any of them a bundle hides below gets unticked
     const shownRows = emailElements.filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
-    const isInMoveToInboxViewFlag = isInMoveToInboxView();
     removeStaleMoveToInboxButtons();
     removeStaleApplyLabelButtons();
     let selectedEmail = document.querySelector(`[role="main"] ${EMAIL_ROW}[data-selected="true"]`);
@@ -145,9 +144,6 @@ export default {
       }
       const email = new Email(emailElement, prevDate, pass);
       prevDate = email.dateInfo.date;
-      if (isInMoveToInboxViewFlag) {
-        addMoveToInboxButton(emailElement);
-      }
 
       const emailLabels = email.getLabels().map(label => label.title);
 
@@ -165,13 +161,16 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         labelRecords.push({
           labels: emailLabels,
-          sender: email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null)),
+          sender: email.voice?.contact || bundleSender(!!email.isReminder(), email.getParticipants()[0]?.name),
           unread: !!email.isUnread(),
+          subject: email.getSubject(),
+          time: email.getTime(),
           item: email,
         });
       }
       email.getParticipants().forEach(participant => participantEmails.add(participant.email));
     }
+    addMoveToInboxButtons(emailElements);
     addApplyLabelButtons(emailElements);
     profilePhoto.fetchProfilePhotos([...participantEmails]);
     const labelStats = collectLabelStats(labelRecords);
@@ -245,7 +244,7 @@ export default {
         if (bundleRow) {
           let bundlePlaceholder = document.querySelector<HTMLElement>('.bundle-placeholder');
           if (!bundlePlaceholder) {
-            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder"></div>');
+            bundlePlaceholder = htmlToElements('<div class="bundle-placeholder" aria-hidden="true"></div>');
           }
           setPaneStyle(bundlePane, 'position', 'absolute');
           // insertBefore on a node that is already in place still removes and re-inserts it

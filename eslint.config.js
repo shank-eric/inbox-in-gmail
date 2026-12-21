@@ -41,6 +41,10 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/ts/**/*.ts', 'scripts/**/*.{js,mjs}'],
+    rules: { 'no-nested-ternary': 'error' },
+  },
+  {
     files: ['src/ts/shared/utils.ts'],
     rules: { 'no-restricted-properties': 'off' },
   }

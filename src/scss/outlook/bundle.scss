@@ -1,4 +1,9 @@
 .bundle-wrapper {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+
   .ms-Persona-imageArea {
     width: 28px;
     height: 28px;
@@ -47,6 +52,33 @@
   .label-link {
     border: 1px solid;
     padding: 2px 12px;
-    display: inline-block;
+    display: inline-flex;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bundle-count,
+    .bundle-age {
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+    .bundle-count .strong {
+      font-weight: 600;
+    }
+
+    .bundle-age {
+      opacity: 0.7;
+    }
+  }
+
+  .bundle-subject {
+    color: #616161;
+    font-weight: 400;
   }
 }

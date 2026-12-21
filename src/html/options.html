@@ -118,6 +118,33 @@
         </div>
       </div>
       <div class="setting">
+        <div class="setting-title">Gmail's snooze times</div>
+        <div class="setting-content">
+          These are Gmail's own Tomorrow / This weekend / Next week and Later today times, saved to your Google account, so they apply wherever Gmail uses them. Gmail has no page for them any more and Google could stop this working.<br /><br />
+          <p id="gmail-times-hint" hidden></p>
+          <p id="gmail-times-unavailable" class="setting-error" role="alert" hidden></p>
+          <div id="gmail-times" hidden>
+            <p id="gmail-times-account" class="gmail-times__account"></p>
+            <div class="gmail-times__row">
+              <label for="gmail-time-morning">Morning</label>
+              <input type="time" id="gmail-time-morning" />
+            </div>
+            <div class="gmail-times__row">
+              <label for="gmail-time-afternoon">Afternoon</label>
+              <input type="time" id="gmail-time-afternoon" />
+            </div>
+            <div class="gmail-times__row">
+              <label for="gmail-time-evening">Evening</label>
+              <input type="time" id="gmail-time-evening" />
+            </div>
+            <p id="gmail-times-defaults">Gmail is using its defaults.</p>
+            <button type="button" id="gmail-times-save">Save</button>
+            <button type="button" id="gmail-times-reset">Reset to Gmail's defaults</button>
+            <p id="gmail-times-status" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">Empty Inbox Image</div>
         <div class="setting-content">
           Choose an image to display when your inbox is empty<br /><br />

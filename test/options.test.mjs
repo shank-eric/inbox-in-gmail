@@ -1,15 +1,7 @@
-// Fake chrome.storage cases for options storage. Run from the repo root after a build:
-//   yarn build:ts && node scripts/options-cases.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-
-const root = process.cwd();
-if (!existsSync(`${root}/src/js/shared/storage.js`)) {
-  console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
-  process.exit(1);
-}
-const load = path => import(`${pathToFileURL(`${root}/src/js/${path}`).href}?${Math.random()}`);
+import { load, root } from './compiled.mjs';
 
 const DEFAULT_HIDDEN = ['delete', 'markRead', 'flag'];
 let listeners = [];
@@ -49,17 +41,6 @@ const fresh = ({ sync = {}, local = {} } = {}) => {
     storage: { local: area('local', local), sync: area('sync', sync), onChanged: { addListener: fn => listeners.push(fn) } },
   };
   return chrome.storage;
-};
-
-let failed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
 };
 
 // a minimal options page DOM: radio groups, the bundle-one checkbox, the aliases box and the image elements
@@ -110,6 +91,17 @@ const fakeOptionsPage = () => {
     '#snooze-preset-add': { ...element(), hidden: false },
     '#snooze-presets-error': { hidden: true },
     '#snooze-presets-incomplete': { hidden: true },
+    '#gmail-times-hint': { hidden: true, textContent: '' },
+    '#gmail-times-unavailable': { hidden: true, textContent: '' },
+    '#gmail-times': { hidden: true },
+    '#gmail-times-account': { textContent: '' },
+    '#gmail-times-defaults': { hidden: true },
+    '#gmail-times-status': { textContent: '' },
+    '#gmail-times-save': { ...element(), disabled: true },
+    '#gmail-times-reset': { ...element(), disabled: false },
+    '#gmail-time-morning': { ...element(), value: '', disabled: false },
+    '#gmail-time-afternoon': { ...element(), value: '', disabled: false },
+    '#gmail-time-evening': { ...element(), value: '', disabled: false },
   };
   const parse = selector => selector.match(/input\[name=([\w-]+)\](:checked)?/);
   const ready = [];
@@ -485,6 +477,150 @@ await test('popup: after a failed read the presets do not save over the real lis
   await flush();
   assert.deepEqual(s.sync.writes, []);
   assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'fri', time: '16:00' }]);
+});
+
+// the popup asks the active tab; `answers` are what the tab sends back in turn, null stands for no receiver in the tab, 'closed' for a tab that took the message and went away (sendMessage rejects)
+const gmailTab = answers => {
+  const sent = [];
+  globalThis.chrome.tabs = {
+    query: async () => [{ id: 7 }],
+    sendMessage: async (id, request) => {
+      sent.push(request);
+      const answer = answers.shift();
+      if (answer === null) throw new Error('Could not establish connection. Receiving end does not exist.');
+      if (answer === 'closed') throw new Error('The message port closed before a response was received.');
+      return answer;
+    },
+  };
+  return sent;
+};
+const gmailTimes = page => ['morning', 'afternoon', 'evening'].map(name => page.ids[`#gmail-time-${name}`]);
+const setGmailTimes = (page, values) =>
+  gmailTimes(page).forEach((input, index) => {
+    input.value = values[index];
+    input.handlers.input();
+  });
+
+await test('popup: no Gmail tab answering hides the Gmail times and says where to open them from', async () => {
+  fresh();
+  gmailTab([null]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-unavailable'].hidden, true, 'not the red error');
+  assert.equal(page.ids['#gmail-times-hint'].hidden, false);
+  assert.equal(page.ids['#gmail-times-hint'].textContent, 'Open this from a Gmail tab to change these. If this is one, reload it and try again.');
+});
+
+await test('popup: no chrome.tabs at all reads the same as no answer', async () => {
+  fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-hint'].hidden, false);
+});
+
+await test('popup: Gmail times read from the tab fill the inputs and the account, and nothing writes until Save', async () => {
+  const s = fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: [[7, 5], [13, 0], [18, 30]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, false);
+  assert.equal(page.ids['#gmail-times-account'].textContent, 'me@example.com');
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['07:05', '13:00', '18:30']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, true);
+  setGmailTimes(page, ['08:00', '13:00', '18:30']);
+  assert.deepEqual(sent, [{ type: 'snooze-times', action: 'get' }], 'typing sent nothing');
+  assert.deepEqual(s.sync.writes, []);
+});
+
+await test('popup: nothing stored leaves the inputs empty, says defaults, and Save needs all three times', async () => {
+  fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: null }, { ok: true, account: 'me@example.com', times: [[9, 0], [14, 0], [19, 0]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['', '', '']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, false);
+  assert.equal(page.ids['#gmail-times-save'].disabled, true);
+  setGmailTimes(page, ['09:00', '14:00', '']);
+  page.ids['#gmail-times-save'].click();
+  assert.equal(sent.length, 1, 'two of three does not save');
+  setGmailTimes(page, ['09:00', '14:00', '19:00']);
+  assert.equal(page.ids['#gmail-times-save'].disabled, false);
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.deepEqual(sent[1], { type: 'snooze-times', action: 'save', times: [[9, 0], [14, 0], [19, 0]] });
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'Saved. Reload Gmail to see it.');
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, true);
+});
+
+await test('popup: a save that was never sent says nothing changed, any other failure says it may not have saved', async () => {
+  fresh();
+  gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }, { ok: false, sent: false }, { ok: false, sent: true }, 'closed', null, undefined]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, "Couldn't be saved. Nothing changed.");
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['08:00', '13:00', '18:00'], 'inputs kept');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.', 'tab went away after taking the message');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, "Couldn't be saved. Nothing changed.", 'no receiver in the tab');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.', 'no answer from the listener');
+  assert.equal(page.ids['#gmail-times-save'].disabled, false);
+});
+
+await test('popup: the inputs and both buttons are disabled while a request is out, and typing then cannot re-enable Save', async () => {
+  fresh();
+  let release;
+  gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  chrome.tabs.sendMessage = () => new Promise(resolve => (release = resolve));
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  [...gmailTimes(page), page.ids['#gmail-times-save'], page.ids['#gmail-times-reset']].forEach(control => assert.equal(control.disabled, true));
+  release({ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] });
+  await flush();
+  [...gmailTimes(page), page.ids['#gmail-times-save'], page.ids['#gmail-times-reset']].forEach(control => assert.equal(control.disabled, false));
+});
+
+await test('popup: Reset to Gmail defaults sends reset and empties the inputs', async () => {
+  fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }, { ok: true, account: 'me@example.com', times: null }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.ids['#gmail-times-reset'].click();
+  await flush();
+  assert.deepEqual(sent[1], { type: 'snooze-times', action: 'reset' });
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['', '', '']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, false);
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'Saved. Reload Gmail to see it.');
+});
+
+await test('popup: a read the tab could not parse hides the inputs with a plain message', async () => {
+  fresh();
+  gmailTab([{ ok: false, sent: false }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-unavailable'].textContent, "Couldn't read Gmail's snooze times. Reload Gmail and try again.");
 });
 
 await test('popup: the calendar id box saves after a good read', async () => {
@@ -1002,7 +1138,7 @@ await test('quick actions: the stale-tab cleanup leaves the style, so no button 
   const { QUICK_ACTION_STYLE_ID } = await load('shared/constants.js');
   assert.ok(!(await load('content/constants.js')).GMAIL_CLEANUP.OWN_NODES.split(', ').includes(`#${QUICK_ACTION_STYLE_ID}`));
   assert.ok(!(await load('outlook/constants.js')).OUTLOOK_CLEANUP.OWN_NODES.split(', ').includes(`#${QUICK_ACTION_STYLE_ID}`));
-  assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}/src/ts/shared/options.ts`, 'utf8')));
+  assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}src/ts/shared/options.ts`, 'utf8')));
 });
 
 const SHOWN_BY_DEFAULT = ['Archive', 'Snooze', 'Pin', 'Move to Inbox', 'Label'];
@@ -1259,7 +1395,7 @@ await test('review 3 finding 1: loadOptions on a dead context writes no body att
     createElement: tag => (tag === 'template' ? { set innerHTML(_html) { this.content = { firstElementChild: el() }; } } : el()),
   };
   // options.js imports lifecycle.js without the cache-busting query, so import it the same way to see its state
-  const life = await import(pathToFileURL(`${root}/src/js/shared/lifecycle.js`).href);
+  const life = await import(pathToFileURL(`${root}src/js/shared/lifecycle.js`).href);
   const m = await load('shared/options.js');
   await m.loadOptions({ all: '', byName: {} });
   assert.equal(life.isStopped(), true, 'the dead context stopped the script');
@@ -1452,7 +1588,7 @@ await test('shift-click: clearShiftHints takes the hint back off, leaving the si
   assert.equal(row.archive.getAttribute('title'), 'Archive');
   assert.equal(other.archive.getAttribute('title'), 'Archive');
   const { readFileSync } = await import('node:fs');
-  for (const path of ['content/lifecycle', 'outlook/lifecycle']) assert.ok(readFileSync(`${root}/src/ts/${path}.ts`, 'utf8').includes('clearShiftHints();'), path);
+  for (const path of ['content/lifecycle', 'outlook/lifecycle']) assert.ok(readFileSync(`${root}src/ts/${path}.ts`, 'utf8').includes('clearShiftHints();'), path);
 });
 
 await test('outlook deleted items: the route is found with or without an account index, and Delete stays visible and unpressed there', async () => {
@@ -1463,7 +1599,7 @@ await test('outlook deleted items: the route is found with or without an account
   const { OUTLOOK_QUICK_ACTIONS, DELETED_ITEMS_ATTRIBUTE } = await load('outlook/constants.js');
   assert.ok(OUTLOOK_QUICK_ACTIONS.hide.delete.startsWith(`html:not([${DELETED_ITEMS_ATTRIBUTE}]) `), 'the hide rule stops applying once the route marks the page');
   const { readFileSync } = await import('node:fs');
-  const index = readFileSync(`${root}/src/ts/outlook/index.ts`, 'utf8');
+  const index = readFileSync(`${root}src/ts/outlook/index.ts`, 'utf8');
   assert.ok(index.includes('toggleAttribute(DELETED_ITEMS_ATTRIBUTE, isDeletedItemsPath('));
   assert.ok(/isLive: \(\) => [^,]*isDeletedItemsPath/.test(index), 'shift-click and the hint stand down there');
 });
@@ -1505,9 +1641,9 @@ await test('shift-click: Archive\'s tooltip gains the hint once, only where Dele
 await test('shift-click: both sites start it, on their own maps, and gmail starts it before mark-read-first', async () => {
   fresh();
   const { readFileSync } = await import('node:fs');
-  const gmail = readFileSync(`${root}/src/ts/content/index.ts`, 'utf8');
+  const gmail = readFileSync(`${root}src/ts/content/index.ts`, 'utf8');
   assert.ok(gmail.indexOf('initShiftArchive(GMAIL_QUICK_ACTIONS') > 0 && gmail.indexOf('initShiftArchive(GMAIL_QUICK_ACTIONS') < gmail.indexOf('markReadFirst.init()'));
-  assert.ok(readFileSync(`${root}/src/ts/outlook/index.ts`, 'utf8').includes('initShiftArchive(OUTLOOK_QUICK_ACTIONS'));
+  assert.ok(readFileSync(`${root}src/ts/outlook/index.ts`, 'utf8').includes('initShiftArchive(OUTLOOK_QUICK_ACTIONS'));
   for (const [site, selectors] of await siteMaps()) {
     assert.ok(selectors.list && selectors.byName.archive && selectors.byName.delete, site);
     assert.ok(selectors.byName.archive.startsWith(selectors.list) || selectors.byName.archive.includes(selectors.list), `${site}: archive is inside the row's own list`);
@@ -1637,6 +1773,3 @@ await test('move to inbox: a row that never goes gets the menu closed, a warning
     assert.equal(rig.state.checked, rowWasChecked, `ticks restored (was ${rowWasChecked})`);
   }
 });
-
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);

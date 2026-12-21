@@ -1,26 +1,8 @@
-// Google Voice row cases for content/texts.ts; every name and number is made up. Run from the repo root after a build:
-//   yarn build:ts && node scripts/texts-cases.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { test } from 'node:test';
+import { load } from './compiled.mjs';
 
-const root = process.cwd();
-if (!existsSync(`${root}/src/js/content/texts.js`)) {
-  console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
-  process.exit(1);
-}
-const { cutSnippet, isVoiceSender, parseSubject, voiceInfo, voiceUrl } = await import(pathToFileURL(`${root}/src/js/content/texts.js`).href);
-
-let failed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
-};
+const { cutSnippet, isVoiceSender, parseSubject, voiceInfo, voiceUrl } = await load('content/texts.js');
 
 const TEXT_FROM = '15550100.15550123.abcdefgh@txt.voice.google.com';
 const NOREPLY = 'voice-noreply@google.com';
@@ -202,6 +184,3 @@ test('Open in Voice URL: page by kind, account from the Gmail path, no account i
   assert.equal(voiceUrl('text', '/mail/'), 'https://voice.google.com/u/0/messages');
   assert.equal(voiceUrl('text', '/mail/u/../x'), 'https://voice.google.com/u/0/messages');
 });
-
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);

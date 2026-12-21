@@ -28,6 +28,7 @@ export const GMAIL_CLASSES = {
   EMAIL_SUBJECT: 'y6',
   EMAIL_SUBJECT_LINE: 'xT',
   EMAIL_ROW: 'zA',
+  TRASH_MARKER: 'aqM',
   // star button: current gmail marks only the unstarred one (aXw); older markup marked the starred one instead
   STAR_UNSTARRED: 'aXw',
   STAR_STARRED_LEGACY: 'T-KT-Jp',
@@ -95,6 +96,8 @@ export const GMAIL_SELECTORS = {
   // Archive and Snoozed toolbars have no Move to Inbox button, only this Move to menu with it inside
   TOOLBAR_MOVE_TO: '[gh="mtb"] .ns[aria-haspopup]',
   MENU_INBOX: '[role="menu"] [role="menuitem"][act="8"], [role="menu"] [role="menuitem"][act="304"]',
+  TOOLBAR_MOVE_TO_INBOX: '.G-atb [act="8"]',
+  ROW_ARCHIVE_DIMMED: '.bqY .brq.pW',
   TOOLBAR_SELECT_ALL: '[gh="mtb"] [role="checkbox"]',
   MOVE_TO_INBOX_ACTIONS: '.bq4 .bqY',
   BUNDLE_PANE_MORE_BUTTON: `${CLASS_SELECTORS.EMAIL_CONTAINER}[data-pane="bundle"] .G-tF .T-I.nf`,
@@ -113,6 +116,7 @@ export const GMAIL_SELECTORS = {
   ROW_ARCHIVE_ACTION: '.bqY .brq',
   ROW_DELETE_ACTION: '.bqY .bru',
   ROW_REMINDER_TITLE: `.bog > .${CLASSES.REMINDER_TITLE_CLASS}`,
+  ROW_VOICE_TEXT: `.bog > .${VOICE_CLASSES.TEXT}`,
   ROW_MARK_READ_ACTION: '.bqY .brr',
   // a ticked row (gmail marks it x7)
   TICKED_EMAIL_ROW: `${CLASS_SELECTORS.EMAIL_ROW}.x7`,
@@ -157,7 +161,7 @@ export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
-export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name', 'aria-labelledby', 'aria-describedby'];
 
 // bundle rows in the main pane or the inbox pane, optionally narrowed by a suffix such as an attribute
 export const bundleRowSelector = (suffix = '') =>

@@ -43,6 +43,9 @@ This option is used to determine how to treat emails sent to yourself.
 - Only emails with a subject containing the word "reminder" are treated as reminders. 
 - Leave the emails as they are. (Disable)
 
+#### Gmail's snooze times
+Open the popup from a Gmail tab to read, change or reset the morning, afternoon and evening times Gmail's own Snooze menu uses (saved to your Google account).
+
 #### Email Bundling
 This option is used to bundle emails by label in the inbox.
 
@@ -61,7 +64,7 @@ This option marks unread mail as read when you archive or delete it, and is on b
 - Toggle Enable/Disable
 
 #### Quick Actions
-This option chooses which buttons appear when you hover a row, on Gmail and Outlook, and in what order, laid out left to right as on a row. By default a Gmail row shows only Archive, Snooze and Label. The Archive view shows Delete, Move to Inbox and Label (no Snooze), Trash shows Snooze, Move to Inbox and Label, and Snoozed adds Move to Inbox. On Outlook a row shows Archive, plus Pin when Outlook offers it. Delete, Mark read and Flag are otherwise hidden. Greyed-out buttons and the Archive view's Snooze are always hidden. Hiding is visual only. Hold Shift over a row and its Delete button takes Archive's place, so Shift-click deletes the mail. On Gmail, Shift also turns the sweep buttons into trash icons, since Shift-click on a sweep deletes the group. Outlook only shows the buttons turned on in Outlook's own settings.
+This option chooses which buttons appear when you hover a row, on Gmail and Outlook, and in what order, laid out left to right as on a row. By default a Gmail row shows only Archive, Snooze and Label. The Archive view shows Delete, Move to Inbox and Label (no Snooze), Trash shows Snooze, Move to Inbox and Label, and Snoozed adds Move to Inbox. Search results show Move to Inbox on archived and trashed mail, and on snoozed mail when you search in:snoozed. On Outlook a row shows Archive, plus Pin when Outlook offers it. Delete, Mark read and Flag are otherwise hidden. Greyed-out buttons and the Archive view's Snooze are always hidden. Hiding is visual only. Hold Shift over a row and its Delete button takes Archive's place, so Shift-click deletes the mail. On Gmail, Shift also turns the sweep buttons into trash icons, since Shift-click on a sweep deletes the group. Outlook only shows the buttons turned on in Outlook's own settings.
 
 Drag a button between the order and Hidden areas to hide or show it, or focus one and use the arrow keys: Left and Right move it within its area, Down hides it and Up shows it again. Until you reorder them, each site keeps its own order. "Reset to defaults" restores the hidden buttons and each site's own order.
 
@@ -133,6 +136,7 @@ The scripts are TypeScript in `src/ts`, compiled file for file into `src/js` (th
 - `yarn watch` (or `yarn start`) rebuilds the CSS and the scripts on every change. It does not restamp, so the popup keeps the sha of the last full build.
 - `yarn update` pulls, installs and rebuilds in one step.
 - `yarn lint` lints `src/ts` (`yarn lint:fix` to auto-fix); `yarn typecheck` type-checks without emitting.
-- CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint and a real `tsc` compile on every push and pull request.
+- `yarn test` runs the unit tests and the selector smoke test (which skips until page snapshots are saved) with `node --test` on the compiled `src/js`, so build first. `yarn test:browser` runs the ten headless-Chrome case scripts in `scripts/` and needs Chrome; CI doesn't run it.
+- CI (`.github/workflows/ci.yml`) runs the install, the Sass build, lint, a real `tsc` compile and `yarn test` on every push and pull request.
 
 Load the `src/` folder as an unpacked extension (see [Installing](#installing)) and reload it after changes.

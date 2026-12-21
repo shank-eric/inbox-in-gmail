@@ -4,14 +4,13 @@ import { OUTLOOK_SELECTORS } from './constants.js';
 import { findReplacementRow, getOutlookSelectedRow, isBundleWrapper, rowOrder, rowWrapper, selectRow } from './outlookUtils.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { setPaneStyle } from '../shared/panes.js';
+import { previewResizeMs, scrollDelta } from '../shared/previewScroll.js';
 
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
 // hold when outlook moves the selection on its own; an archived row's removal follows in ~300ms
 const SELECTION_HOLD_MS = 600;
 // a click can come before the reading pane first appears; give up after this so a missing pane can't hang the click
 const PREVIEW_PANE_CLICK_TIMEOUT_MS = 5000;
-// the placeholder's height transition, defined once in email-preview.scss
-const previewResizeMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inbox-reborn-preview-resize')) || 0;
 // the elements matching selector in or under each scope
 const findIn = <E extends Element = HTMLElement>(scopes: Element[], selector: string) =>
   scopes.flatMap(scope => [...(scope.matches(selector) ? [scope as E] : []), ...scope.querySelectorAll<E>(selector)]);
@@ -149,7 +148,7 @@ export default {
     // this creates a space for the preview and uses absolute positioning to make it look like it's under the current email
     let previewPlaceholder = document.querySelector<HTMLElement>('.preview-placeholder');
     if (!previewPlaceholder) {
-      previewPlaceholder = htmlToElements('<div class="preview-placeholder"></div>');
+      previewPlaceholder = htmlToElements('<div class="preview-placeholder" aria-hidden="true"></div>');
     }
     const parentContainer = rowWrapper(this.currentEmail!)!;
     // already under the row: moving it again costs a layout read and re-renders the list (showPreviewPane positions the pane)
@@ -322,7 +321,9 @@ export default {
       });
       header.appendChild(button);
     }
-    const label = hasClass(previewPane, 'thread-expanded') ? 'Collapse all' : 'Expand all';
+    const expanded = hasClass(previewPane, 'thread-expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    const label = expanded ? 'Collapse all' : 'Expand all';
     if (button.textContent !== label) {
       button.textContent = label;
     }
@@ -345,18 +346,8 @@ export default {
     const scrollerRect = scroller.getBoundingClientRect();
     const visibleTop = scrollerRect.top + this.pinnedHeight;
     const visibleBottom = scrollerRect.bottom - 12;
-    let delta = 0;
-    if (bottom - top > visibleBottom - visibleTop || top < visibleTop) {
-      delta = top - visibleTop;
-    } else if (bottom > visibleBottom) {
-      delta = bottom - visibleBottom;
-    }
-    // never scroll the conversation's subject header (the top of the pane) under the pinned rows just to show the
-    // pane's end; a real message row (the first unread, which outlook focuses) is scrolled to even on a long thread
-    const headerRoom = previewPane.getBoundingClientRect().top - visibleTop;
-    if (target === previewPane && delta > 0 && headerRoom < delta) {
-      delta = Math.max(0, headerRoom);
-    }
+    const headerTop = target === previewPane ? previewPane.getBoundingClientRect().top : Infinity;
+    const delta = scrollDelta({ top, bottom }, { visibleTop, visibleBottom }, headerTop);
     if (Math.abs(delta) > 1) {
       scroller.scrollBy({ top: delta, behavior: 'smooth' });
     }

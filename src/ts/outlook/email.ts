@@ -5,13 +5,32 @@ import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
-import { bundleKey, bundleKeysFor, isUnbundledLabel, rowInboxState } from '../shared/bundling.js';
+import {
+  bundleKey,
+  bundleKeysFor,
+  isUnbundledLabel,
+  hasNumericDate,
+  pageDateOrderShown,
+  parseEnglishDate,
+  parseNumericDate,
+  parseWeekdayTime,
+  readTime,
+  rowInboxState,
+  type DateOrder,
+} from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
 import { querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;
 const { UNREAD_EMAIL_ROW } = OUTLOOK_CLASSES;
 const { EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SUBJECT, EMAIL_SUBJECT_TEXT, EMAIL_DATE, EMAIL_ROW, EMAIL_ROW_INNER_CONTAINER } = OUTLOOK_SELECTORS;
+
+// day/month order follows Outlook's date setting, not the page language: learn it from a date that proves it
+let pageDateOrder: DateOrder | null = null;
+const readNumericDate = (text: string, now: Date) => {
+  pageDateOrder = pageDateOrderShown(text) ?? pageDateOrder;
+  return parseNumericDate(text, pageDateOrder, now);
+};
 
 export default class Email {
   declare emailEl: HTMLElement;
@@ -77,8 +96,12 @@ export default class Email {
       // the signed-in address comes from the folder pane; other addresses (e.g. a blackbaud alias) come from the aliases option
       allFromMe: participants.length > 0 && participants.every(participant => matchesMyEmail(participant.email)),
       calendarReminder: false,
-      subject: querySelectorText(EMAIL_SUBJECT, this.emailEl),
+      subject: this.getSubject(),
     });
+  }
+
+  getSubject() {
+    return querySelectorText(EMAIL_SUBJECT, this.emailEl);
   }
 
   isUnread() {
@@ -96,6 +119,27 @@ export default class Email {
     const { text: dateDisplay } = querySelectorWithText(EMAIL_DATE, this.emailEl);
     // dateDisplay looks like `Fri 4/22`; not sure what happens if it's a previous year
     return dateDisplay;
+  }
+
+  getTime() {
+    const { element, text } = querySelectorWithText(EMAIL_DATE, this.emailEl);
+    const title = element?.getAttribute('title') ?? '';
+    const now = new Date();
+    if (hasNumericDate(title)) {
+      return readNumericDate(title, now);
+    }
+    const titleTime = parseEnglishDate(title, now);
+    if (titleTime !== null) {
+      return titleTime;
+    }
+    const timeOnly = readTime(text);
+    if (timeOnly) {
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), timeOnly.hour, timeOnly.minute).getTime();
+    }
+    if (hasNumericDate(text)) {
+      return readNumericDate(text, now);
+    }
+    return parseWeekdayTime(text, now);
   }
 
   processBundle() {

@@ -3,7 +3,9 @@
 // window.__screensDump: { kind, html, css, bodyClass, htmlClass }. The dump holds real mail text:
 // run scrub-core.js over it before anything leaves the page (see README.md).
 (() => {
-  const kind = location.hostname === 'mail.google.com' ? 'gmail' : /outlook\./.test(location.hostname) ? 'outlook' : null;
+  let kind = null;
+  if (location.hostname === 'mail.google.com') kind = 'gmail';
+  else if (/outlook\./.test(location.hostname)) kind = 'outlook';
   if (!kind) {
     throw new Error('open Gmail or Outlook first');
   }

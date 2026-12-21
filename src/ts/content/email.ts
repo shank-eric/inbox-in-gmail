@@ -9,13 +9,14 @@ import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { type VoiceInfo } from './texts.js';
 import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
-import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, rowInboxState } from '../shared/bundling.js';
+import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
 import { addReminderActions, applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
 
 import {
   addClass,
   innerTextWith,
+  querySelectorText,
   querySelectorTextWith,
   hasClass,
   queryParentSelector,
@@ -25,7 +26,7 @@ import {
 const IGNORE_CLICK_COLUMNS = ['oZ-x3', 'apU', 'bq4'];
 const { CALENDAR_ATTACHMENT_CLASS, REMINDER_EMAIL_CLASS, UNBUNDLED_PARENT_LABEL } = CLASSES;
 const { UNREAD_EMAIL_ROW } = GMAIL_CLASSES;
-const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET, EMAIL_SUBJECT, EMAIL_SUBJECT_LINE } =
+const { EMAIL_DATE, EMAIL_LABEL_CONTAINERS, EMAIL_LABEL_TEXTS, EMAIL_LABELS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET, EMAIL_SUBJECT, EMAIL_SUBJECT_LINE, ROW_REMINDER_TITLE, ROW_VOICE_TEXT } =
   GMAIL_SELECTORS;
 
 export interface EmailDateInfo {
@@ -120,6 +121,23 @@ export default class Email {
     });
   }
 
+  getSubject() {
+    const title = (this.emailEl.querySelector(ROW_REMINDER_TITLE) ?? this.emailEl.querySelector(ROW_VOICE_TEXT))?.textContent;
+    if (title) {
+      return title;
+    }
+    const subject = querySelectorText(EMAIL_SUBJECT, this.emailEl);
+    // a reminder row hides a bare "Reminder" subject and shows its body instead
+    if (!subject && hasClass(this.emailEl, REMINDER_EMAIL_CLASS)) {
+      return collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent).replace(/^-\s+/, '');
+    }
+    return subject;
+  }
+
+  getTime() {
+    return parseDateTitle(this.dateInfo.rawDate ?? '', null, new Date());
+  }
+
   isCalendarReminder() {
     return isCalendarReminderRow(this.emailEl);
   }
@@ -195,7 +213,7 @@ export default class Email {
 
   processBundle() {
     const tabs = this.pass.tabs;
-    const labels = this.getLabels().filter(label => !tabs.includes(label.title));
+    const labels = withoutTabLabels(this.getLabels(), tabs);
 
     if (this.isBundleable()) {
       const isStarred = isStarredRow(this.emailEl);

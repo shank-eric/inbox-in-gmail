@@ -22,7 +22,7 @@ const setText = (element: HTMLElement, text: string) => {
 export const buildAvatar = (avatarWrapperEl: Element, participant: Participant | null | undefined) => {
   let avatarElement = avatarWrapperEl.querySelector<HTMLElement>(`.${CLASSES.AVATAR_CLASS}`);
   if (!avatarElement) {
-    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}"></div>`);
+    avatarElement = htmlToElements(`<div class="${CLASSES.AVATAR_CLASS}" aria-hidden="true"></div>`);
     avatarWrapperEl.appendChild(avatarElement);
   }
 
@@ -189,6 +189,8 @@ export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(doc
 // Gmail's #archive view, a thread opened from it (#archive/<id>) or a later page (#archive/p2); searches and labels are not Archive
 export const isInArchive = () => /^#archive(\/|\?|$)/i.test(document.location.hash);
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
+export const isInSearch = () => /^#(search|advanced-search)\//.test(window.location.hash);
+export const isInSnoozedSearch = () => /(?:\/|\+|%20|\(|%28)(?:in|is)(?::|%3a)snoozed/i.test(window.location.hash);
 export const getCurrentBundle = () => {
   const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);
   return matches && matches[1];
