@@ -53,7 +53,7 @@ const showReloadBar = () => {
     return;
   }
   // our stylesheet is gone, so every style is inline
-  const bar = htmlToElements(`<div id="${RELOAD_BAR_ID}"></div>`);
+  const bar = htmlToElements(`<div id="${RELOAD_BAR_ID}" role="alert"></div>`);
   bar.style.cssText =
     'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:12px;' +
     'padding:8px 12px 8px 16px;background:#323232;color:#fff;font:14px/20px Roboto,system-ui,sans-serif;border-radius:4px;' +

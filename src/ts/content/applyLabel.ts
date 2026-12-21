@@ -114,7 +114,7 @@ const addApplyLabelButton = (row: HTMLElement) => {
   if (!actions || actions.querySelector(`.${APPLY_LABEL_CLASS}`)) {
     return;
   }
-  const button = htmlToElements(`<li class="bqX ${APPLY_LABEL_CLASS}" data-tooltip="Label as" role="button"></li>`);
+  const button = htmlToElements(`<li class="bqX ${APPLY_LABEL_CLASS}" data-tooltip="Label as" aria-label="Label as" role="button"></li>`);
   button.addEventListener('mousedown', stopEvent);
   button.addEventListener('mouseup', stopEvent);
   button.addEventListener('click', event => {

@@ -54,7 +54,7 @@ const showEmptyInboxImage = (container: Element, imgData: string) => {
   document.documentElement.style.setProperty('--empty-inbox-image', `url("${imgData}")`);
   addClass(container, EMPTY_INBOX_CLASS);
   if (!container.querySelector(`.${EMPTY_INBOX_CLASS}__image`)) {
-    container.prepend(htmlToElements(`<div class="${EMPTY_INBOX_CLASS}__image"></div>`));
+    container.prepend(htmlToElements(`<div class="${EMPTY_INBOX_CLASS}__image" aria-hidden="true"></div>`));
   }
 };
 
@@ -164,7 +164,7 @@ export default {
     const shownRows = Array.from(emailElements).filter(row => ['email', 'show-bundled'].includes(row.getAttribute('data-inbox') ?? ''));
     let selectedEmail = document.querySelector(`${EMAIL_ROW}[data-selected="true"]`);
     if (!selectedEmail) {
-      selectedEmail = document.querySelector(SELECTED_EMAIL);
+      selectedEmail = document.querySelector(`${SELECTED_EMAIL}:not(.${BUNDLE_WRAPPER_CLASS})`);
       if (selectedEmail) {
         selectedEmail.setAttribute('data-selected', 'true');
       }

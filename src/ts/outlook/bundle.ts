@@ -89,6 +89,8 @@ export default class Bundle {
         tabindex="-1"
         class="${EMAIL_ROW} ${BUNDLE_WRAPPER_CLASS}"
         aria-selected="false"
+        aria-expanded="false"
+        aria-labelledby="bundle-label-${key}"
         role="option"
         data-inbox="${key}"
         data-show-emails="false"
@@ -99,10 +101,10 @@ export default class Bundle {
               class="${EMAIL_ROW_INNER_CONTAINER} CgZeR DLvHz"
               tabindex="-1"
             >
-              <div class="X1bn0"><button tabindex="-1" class="Es7y_" title="Mark as unread"></button></div>
+              <div class="X1bn0"><button tabindex="-1" class="Es7y_" aria-hidden="true"></button></div>
               <div class="XG5Jd ap3u6 WO8ox Yhp01 ORB1S jO6nB">
                     <div class="XG5Jd XJ3XJ q0f8X XW8cf DoCKv vbEPJ"
-                      tabindex="-1" role="checkbox" aria-checked="false" aria-label="Select a conversation"
+                      tabindex="-1" role="checkbox" aria-checked="false"
                     >
                       <span
                         role="img" id="avatar-${key}" class="fui-Avatar r81b29z mP9b0 ___15c0rxp f1w9dchk fxldao9 fy9rknc" aria-label="${safeTitle}"
@@ -124,7 +126,7 @@ export default class Bundle {
                 <div class="${EMAIL_COLUMN_CONTAINER} XG5Jd hQj7T">
                   <div class="mn28d BevFE XG5Jd mXLG_" style="width: ${columnWidths[0].width}; max-width: ${columnWidths[0].width};">
                     <div class="${EMAIL_PARTICIPANT_CONTAINERS} gy2aJ Ejrkd">
-                      <span class="label-link"
+                      <span class="label-link" id="bundle-label-${key}"
                       style="color: ${label.textColor}; background-color: ${label.backgroundColor}; border-color: ${label.borderColor}">
                         ${safeTitle}
                       </span>
@@ -162,6 +164,7 @@ export default class Bundle {
     </div>
     `);
 
+    bundleWrapper.querySelector('[role="checkbox"]')!.setAttribute('aria-label', `Select all emails in ${title}`);
     bundleWrapper.onclick = e => this.handleBundleClick(e);
 
     if (emailEl && emailEl.parentNode) {
@@ -191,6 +194,7 @@ export default class Bundle {
           emailRow.setAttribute('data-inbox', 'bundled');
         });
         bundleRow.setAttribute('data-show-emails', String(!currentlyShowing));
+        bundleRow.setAttribute('aria-expanded', String(!currentlyShowing));
         setSelectedRow(bundleRow);
         removeClass(bundleRow.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
       }
@@ -205,6 +209,7 @@ export default class Bundle {
       });
       addClass(bundleRow.querySelector(EMAIL_ROW_OUTER_CONTAINER), SELECTED_ROW);
       bundleRow.setAttribute('data-show-emails', String(!currentlyShowing));
+      bundleRow.setAttribute('aria-expanded', String(!currentlyShowing));
     }
   }
 

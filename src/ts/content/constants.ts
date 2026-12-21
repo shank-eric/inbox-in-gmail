@@ -160,7 +160,7 @@ export const BUNDLE_SWEEP_CLASS = 'bundle-sweep';
 
 // Gmail's own Archive view (undocumented, but the same list as in:archive)
 export const ARCHIVE_HASH = '#archive';
-export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name'];
+export const GMAIL_WIRING_ATTRIBUTES = ['id', 'jslog', 'jsaction', 'jscontroller', 'jsmodel', 'data-label-name', 'aria-labelledby', 'aria-describedby'];
 
 // bundle rows in the main pane or the inbox pane, optionally narrowed by a suffix such as an attribute
 export const bundleRowSelector = (suffix = '') =>
