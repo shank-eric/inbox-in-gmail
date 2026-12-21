@@ -1,4 +1,4 @@
-// DOM cases for the Google Voice row (content/voiceRow.ts), run in headless Chrome against the built scripts; every name and number is made up. The pure parsing is in texts-cases.mjs. Run from the repo root after a build:
+// DOM cases for the Google Voice row (content/voiceRow.ts), run in headless Chrome against the built scripts; every name and number is made up. The pure parsing is in test/texts.test.mjs. Run from the repo root after a build:
 //   yarn build && node scripts/voice-row-cases.mjs   (CHROME=<binary> if Chrome is not in the usual place)
 import assert from 'node:assert/strict';
 import http from 'node:http';

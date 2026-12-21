@@ -1,7 +1,7 @@
 import Email, { type PassContext } from './email.js';
 import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { type LabelRecord, collectLabelStats } from '../shared/bundling.js';
+import { type LabelRecord, bundleSender, collectLabelStats } from '../shared/bundling.js';
 import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';
@@ -161,7 +161,7 @@ export default {
       if (emailLabels.length && email.isBundled()) {
         labelRecords.push({
           labels: emailLabels,
-          sender: email.voice?.contact || (email.isReminder() ? 'Reminder' : (email.getParticipants()[0]?.name ?? null)),
+          sender: email.voice?.contact || bundleSender(!!email.isReminder(), email.getParticipants()[0]?.name),
           unread: !!email.isUnread(),
           subject: email.getSubject(),
           time: email.getTime(),

@@ -1,4 +1,4 @@
-// DOM cases for the calendar reminder row, dialog and account helpers, run in headless Chrome against the built scripts (the pure helpers are in reminders-cases.mjs). Run from the repo root after a build:
+// DOM cases for the calendar reminder row, dialog and account helpers, run in headless Chrome against the built scripts (the pure helpers are in test/reminders.test.mjs). Run from the repo root after a build:
 //   yarn build && node scripts/calendar-reminders-cases.mjs   (CHROME=<binary> if Chrome is not in the usual place)
 import assert from 'node:assert/strict';
 import http from 'node:http';

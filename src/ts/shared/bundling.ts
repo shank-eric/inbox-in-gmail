@@ -39,6 +39,10 @@ export const isUnbundledLabel = (labelTitle: string) => labelTitle.includes(UNBU
 export const bundleKeysFor = (labelTitles: string[], pinned: boolean) =>
   labelTitles.length && !pinned && !labelTitles.some(isUnbundledLabel) ? labelTitles.map(bundleKey) : [];
 
+export const withoutTabLabels = <L extends { title: string }>(labels: L[], tabs: string[]) => labels.filter(label => !tabs.includes(label.title));
+
+export const bundleSender = (reminder: boolean, firstParticipantName: string | null | undefined) => (reminder ? 'Reminder' : (firstParticipantName ?? null));
+
 export type InboxState = 'email' | 'bundled' | 'show-bundled';
 
 export interface RowStateFacts {

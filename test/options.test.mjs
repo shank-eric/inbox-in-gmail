@@ -1,15 +1,7 @@
-// Fake chrome.storage cases for options storage. Run from the repo root after a build:
-//   yarn build:ts && node scripts/options-cases.mjs
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-
-const root = process.cwd();
-if (!existsSync(`${root}/src/js/shared/storage.js`)) {
-  console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
-  process.exit(1);
-}
-const load = path => import(`${pathToFileURL(`${root}/src/js/${path}`).href}?${Math.random()}`);
+import { load, root } from './compiled.mjs';
 
 const DEFAULT_HIDDEN = ['delete', 'markRead', 'flag'];
 let listeners = [];
@@ -49,17 +41,6 @@ const fresh = ({ sync = {}, local = {} } = {}) => {
     storage: { local: area('local', local), sync: area('sync', sync), onChanged: { addListener: fn => listeners.push(fn) } },
   };
   return chrome.storage;
-};
-
-let failed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    console.log('ok  ', name);
-  } catch (error) {
-    failed++;
-    console.log('FAIL', name, '-', error.message);
-  }
 };
 
 // a minimal options page DOM: radio groups, the bundle-one checkbox, the aliases box and the image elements
@@ -1157,7 +1138,7 @@ await test('quick actions: the stale-tab cleanup leaves the style, so no button 
   const { QUICK_ACTION_STYLE_ID } = await load('shared/constants.js');
   assert.ok(!(await load('content/constants.js')).GMAIL_CLEANUP.OWN_NODES.split(', ').includes(`#${QUICK_ACTION_STYLE_ID}`));
   assert.ok(!(await load('outlook/constants.js')).OUTLOOK_CLEANUP.OWN_NODES.split(', ').includes(`#${QUICK_ACTION_STYLE_ID}`));
-  assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}/src/ts/shared/options.ts`, 'utf8')));
+  assert.ok(!/from '\.\.\/(content|outlook)\//.test(readFileSync(`${root}src/ts/shared/options.ts`, 'utf8')));
 });
 
 const SHOWN_BY_DEFAULT = ['Archive', 'Snooze', 'Pin', 'Move to Inbox', 'Label'];
@@ -1414,7 +1395,7 @@ await test('review 3 finding 1: loadOptions on a dead context writes no body att
     createElement: tag => (tag === 'template' ? { set innerHTML(_html) { this.content = { firstElementChild: el() }; } } : el()),
   };
   // options.js imports lifecycle.js without the cache-busting query, so import it the same way to see its state
-  const life = await import(pathToFileURL(`${root}/src/js/shared/lifecycle.js`).href);
+  const life = await import(pathToFileURL(`${root}src/js/shared/lifecycle.js`).href);
   const m = await load('shared/options.js');
   await m.loadOptions({ all: '', byName: {} });
   assert.equal(life.isStopped(), true, 'the dead context stopped the script');
@@ -1607,7 +1588,7 @@ await test('shift-click: clearShiftHints takes the hint back off, leaving the si
   assert.equal(row.archive.getAttribute('title'), 'Archive');
   assert.equal(other.archive.getAttribute('title'), 'Archive');
   const { readFileSync } = await import('node:fs');
-  for (const path of ['content/lifecycle', 'outlook/lifecycle']) assert.ok(readFileSync(`${root}/src/ts/${path}.ts`, 'utf8').includes('clearShiftHints();'), path);
+  for (const path of ['content/lifecycle', 'outlook/lifecycle']) assert.ok(readFileSync(`${root}src/ts/${path}.ts`, 'utf8').includes('clearShiftHints();'), path);
 });
 
 await test('outlook deleted items: the route is found with or without an account index, and Delete stays visible and unpressed there', async () => {
@@ -1618,7 +1599,7 @@ await test('outlook deleted items: the route is found with or without an account
   const { OUTLOOK_QUICK_ACTIONS, DELETED_ITEMS_ATTRIBUTE } = await load('outlook/constants.js');
   assert.ok(OUTLOOK_QUICK_ACTIONS.hide.delete.startsWith(`html:not([${DELETED_ITEMS_ATTRIBUTE}]) `), 'the hide rule stops applying once the route marks the page');
   const { readFileSync } = await import('node:fs');
-  const index = readFileSync(`${root}/src/ts/outlook/index.ts`, 'utf8');
+  const index = readFileSync(`${root}src/ts/outlook/index.ts`, 'utf8');
   assert.ok(index.includes('toggleAttribute(DELETED_ITEMS_ATTRIBUTE, isDeletedItemsPath('));
   assert.ok(/isLive: \(\) => [^,]*isDeletedItemsPath/.test(index), 'shift-click and the hint stand down there');
 });
@@ -1660,9 +1641,9 @@ await test('shift-click: Archive\'s tooltip gains the hint once, only where Dele
 await test('shift-click: both sites start it, on their own maps, and gmail starts it before mark-read-first', async () => {
   fresh();
   const { readFileSync } = await import('node:fs');
-  const gmail = readFileSync(`${root}/src/ts/content/index.ts`, 'utf8');
+  const gmail = readFileSync(`${root}src/ts/content/index.ts`, 'utf8');
   assert.ok(gmail.indexOf('initShiftArchive(GMAIL_QUICK_ACTIONS') > 0 && gmail.indexOf('initShiftArchive(GMAIL_QUICK_ACTIONS') < gmail.indexOf('markReadFirst.init()'));
-  assert.ok(readFileSync(`${root}/src/ts/outlook/index.ts`, 'utf8').includes('initShiftArchive(OUTLOOK_QUICK_ACTIONS'));
+  assert.ok(readFileSync(`${root}src/ts/outlook/index.ts`, 'utf8').includes('initShiftArchive(OUTLOOK_QUICK_ACTIONS'));
   for (const [site, selectors] of await siteMaps()) {
     assert.ok(selectors.list && selectors.byName.archive && selectors.byName.delete, site);
     assert.ok(selectors.byName.archive.startsWith(selectors.list) || selectors.byName.archive.includes(selectors.list), `${site}: archive is inside the row's own list`);
@@ -1792,6 +1773,3 @@ await test('move to inbox: a row that never goes gets the menu closed, a warning
     assert.equal(rig.state.checked, rowWasChecked, `ticks restored (was ${rowWasChecked})`);
   }
 });
-
-console.log(failed ? `${failed} failed` : 'all passed');
-process.exit(failed ? 1 : 0);

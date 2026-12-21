@@ -9,7 +9,7 @@ import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
 import { type VoiceInfo } from './texts.js';
 import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
-import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowInboxState } from '../shared/bundling.js';
+import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
 import { addReminderActions, applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
 
@@ -213,7 +213,7 @@ export default class Email {
 
   processBundle() {
     const tabs = this.pass.tabs;
-    const labels = this.getLabels().filter(label => !tabs.includes(label.title));
+    const labels = withoutTabLabels(this.getLabels(), tabs);
 
     if (this.isBundleable()) {
       const isStarred = isStarredRow(this.emailEl);
