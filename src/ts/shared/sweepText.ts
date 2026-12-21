@@ -1,6 +1,11 @@
 export type SweepWords = { count: number; stays: number; stayLabel: string; marksRead: boolean };
 
-const staysPart = ({ stays, stayLabel }: SweepWords, past: boolean) => (stays ? ` · ${stays} ${stayLabel} ${past ? 'stayed' : stays === 1 ? 'stays' : 'stay'}` : '');
+const stayVerb = (stays: number, past: boolean) => {
+  if (past) return 'stayed';
+  return stays === 1 ? 'stays' : 'stay';
+};
+
+const staysPart = ({ stays, stayLabel }: SweepWords, past: boolean) => (stays ? ` · ${stays} ${stayLabel} ${stayVerb(stays, past)}` : '');
 
 export const sweepTooltip = (words: SweepWords) =>
   `${words.count ? `Archive ${words.count}` : 'Nothing to archive'}${staysPart(words, false)}${words.count && words.marksRead ? ' · marks read' : ''}${words.count ? ' · Shift-click to delete' : ''}`;

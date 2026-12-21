@@ -51,7 +51,9 @@
   // Fake receive time of row n, newest first: three rows today (Wed 9 Dec 2026), three yesterday, then one a day.
   function rowDate(row, space) {
     const r = Math.max(row, 0);
-    const day = r < 3 ? 0 : r < 6 ? 1 : r + 1;
+    let day = r + 1;
+    if (r < 3) day = 0;
+    else if (r < 6) day = 1;
     const mins = 11 * 60 + 30 - (r % 3) * 47;
     const d = new Date(Date.UTC(2026, 11, 9 - day, 0, mins));
     const time = `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}${space}${d.getUTCHours() < 12 ? 'AM' : 'PM'}`;
@@ -63,7 +65,10 @@
   };
   const outlookDate = (row) => {
     const t = rowDate(row, ' ');
-    return { title: `${t.wd} ${t.m}/${t.dd}/${t.y} ${t.time}`, text: t.day === 0 ? t.time : t.day === 1 ? `${t.wd} ${t.time}` : `${t.m}/${t.dd}/${t.y}` };
+    let text = `${t.m}/${t.dd}/${t.y}`;
+    if (t.day === 0) text = t.time;
+    else if (t.day === 1) text = `${t.wd} ${t.time}`;
+    return { title: `${t.wd} ${t.m}/${t.dd}/${t.y} ${t.time}`, text };
   };
 
   function fakeEmail(row, k) {
@@ -301,7 +306,10 @@
       const closing = tok.startsWith('</');
       const tag = /^<\/?([a-zA-Z][\w:-]*)/.exec(tok)?.[1].toLowerCase();
       if (skipTag) {
-        if (tag === skipTag && !VOID.has(tag)) skipDepth += closing ? -1 : tok.endsWith('/>') ? 0 : 1;
+        if (tag === skipTag && !VOID.has(tag)) {
+          if (closing) skipDepth -= 1;
+          else if (!tok.endsWith('/>')) skipDepth += 1;
+        }
         if (!skipDepth) skipTag = null;
         continue;
       }
