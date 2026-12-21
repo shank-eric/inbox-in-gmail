@@ -1,7 +1,7 @@
 import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
-import { type LabelStats, hasBundleRow, labelSearchSlug, uniqueSenders } from '../shared/bundling.js';
+import { createRgba, el, escapeHtml, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
+import { type LabelStats, bundleCountHTML, hasBundleRow, labelSearchSlug, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundling.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';
@@ -95,7 +95,7 @@ export default class Bundle {
           <div class="qj aEe xY oZ-x3" style="background-color:${labelBGColor};"></div>
           <div class="yX xY " role="gridcell" tabindex="-1">
             <div id=":2f" class="yW label-link" style="color: ${textColor}; ${backgroundGradient};">
-              ${title}
+              ${escapeHtml(title)}
             </div>
           </div>
           <div class="xY a4W">
@@ -172,13 +172,21 @@ export default class Bundle {
   }
 
   addCount() {
-    const replacementHTML = `<span>${this.attrs.title}</span><span class="bundle-count">(${this.attrs.count})</span>`;
+    const { title, count, emails } = this.attrs;
+    const since = oldestUnreadSince(emails);
+    const age = since === null ? '' : ageText(since, Date.now());
+    const ageHTML = age ? `<span class="bundle-age" title="Oldest unread" data-since="${since}">${age}</span>` : '';
+    const replacementHTML = `<span>${escapeHtml(title)}</span>${bundleCountHTML(count, emails)}${ageHTML}`;
     this.replaceHtml('.label-link', replacementHTML);
   }
 
   addSenders() {
-    const replacementHTML = `${uniqueSenders(this.attrs.senders).map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${sender.name}</span>`).join(', ')}`;
-    this.replaceHtml('.bundle-senders', replacementHTML);
+    const names = uniqueSenders(this.attrs.senders)
+      .map(sender => `<span class="${sender.isUnread ? 'strong' : ''}">${escapeHtml(String(sender.name))}</span>`)
+      .join(', ');
+    const subject = newestSubject(this.attrs.emails);
+    const subjectHTML = subject ? el('span', { className: 'bundle-subject', textContent: ` - ${subject}` }).outerHTML : '';
+    this.replaceHtml('.bundle-senders', names + subjectHTML);
   }
 
   checkUnread() {
@@ -190,9 +198,13 @@ export default class Bundle {
   }
 
   replaceHtml(selector: string, html: string) {
-    const el = this.element!.querySelector(selector);
-    if (el && el.innerHTML !== html) {
-      el.innerHTML = html;
+    const target = this.element!.querySelector(selector);
+    const parsed = target?.cloneNode(false) as Element | undefined;
+    if (target && parsed) {
+      parsed.innerHTML = html;
+      if (target.innerHTML !== parsed.innerHTML) {
+        target.innerHTML = html;
+      }
     }
   }
 }
