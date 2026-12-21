@@ -92,6 +92,10 @@
       color: #5f6368;
       font-size: 12px;
 
+      &[hidden] {
+        display: none;
+      }
+
       input,
       select {
         padding: 6px 8px;
@@ -108,6 +112,33 @@
       gap: 12px;
     }
 
+    .reminder-scope {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+    }
+
+    .reminder-note {
+      margin: -4px 0 0;
+      color: #5f6368;
+      font-size: 12px;
+    }
+
+    .reminder-error {
+      margin: 0;
+      color: #d93025;
+      font-size: 13px;
+    }
+
     .reminder-actions {
       display: flex;
       justify-content: flex-end;
@@ -122,9 +153,19 @@
         cursor: pointer;
       }
 
-      .reminder-cancel {
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+
+      .reminder-cancel,
+      .reminder-open {
         background: transparent;
         color: #1a73e8;
+      }
+
+      .reminder-open {
+        margin-right: auto;
       }
 
       .reminder-submit {

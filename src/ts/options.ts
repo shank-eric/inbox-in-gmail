@@ -13,6 +13,9 @@ const AVATAR_SELECTOR = 'input[name=avatar]';
 const BUNDLE_ONE_SELECTOR = 'input[name=bundle-one]';
 const ROW_CHIPS_SELECTOR = 'input[name=row-chips]';
 const REMINDERS_SECTION_SELECTOR = 'input[name=reminders-section]';
+const CALENDAR_API_SELECTOR = 'input[name=calendar-api]';
+const CALENDAR_API_STATUS = '#calendar-api-status';
+const CALENDAR_API_ORIGINS = ['https://www.googleapis.com/*'];
 const VOICE_TEXTS_SELECTOR = 'input[name=voice-texts]';
 const ARCHIVE_MARKS_READ_SELECTOR = 'input[name=archive-marks-read]';
 const SELECTOR_WARNING_SELECTOR = 'input[name=selector-warning]';
@@ -262,6 +265,7 @@ async function restoreOptions() {
   setCheckbox(BUNDLE_ONE_SELECTOR, options.bundleOne);
   setCheckbox(ROW_CHIPS_SELECTOR, options.rowChips);
   setCheckbox(REMINDERS_SECTION_SELECTOR, options.remindersSection);
+  setCheckbox(CALENDAR_API_SELECTOR, options.calendarApi);
   setCheckbox(VOICE_TEXTS_SELECTOR, options.voiceTexts);
   setCheckbox(ARCHIVE_MARKS_READ_SELECTOR, options.archiveMarksRead);
   setCheckbox(SELECTOR_WARNING_SELECTOR, options.selectorWarning);
@@ -315,6 +319,32 @@ $input(BUNDLE_ONE_SELECTOR).addEventListener('click', () => saveSetting('bundleO
 $input(SELECTOR_WARNING_SELECTOR).addEventListener('click', () => saveSetting('selectorWarning', $input(SELECTOR_WARNING_SELECTOR).checked));
 $input(ROW_CHIPS_SELECTOR).addEventListener('click', () => saveSetting('rowChips', $input(ROW_CHIPS_SELECTOR).checked));
 $input(REMINDERS_SECTION_SELECTOR).addEventListener('click', () => saveSetting('remindersSection', $input(REMINDERS_SECTION_SELECTOR).checked));
+$input(CALENDAR_API_SELECTOR).addEventListener('click', async () => {
+  const box = $input(CALENDAR_API_SELECTOR);
+  const status = document.querySelector<HTMLElement>(CALENDAR_API_STATUS)!;
+  status.textContent = '';
+  if (!box.checked) {
+    saveSetting('calendarApi', false);
+    try {
+      await chrome.permissions.remove({ origins: CALENDAR_API_ORIGINS });
+    } catch (error) {
+      console.error('Inbox: could not drop Google Calendar access', error);
+    }
+    return;
+  }
+  let granted = false;
+  try {
+    granted = await chrome.permissions.request({ origins: CALENDAR_API_ORIGINS });
+  } catch (error) {
+    console.error('Inbox: could not ask for Google Calendar access', error);
+  }
+  if (granted) {
+    saveSetting('calendarApi', true);
+  } else {
+    box.checked = false;
+    status.textContent = 'Chrome did not allow access to Google Calendar, so editing stays off.';
+  }
+});
 $input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);

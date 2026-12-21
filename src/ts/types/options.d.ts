@@ -1,6 +1,7 @@
 interface InboxOptions {
   archiveMarksRead?: boolean;
   bundleOne?: boolean;
+  calendarApi?: boolean;
   emailAliases?: string;
   emailBundling?: string;
   emptyInboxImage?: string;

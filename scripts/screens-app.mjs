@@ -6,6 +6,7 @@
 //   ?hover=<n> draws the n-th visible Gmail row as hovered (its hover actions show)
 //   ?demo=reminders turns fixture rows into calendar reminders (two filed under a Chores label) dated from today's clock
 //   ?expand=1 (with a demo) clicks the first bundle row's Show emails button after load
+//   ?calendar=repeating|single|save-error (with ?options={"calendarApi":true}) answers the Calendar API messages with fake events; ?open=edit|new then opens the first reminder's Edit form (&scope=all picks "All reminders in the series") or the New reminder form once the page has loaded; save-error also presses Save
 //   ?dark=0 turns Gmail's dark look off (the capture's text is light, so the rows then read as blank: only for checking); Outlook is always the dark capture (its theme is baked into the saved page)
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -24,7 +25,11 @@ const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png'
 const shim = (search) => `<script>
 const q = new URLSearchParams(${JSON.stringify(search)});
 const options = Object.assign({}, q.get('options') ? JSON.parse(q.get('options')) : {});
-window.chrome = { runtime: { id: 'screens-fixture' }, storage: { local: { get: async () => ({ options }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } };
+const calendar = q.get('calendar');
+const eventAt = (id, extra) => ({ id, summary: 'Take out trash', description: 'bundle: Chores', start: { dateTime: '2026-12-21T09:00:00-05:00', timeZone: 'America/New_York' }, end: { dateTime: '2026-12-21T09:30:00-05:00', timeZone: 'America/New_York' }, ...extra });
+const answers = { repeating: { event: eventAt('abc_20261221T140000Z', { recurringEventId: 'abc' }), master: eventAt('abc', { recurrence: ['RRULE:FREQ=WEEKLY'] }) }, single: { event: eventAt('abc') } };
+const sendMessage = async (req) => calendar === 'save-error' && req.action !== 'get' ? { ok: false, reason: 'network' } : { ok: true, ...(answers[calendar === 'save-error' ? 'repeating' : calendar] ?? answers.single) };
+window.chrome = { runtime: { id: 'screens-fixture', sendMessage: calendar ? sendMessage : undefined }, storage: { local: { get: async () => ({ options }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener() {} } } };
 </script>`;
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -88,6 +93,11 @@ const kick = () => {
 kick();
 const hover = Number(new URLSearchParams(${JSON.stringify(search)}).get('hover'));
 if (${JSON.stringify(kind)} === 'gmail' && new URLSearchParams(${JSON.stringify(search)}).get('expand')) setTimeout(() => document.querySelector('.bundle-wrapper .show-emails')?.click(), 2500);
+const open = new URLSearchParams(${JSON.stringify(search)}).get('open');
+if (${JSON.stringify(kind)} === 'gmail' && open === 'new') setTimeout(async () => (await import('/js/content/calendarReminders.js')).openReminderDialog(), 2500);
+if (${JSON.stringify(kind)} === 'gmail' && open === 'edit') setTimeout(() => document.querySelector('.reminder-edit')?.click(), 2500);
+if (${JSON.stringify(kind)} === 'gmail' && open === 'edit' && new URLSearchParams(${JSON.stringify(search)}).get('scope') === 'all') setTimeout(() => document.querySelector('[name=scope][value=all]')?.click(), 3200);
+if (${JSON.stringify(kind)} === 'gmail' && open && new URLSearchParams(${JSON.stringify(search)}).get('calendar') === 'save-error') setTimeout(() => { const form = document.querySelector('.reminder-dialog'); form.querySelector('[name=title]').value += ' (edited)'; form.requestSubmit(); }, 3500);
 if (${JSON.stringify(kind)} === 'gmail' && hover) setInterval(() => [...document.querySelectorAll('tr.zA')].filter(r => r.getClientRects().length)[hover - 1]?.classList.add('aqw'), 100);
 </script>
 </body></html>`;
@@ -99,6 +109,7 @@ const server = http.createServer((req, res) => {
   let html = null;
   if (url.pathname === '/gmail/') html = page('gmail', url.search);
   else if (url.pathname.startsWith('/outlook/mail')) html = page('outlook', url.search);
+  else if (url.pathname === '/mail/' && url.searchParams.get('view') === 'pt') html = `<a href="https://calendar.google.com/calendar/event?eid=${Buffer.from('abc_20261221T140000Z cal@g').toString('base64url')}">event</a>`;
   if (html) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html); return; }
   const m = /^\/(css|js|images|html)\//.exec(url.pathname);
   let path = null;

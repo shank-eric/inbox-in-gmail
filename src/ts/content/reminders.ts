@@ -1,3 +1,5 @@
+import type { CalendarBody, CalendarEvent } from '../shared/calendarApi.js';
+
 const CALENDAR_ORIGIN = 'https://calendar.google.com';
 
 export const REMINDERS_SENDER = 'calendar-notification@google.com';
@@ -273,4 +275,120 @@ export const navigatePopup = (popup: { location: { href: string } } | null, url:
   } else {
     open(url);
   }
+};
+
+export const CUSTOM_REPEAT = 'custom';
+
+const KNOWN_RRULES: Record<string, Repeat> = {
+  'FREQ=DAILY': 'daily',
+  'BYDAY=MO,TU,WE,TH,FR;FREQ=WEEKLY': 'weekdays',
+  'FREQ=WEEKLY': 'weekly',
+  'FREQ=MONTHLY': 'monthly',
+  'FREQ=YEARLY': 'yearly',
+};
+
+const isRrule = (line: string) => /^RRULE:/i.test(line);
+
+export const repeatFromRecurrence = (recurrence?: string[]): Repeat | typeof CUSTOM_REPEAT => {
+  const rules = (recurrence ?? []).filter(isRrule);
+  if (!rules.length) {
+    return 'none';
+  }
+  return (rules.length === 1 && KNOWN_RRULES[rules[0].slice(6).toUpperCase().split(';').sort().join(';')]) || CUSTOM_REPEAT;
+};
+
+export const replaceRrule = (recurrence: string[] | undefined, repeat: string) => {
+  const rule = buildRrule(repeat);
+  return rule ? [rule, ...(recurrence ?? []).filter(line => !isRrule(line))] : [];
+};
+
+const BUNDLE_VALUE = /((?:^|<br\s*\/?>)[ \t]*)bundle:[ \t]*([^<\r\n]*)/im;
+
+export const eventBundle = (description?: string) => BUNDLE_VALUE.exec(description ?? '')?.[2].trim() ?? '';
+
+// Calendar may keep the description as HTML, so a line ends at a tag as well as a newline
+export const setBundleLine = (description: string, bundle: string) => {
+  if (!bundle) {
+    return description.replace(/((?:^|<br\s*\/?>)[ \t]*)bundle:[^<\r\n]*(?:\r?\n|<br\s*\/?>)?/im, (_, lead: string) => lead.replace(/[ \t]+$/, ''));
+  }
+  if (BUNDLE_VALUE.test(description)) {
+    return description.replace(BUNDLE_VALUE, (_, lead: string) => `${lead}${bundleLine(bundle)}`);
+  }
+  return description ? `${bundleLine(bundle)}\n${description}` : bundleLine(bundle);
+};
+
+export const wallDateTime = (date: string, time: string, plusMinutes = 0) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hours, minutes] = time.split(':').map(Number);
+  const at = new Date(Date.UTC(year, month - 1, day, hours, minutes + plusMinutes));
+  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}T${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}:00`;
+};
+
+export interface ReminderValues {
+  title: string;
+  date: string;
+  time: string;
+  repeat: string;
+  bundle: string;
+}
+
+export interface EventForm extends ReminderValues {
+  timeZone: string;
+  offset: string;
+  minutes: number;
+}
+
+const WALL_TIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/;
+const UTC_OFFSET = /(?:Z|[+-]\d{2}:\d{2})$/;
+
+export const formFromEvent = (event: CalendarEvent, master: CalendarEvent | undefined, fallbackZone: string): EventForm | null => {
+  const wall = WALL_TIME.exec(event.start?.dateTime ?? '');
+  if (!wall) {
+    return null;
+  }
+  const eventZone = event.start?.timeZone ?? master?.start?.timeZone;
+  const span = (Date.parse(event.end?.dateTime ?? '') - Date.parse(event.start!.dateTime!)) / 60000;
+  return {
+    title: event.summary ?? '',
+    date: wall[1],
+    time: wall[2],
+    repeat: repeatFromRecurrence((master ?? event).recurrence),
+    bundle: eventBundle(event.description),
+    timeZone: eventZone ?? fallbackZone,
+    offset: eventZone ? '' : (UTC_OFFSET.exec(event.start!.dateTime!)?.[0] ?? ''),
+    minutes: span > 0 ? span : 30,
+  };
+};
+
+export const patchBody = (event: CalendarEvent, base: EventForm, next: ReminderValues, keepRecurrence: boolean) => {
+  const body: CalendarBody = {};
+  if (next.title !== base.title) {
+    body.summary = next.title;
+  }
+  if (next.bundle !== base.bundle) {
+    body.description = setBundleLine(event.description ?? '', next.bundle);
+  }
+  const repeatChanged = !keepRecurrence && next.repeat !== base.repeat && !(next.repeat === 'none' && event.recurrence?.length);
+  if (repeatChanged) {
+    body.recurrence = replaceRrule(event.recurrence, next.repeat);
+  }
+  if (next.date !== base.date || next.time !== base.time || (repeatChanged && !event.start?.timeZone)) {
+    const zone = base.offset && !repeatChanged ? {} : { timeZone: base.timeZone };
+    body.start = { dateTime: wallDateTime(next.date, next.time) + base.offset, ...zone };
+    body.end = { dateTime: wallDateTime(next.date, next.time, base.minutes) + base.offset, ...zone };
+  }
+  return body;
+};
+
+export const insertBody = ({ title, date, time, repeat, bundle }: ReminderValues, timeZone: string, minutes = 30) => {
+  const start = startDate(date, repeat);
+  const rule = buildRrule(repeat);
+  return {
+    summary: title,
+    ...(bundle ? { description: bundleLine(bundle) } : {}),
+    start: { dateTime: wallDateTime(start, time), timeZone },
+    end: { dateTime: wallDateTime(start, time, minutes), timeZone },
+    ...(rule ? { recurrence: [rule] } : {}),
+    reminders: { useDefault: true },
+  };
 };
