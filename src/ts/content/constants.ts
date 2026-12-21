@@ -28,6 +28,7 @@ export const GMAIL_CLASSES = {
   EMAIL_SUBJECT: 'y6',
   EMAIL_SUBJECT_LINE: 'xT',
   EMAIL_ROW: 'zA',
+  TRASH_MARKER: 'aqM',
   // star button: current gmail marks only the unstarred one (aXw); older markup marked the starred one instead
   STAR_UNSTARRED: 'aXw',
   STAR_STARRED_LEGACY: 'T-KT-Jp',
