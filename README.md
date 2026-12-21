@@ -43,6 +43,9 @@ This option is used to determine how to treat emails sent to yourself.
 - Only emails with a subject containing the word "reminder" are treated as reminders. 
 - Leave the emails as they are. (Disable)
 
+#### Gmail's snooze times
+Open the popup from a Gmail tab to read, change or reset the morning, afternoon and evening times Gmail's own Snooze menu uses (saved to your Google account).
+
 #### Email Bundling
 This option is used to bundle emails by label in the inbox.
 

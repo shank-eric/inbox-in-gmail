@@ -110,6 +110,17 @@ const fakeOptionsPage = () => {
     '#snooze-preset-add': { ...element(), hidden: false },
     '#snooze-presets-error': { hidden: true },
     '#snooze-presets-incomplete': { hidden: true },
+    '#gmail-times-hint': { hidden: true, textContent: '' },
+    '#gmail-times-unavailable': { hidden: true, textContent: '' },
+    '#gmail-times': { hidden: true },
+    '#gmail-times-account': { textContent: '' },
+    '#gmail-times-defaults': { hidden: true },
+    '#gmail-times-status': { textContent: '' },
+    '#gmail-times-save': { ...element(), disabled: true },
+    '#gmail-times-reset': { ...element(), disabled: false },
+    '#gmail-time-morning': { ...element(), value: '', disabled: false },
+    '#gmail-time-afternoon': { ...element(), value: '', disabled: false },
+    '#gmail-time-evening': { ...element(), value: '', disabled: false },
   };
   const parse = selector => selector.match(/input\[name=([\w-]+)\](:checked)?/);
   const ready = [];
@@ -485,6 +496,150 @@ await test('popup: after a failed read the presets do not save over the real lis
   await flush();
   assert.deepEqual(s.sync.writes, []);
   assert.deepEqual(s.sync.data.snoozePresets, [{ day: 'fri', time: '16:00' }]);
+});
+
+// the popup asks the active tab; `answers` are what the tab sends back in turn, null stands for no receiver in the tab, 'closed' for a tab that took the message and went away (sendMessage rejects)
+const gmailTab = answers => {
+  const sent = [];
+  globalThis.chrome.tabs = {
+    query: async () => [{ id: 7 }],
+    sendMessage: async (id, request) => {
+      sent.push(request);
+      const answer = answers.shift();
+      if (answer === null) throw new Error('Could not establish connection. Receiving end does not exist.');
+      if (answer === 'closed') throw new Error('The message port closed before a response was received.');
+      return answer;
+    },
+  };
+  return sent;
+};
+const gmailTimes = page => ['morning', 'afternoon', 'evening'].map(name => page.ids[`#gmail-time-${name}`]);
+const setGmailTimes = (page, values) =>
+  gmailTimes(page).forEach((input, index) => {
+    input.value = values[index];
+    input.handlers.input();
+  });
+
+await test('popup: no Gmail tab answering hides the Gmail times and says where to open them from', async () => {
+  fresh();
+  gmailTab([null]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-unavailable'].hidden, true, 'not the red error');
+  assert.equal(page.ids['#gmail-times-hint'].hidden, false);
+  assert.equal(page.ids['#gmail-times-hint'].textContent, 'Open this from a Gmail tab to change these. If this is one, reload it and try again.');
+});
+
+await test('popup: no chrome.tabs at all reads the same as no answer', async () => {
+  fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-hint'].hidden, false);
+});
+
+await test('popup: Gmail times read from the tab fill the inputs and the account, and nothing writes until Save', async () => {
+  const s = fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: [[7, 5], [13, 0], [18, 30]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, false);
+  assert.equal(page.ids['#gmail-times-account'].textContent, 'me@example.com');
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['07:05', '13:00', '18:30']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, true);
+  setGmailTimes(page, ['08:00', '13:00', '18:30']);
+  assert.deepEqual(sent, [{ type: 'snooze-times', action: 'get' }], 'typing sent nothing');
+  assert.deepEqual(s.sync.writes, []);
+});
+
+await test('popup: nothing stored leaves the inputs empty, says defaults, and Save needs all three times', async () => {
+  fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: null }, { ok: true, account: 'me@example.com', times: [[9, 0], [14, 0], [19, 0]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['', '', '']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, false);
+  assert.equal(page.ids['#gmail-times-save'].disabled, true);
+  setGmailTimes(page, ['09:00', '14:00', '']);
+  page.ids['#gmail-times-save'].click();
+  assert.equal(sent.length, 1, 'two of three does not save');
+  setGmailTimes(page, ['09:00', '14:00', '19:00']);
+  assert.equal(page.ids['#gmail-times-save'].disabled, false);
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.deepEqual(sent[1], { type: 'snooze-times', action: 'save', times: [[9, 0], [14, 0], [19, 0]] });
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'Saved. Reload Gmail to see it.');
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, true);
+});
+
+await test('popup: a save that was never sent says nothing changed, any other failure says it may not have saved', async () => {
+  fresh();
+  gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }, { ok: false, sent: false }, { ok: false, sent: true }, 'closed', null, undefined]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, "Couldn't be saved. Nothing changed.");
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['08:00', '13:00', '18:00'], 'inputs kept');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.', 'tab went away after taking the message');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, "Couldn't be saved. Nothing changed.", 'no receiver in the tab');
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'It may not have saved. Reload Gmail to check.', 'no answer from the listener');
+  assert.equal(page.ids['#gmail-times-save'].disabled, false);
+});
+
+await test('popup: the inputs and both buttons are disabled while a request is out, and typing then cannot re-enable Save', async () => {
+  fresh();
+  let release;
+  gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  chrome.tabs.sendMessage = () => new Promise(resolve => (release = resolve));
+  page.ids['#gmail-times-save'].click();
+  await flush();
+  [...gmailTimes(page), page.ids['#gmail-times-save'], page.ids['#gmail-times-reset']].forEach(control => assert.equal(control.disabled, true));
+  release({ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] });
+  await flush();
+  [...gmailTimes(page), page.ids['#gmail-times-save'], page.ids['#gmail-times-reset']].forEach(control => assert.equal(control.disabled, false));
+});
+
+await test('popup: Reset to Gmail defaults sends reset and empties the inputs', async () => {
+  fresh();
+  const sent = gmailTab([{ ok: true, account: 'me@example.com', times: [[8, 0], [13, 0], [18, 0]] }, { ok: true, account: 'me@example.com', times: null }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  page.ids['#gmail-times-reset'].click();
+  await flush();
+  assert.deepEqual(sent[1], { type: 'snooze-times', action: 'reset' });
+  assert.deepEqual(gmailTimes(page).map(input => input.value), ['', '', '']);
+  assert.equal(page.ids['#gmail-times-defaults'].hidden, false);
+  assert.equal(page.ids['#gmail-times-status'].textContent, 'Saved. Reload Gmail to see it.');
+});
+
+await test('popup: a read the tab could not parse hides the inputs with a plain message', async () => {
+  fresh();
+  gmailTab([{ ok: false, sent: false }]);
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  assert.equal(page.ids['#gmail-times'].hidden, true);
+  assert.equal(page.ids['#gmail-times-unavailable'].textContent, "Couldn't read Gmail's snooze times. Reload Gmail and try again.");
 });
 
 await test('popup: the calendar id box saves after a good read', async () => {
