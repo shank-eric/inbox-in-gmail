@@ -20,6 +20,7 @@ import {
   notificationMessage,
   pad,
   parseNotificationSubject,
+  REMINDERS_SENDER,
   searchUrl,
   templateUrl,
 } from './reminders.js';
@@ -28,7 +29,6 @@ const { REMINDER_TITLE_CLASS: TITLE_CLASS, REMINDER_EDIT_CLASS: EDIT_CLASS, REMI
 const MARKER = REMINDER_ATTRIBUTE;
 const BUNDLE_LINE_CLASS = 'reminder-bundle-line';
 const LEARNED_CALENDAR_KEY = 'learnedRemindersCalendarId';
-const NOTIFICATION_SENDER = 'calendar-notification@google.com';
 const POPUP_NAME = 'inbox-reminder';
 const POPUP_FEATURES = 'popup,width=960,height=820';
 const FETCH_TIMEOUT_MS = 5000;
@@ -42,7 +42,7 @@ export const rawSubject = (row: Element) => row.querySelector(RAW_SUBJECT)?.text
 
 export const isCalendarReminderRow = (row: Element) =>
   isCalendarSubject(rawSubject(row)) &&
-  Array.from(row.querySelectorAll(GMAIL_SELECTORS.EMAIL_PARTICIPANTS)).some(sender => sender.getAttribute('email')?.toLowerCase() === NOTIFICATION_SENDER);
+  Array.from(row.querySelectorAll(GMAIL_SELECTORS.EMAIL_PARTICIPANTS)).some(sender => sender.getAttribute('email')?.toLowerCase() === REMINDERS_SENDER);
 
 export const clearCalendarReminder = (row: HTMLElement) => {
   if (!row.hasAttribute(MARKER)) {
@@ -215,7 +215,7 @@ export const processOpenReminders = (root: Element | null, row?: HTMLElement | n
   }
   const threadId = row?.matches(CALENDAR_ROWS) ? getLegacyThreadId(row) : null;
   const learn = !!threadId && getLegacyThreadId(root) === threadId;
-  root.querySelectorAll(`[email="${NOTIFICATION_SENDER}"]`).forEach(sender => {
+  root.querySelectorAll(`[email="${REMINDERS_SENDER}"]`).forEach(sender => {
     const message = notificationMessage(sender, root, GMAIL_SELECTORS.EMAIL_ROW, GMAIL_SELECTORS.MESSAGE_BODY) as Element | null;
     message?.querySelectorAll(GMAIL_SELECTORS.MESSAGE_BODY).forEach(body => {
       hideBundleLines(body);

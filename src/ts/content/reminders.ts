@@ -1,5 +1,8 @@
 const CALENDAR_ORIGIN = 'https://calendar.google.com';
 
+export const REMINDERS_SENDER = 'calendar-notification@google.com';
+export const REMINDERS_SEARCH = `from:${REMINDERS_SENDER} subject:(notification reminders)`;
+
 export const isCalendarSubject = (raw: string) => {
   const lower = raw.toLowerCase();
   return lower.includes('notification') && lower.includes('(reminders)');

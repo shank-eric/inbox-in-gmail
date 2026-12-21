@@ -1,4 +1,5 @@
 import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
+import { REMINDERS_SEARCH } from './reminders.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
@@ -188,6 +189,17 @@ export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
 export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(document.location.hash);
 // Gmail's #archive view, a thread opened from it (#archive/<id>) or a later page (#archive/p2); searches and labels are not Archive
 export const isInArchive = () => /^#archive(\/|\?|$)/i.test(document.location.hash);
+export const isInReminders = () => {
+  const [, query] = /^#search\/([^/?]*)/i.exec(document.location.hash) ?? [];
+  if (!query) {
+    return false;
+  }
+  try {
+    return decodeURIComponent(query.replace(/\+/g, ' ')).replace(/\s+/g, ' ').trim() === REMINDERS_SEARCH;
+  } catch {
+    return false;
+  }
+};
 export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
 export const isInSearch = () => /^#(search|advanced-search)\//.test(window.location.hash);
 export const isInSnoozedSearch = () => /(?:\/|\+|%20|\(|%28)(?:in|is)(?::|%3a)snoozed/i.test(window.location.hash);
