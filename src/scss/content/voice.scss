@@ -83,3 +83,14 @@
     }
   }
 }
+
+.a3s[data-voice-body] {
+  > :not(.voice-body) {
+    display: none;
+  }
+
+  .voice-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

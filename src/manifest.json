@@ -56,6 +56,15 @@
         "js/outlook.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://voice.google.com/*"
+      ],
+      "js": [
+        "js/voice.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
@@ -69,7 +78,8 @@
         "https://outlook.office.com/*",
         "https://outlook.office365.com/*",
         "https://outlook.cloud.microsoft/*",
-        "https://outlook.office.com.mcas.ms/*"
+        "https://outlook.office.com.mcas.ms/*",
+        "https://voice.google.com/*"
       ]
     }
   ]

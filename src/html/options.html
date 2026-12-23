@@ -95,7 +95,10 @@
         <div class="setting-content">
           Gmail: shows texts, group notices, voicemails and missed calls that Google Voice forwards by email as chat rows (an icon for each kind, the contact as the sender, the message text instead of the subject) with an Open in Voice button<br /><br />
           <input type="checkbox" name="voice-texts" id="voice-texts" />
-          <label for="voice-texts">Show Google Voice mail as chat rows</label>
+          <label for="voice-texts">Show Google Voice mail as chat rows</label><br /><br />
+          Group messages arrive by email with only a generic notice. With this on, the Google Voice page (voice.google.com) reads the group conversations you have open and the newest messages in its list, and Gmail rows for those messages show their real text. The text is kept in memory until the browser closes, is never synced or logged, and a row shows the generic notice when no single message matches the sender and minute. Chrome asks you to accept access to voice.google.com when the extension updates<br /><br />
+          <input type="checkbox" name="voice-group-text" id="voice-group-text" />
+          <label for="voice-group-text">Show the real text of Google Voice group messages (experimental)</label>
         </div>
       </div>
       <div class="setting">

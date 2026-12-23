@@ -4,10 +4,12 @@ import { createVoiceKindIcon, createVoiceOpenIcon } from '../shared/icons.js';
 import { getOptions } from '../shared/options.js';
 import { el, htmlToElements } from '../shared/utils.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
+import { parseDateTitle } from '../shared/bundling.js';
 import { type VoiceInfo, isVoiceSender, voiceInfo, voiceUrl } from './texts.js';
+import { groupText } from './voiceGroupText.js';
 
 const { CONTACT, TEXT, OPEN } = VOICE_CLASSES;
-const { EMAIL_PARTICIPANT_CONTAINERS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET } = GMAIL_SELECTORS;
+const { EMAIL_DATE, EMAIL_PARTICIPANT_CONTAINERS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET } = GMAIL_SELECTORS;
 const RAW_SUBJECT = `.bog span:not(.${TEXT})`;
 const THREAD_COUNT = `${EMAIL_PARTICIPANT_CONTAINERS} .bx0`;
 
@@ -23,6 +25,11 @@ const textWithAlt = (row: Element, selector: string) => {
 
 const isDraftMarker = (node: Element) => !node.children.length && !node.closest('[email]') && /^drafts?$/i.test(collapse(node.textContent));
 
+const rowMinute = (row: Element) => {
+  const time = parseDateTitle(row.querySelector(EMAIL_DATE)?.getAttribute('title') ?? '', null, new Date());
+  return time === null ? null : Math.floor(time / 60000);
+};
+
 export const readVoiceRow = (row: HTMLElement): VoiceInfo | null => {
   if (!getOptions().voiceTexts) {
     return null;
@@ -34,6 +41,10 @@ export const readVoiceRow = (row: HTMLElement): VoiceInfo | null => {
         fromName: sender.getAttribute('name'),
         subject: textWithAlt(row, RAW_SUBJECT),
         snippet: textWithAlt(row, EMAIL_SNIPPET),
+        groupText: contact => {
+          const minute = rowMinute(row);
+          return minute === null ? null : groupText(contact, minute);
+        },
       })
     : null;
 };
@@ -98,6 +109,9 @@ export const applyVoiceRow = (row: HTMLElement, info: VoiceInfo | null) => {
   }
   addOpenButton(row);
 };
+
+export const refreshGroupRows = () =>
+  document.querySelectorAll<HTMLElement>(`[${VOICE_ATTRIBUTE}="group"]`).forEach(row => applyVoiceRow(row, readVoiceRow(row)));
 
 const hasOnlyKindIcon = (avatar: HTMLElement, kind: string | null) =>
   kind ? avatar.childNodes.length === 1 && (avatar.firstChild as Element).getAttribute?.('data-kind') === kind : !avatar.firstChild;

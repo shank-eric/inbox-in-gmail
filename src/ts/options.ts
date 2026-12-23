@@ -17,6 +17,7 @@ const CALENDAR_API_SELECTOR = 'input[name=calendar-api]';
 const CALENDAR_API_STATUS = '#calendar-api-status';
 const CALENDAR_API_ORIGINS = ['https://www.googleapis.com/*'];
 const VOICE_TEXTS_SELECTOR = 'input[name=voice-texts]';
+const VOICE_GROUP_TEXT_SELECTOR = 'input[name=voice-group-text]';
 const ARCHIVE_MARKS_READ_SELECTOR = 'input[name=archive-marks-read]';
 const SELECTOR_WARNING_SELECTOR = 'input[name=selector-warning]';
 const EMPTY_IMAGE_INPUT = '#empty-inbox-image';
@@ -267,6 +268,8 @@ async function restoreOptions() {
   setCheckbox(REMINDERS_SECTION_SELECTOR, options.remindersSection);
   setCheckbox(CALENDAR_API_SELECTOR, options.calendarApi);
   setCheckbox(VOICE_TEXTS_SELECTOR, options.voiceTexts);
+  setCheckbox(VOICE_GROUP_TEXT_SELECTOR, options.voiceGroupText);
+  $input(VOICE_GROUP_TEXT_SELECTOR).disabled = !options.voiceTexts;
   setCheckbox(ARCHIVE_MARKS_READ_SELECTOR, options.archiveMarksRead);
   setCheckbox(SELECTOR_WARNING_SELECTOR, options.selectorWarning);
   $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
@@ -345,7 +348,11 @@ $input(CALENDAR_API_SELECTOR).addEventListener('click', async () => {
     status.textContent = 'Chrome did not allow access to Google Calendar, so editing stays off.';
   }
 });
-$input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked));
+$input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => {
+  $input(VOICE_GROUP_TEXT_SELECTOR).disabled = !$input(VOICE_TEXTS_SELECTOR).checked;
+  saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked);
+});
+$input(VOICE_GROUP_TEXT_SELECTOR).addEventListener('click', () => saveSetting('voiceGroupText', $input(VOICE_GROUP_TEXT_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);
 (Object.keys(listElements) as ListKey[]).forEach(key => {
