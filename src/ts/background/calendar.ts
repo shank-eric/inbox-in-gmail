@@ -7,6 +7,7 @@ import {
   type CalendarFailure,
   type CalendarRequest,
 } from '../shared/calendarApi.js';
+import { DAY_MS, MINUTE_MS } from '../shared/dates.js';
 import { hasRule, parseSimpleRule } from '../content/reminders.js';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
@@ -18,8 +19,8 @@ const TIMEOUT_MS = 10000;
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const CLIENT_ID = '847528611741-i1g6cttkkb0dm8kl1871hf32417i5br1.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const EXPIRY_MARGIN_MS = 60000;
-const PASSIVE_LOOKBACK_MS = 90 * 864e5;
+const EXPIRY_MARGIN_MS = MINUTE_MS;
+const PASSIVE_LOOKBACK_MS = 90 * DAY_MS;
 const PASSIVE_RUNS = 250;
 const FAILURES: Record<number, CalendarFailure> = { 401: 'auth', 403: 'forbidden', 404: 'not-found', 410: 'not-found' };
 

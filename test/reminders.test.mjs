@@ -6,6 +6,7 @@ import { load } from './compiled.mjs';
 globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
 
 const r = await load('content/reminders.js');
+const { pad2 } = await load('shared/dates.js');
 
 const b64url = text => Buffer.from(text).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const query = url => Object.fromEntries(new URL(url).searchParams);
@@ -350,7 +351,7 @@ test('repeatLabel: monthly, yearly and ended rules are phrased, Custom only for 
 
 test('nextOccurrence: the first date from now on for the simple rules, null for the rest', () => {
   const at = (start, rule) => r.nextOccurrence({ start: { dateTime: `${start}:00-05:00` }, recurrence: [rule] }, new Date(2026, 11, 21, 12, 0));
-  const text = date => date && `${date.getFullYear()}-${r.pad(date.getMonth() + 1)}-${r.pad(date.getDate())} ${r.pad(date.getHours())}:${r.pad(date.getMinutes())}`;
+  const text = date => date && `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
   assert.equal(text(at('2026-12-21T09:00', 'RRULE:FREQ=DAILY')), '2026-12-22 09:00');
   assert.equal(text(at('2026-12-21T13:00', 'RRULE:FREQ=DAILY')), '2026-12-21 13:00');
   assert.equal(text(at('2026-12-01T09:00', 'RRULE:FREQ=DAILY;INTERVAL=5')), '2026-12-26 09:00');
@@ -559,4 +560,22 @@ test('refreshedEvents: a failed refresh keeps the old events only on a network f
   assert.deepEqual(r.refreshedEvents(previous, { ok: false, reason: 'auth' }, 2000), []);
   assert.deepEqual(r.refreshedEvents(previous, null, 2000), []);
   assert.deepEqual(r.refreshedEvents(null, network, 2000), []);
+});
+
+test('new reminder values: next full hour, Chores bundle only when that label exists', () => {
+  assert.deepEqual(r.newReminderValues(new Date(2026, 11, 9, 14, 20), ['Chores']), { title: '', bundle: 'Chores', date: '2026-12-09', time: '15:00', repeat: 'none' });
+  assert.deepEqual(r.newReminderValues(new Date(2026, 11, 31, 23, 59), []), { title: '', bundle: '', date: '2027-01-01', time: '00:00', repeat: 'none' });
+});
+
+test('edit scopes: a single event keeps its own scope, an instance of a series offers this or all', () => {
+  const start = { dateTime: '2026-12-09T09:00:00-05:00', timeZone: 'America/New_York' };
+  const single = r.editScopes({ id: 'a', summary: 'One', start, end: start }, undefined, 'UTC');
+  assert.equal(single.choices, undefined);
+  assert.equal(single.scope.series, false);
+  const master = { id: 'm', summary: 'Series', start, end: start, recurrence: ['RRULE:FREQ=DAILY'] };
+  const both = r.editScopes({ id: 'm_1', summary: 'Series', start, end: start, recurringEventId: 'm' }, master, 'UTC');
+  assert.equal(both.scope.keepRecurrence, true);
+  assert.equal(both.choices.all.series, true);
+  assert.equal(r.editScopes({ id: 'm_1', start, end: start, recurringEventId: 'm' }, undefined, 'UTC'), null);
+  assert.match(r.saveError('forbidden'), /^Couldn't save: this Google account cannot edit that calendar\./);
 });

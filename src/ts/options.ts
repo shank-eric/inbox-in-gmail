@@ -1,4 +1,5 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
+import { WEEKDAY_NAMES, pad2, weekdayIndex } from './shared/dates.js';
 import { MAX_SNOOZE_PRESETS, SNOOZE_DAYS, isValidTime } from './shared/snooze.js';
 import type { TimesAnswer, TimesRequest, Times } from './content/snoozeTimes.js';
 import { el } from './shared/utils.js';
@@ -33,17 +34,7 @@ const SNOOZE_ADD = '#snooze-preset-add';
 const SNOOZE_ERROR = '#snooze-presets-error';
 const SNOOZE_INCOMPLETE = '#snooze-presets-incomplete';
 const NEW_SNOOZE_PRESET: SnoozePreset = { day: 'tomorrow', time: '09:00' };
-const SNOOZE_DAY_LABELS: Record<SnoozeDay, string> = {
-  today: 'Today',
-  tomorrow: 'Tomorrow',
-  mon: 'Monday',
-  tue: 'Tuesday',
-  wed: 'Wednesday',
-  thu: 'Thursday',
-  fri: 'Friday',
-  sat: 'Saturday',
-  sun: 'Sunday',
-};
+const snoozeDayLabel = (day: SnoozeDay) => (day === 'today' || day === 'tomorrow' ? `${day[0].toUpperCase()}${day.slice(1)}` : WEEKDAY_NAMES[weekdayIndex(day)]);
 
 // the options page's inputs are static markup in options.html, so these lookups always find them
 const $input = (selector: string) => document.querySelector<HTMLInputElement>(selector)!;
@@ -120,7 +111,7 @@ function renderPresets() {
   timeInputs = [];
   document.querySelector<HTMLElement>(SNOOZE_LIST)!.replaceChildren(
     ...presets.map(preset => {
-      const day = el('select', { className: 'snooze-preset__day', title: 'Day' }, SNOOZE_DAYS.map(value => el('option', { value, textContent: SNOOZE_DAY_LABELS[value] })));
+      const day = el('select', { className: 'snooze-preset__day', title: 'Day' }, SNOOZE_DAYS.map(value => el('option', { value, textContent: snoozeDayLabel(value) })));
       day.value = preset.day;
       day.addEventListener('change', () => {
         preset.day = day.value as SnoozeDay;
@@ -397,13 +388,12 @@ document.querySelector(SNOOZE_ADD)!.addEventListener('click', () => {
 });
 const GMAIL_TIME_IDS = ['#gmail-time-morning', '#gmail-time-afternoon', '#gmail-time-evening'];
 const GMAIL_STATUS = '#gmail-times-status';
-const pad = (value: number) => String(value).padStart(2, '0');
 const gmailTimeInputs = () => GMAIL_TIME_IDS.map($input);
 const $button = (selector: string) => document.querySelector<HTMLButtonElement>(selector)!;
 const gmailText = (selector: string, text: string) => (document.querySelector<HTMLElement>(selector)!.textContent = text);
 
 function showGmailTimes(times: Times | null) {
-  gmailTimeInputs().forEach((input, index) => (input.value = times ? `${pad(times[index][0])}:${pad(times[index][1])}` : ''));
+  gmailTimeInputs().forEach((input, index) => (input.value = times ? `${pad2(times[index][0])}:${pad2(times[index][1])}` : ''));
   document.querySelector<HTMLElement>('#gmail-times-defaults')!.hidden = !!times;
   updateGmailSave();
 }

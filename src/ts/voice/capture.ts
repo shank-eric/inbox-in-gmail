@@ -1,5 +1,5 @@
-import { type VoiceEntry, entriesFromList, entriesFromThread } from '../shared/voiceGroups.js';
-import { GROUP_THREAD, THREAD_PARAM, VOICE_SELECTORS } from './constants.js';
+import { type VoiceEntry, entriesFromList, entriesFromThread, groupThreadId } from '../shared/voiceGroups.js';
+import { VOICE_SELECTORS } from './constants.js';
 
 const {
   THREAD_ITEMS,
@@ -16,8 +16,8 @@ const {
 export const readAccount = (root: ParentNode) => /\(([^()\s]+@[^()\s]+)\)/.exec(root.querySelector(ACCOUNT)?.getAttribute('aria-label') ?? '')?.[1]?.toLowerCase() ?? null;
 
 export const readThread = (root: ParentNode, url: string): VoiceEntry[] => {
-  const thread = new URL(url).searchParams.get(THREAD_PARAM) ?? '';
-  if (!thread.includes(GROUP_THREAD)) {
+  const thread = groupThreadId(url);
+  if (!thread) {
     return [];
   }
   const items = Array.from(root.querySelectorAll(THREAD_ITEMS)).map(item => ({

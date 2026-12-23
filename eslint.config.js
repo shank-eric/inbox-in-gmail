@@ -5,6 +5,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const PURE_FILES = [
+  'content/dueTimer.ts',
+  'content/reminderRows.ts',
   'content/reminders.ts',
   'content/snoozeText.ts',
   'content/texts.ts',
@@ -13,10 +15,14 @@ const PURE_FILES = [
   'shared/calendarApi.ts',
   'shared/constants.ts',
   'shared/dateLabel.ts',
+  'shared/dates.ts',
+  'shared/labelColor.ts',
   'shared/personal.ts',
   'shared/reminder.ts',
   'shared/snooze.ts',
   'shared/sweepText.ts',
+  'shared/voiceGroups.ts',
+  'voice/constants.ts',
 ].map(file => `src/ts/${file}`);
 
 const CLASS_FILES = ['content/email.ts', 'content/bundle.ts', 'outlook/email.ts', 'outlook/bundle.ts'].map(file => `src/ts/${file}`);

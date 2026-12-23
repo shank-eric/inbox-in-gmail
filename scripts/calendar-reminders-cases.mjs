@@ -44,7 +44,7 @@ const keyEvent = (key, target) => {
   return event;
 };
 try {
-  const cal = await import('/js/content/calendarReminders.js');
+  const cal = { ...(await import('/js/content/calendarReminders.js')), ...(await import('/js/content/reminderActions.js')), ...(await import('/js/content/reminderEdit.js')) };
   const utils = await import('/js/content/emailUtils.js');
 
   // the sender counts as well as the subject

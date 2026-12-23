@@ -1,9 +1,10 @@
 
-export const SNOOZE_DAYS: readonly SnoozeDay[] = ['today', 'tomorrow', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const MAX_SNOOZE_PRESETS = 9;
-export const PAST_MARGIN_MS = 60_000;
+import { MINUTE_MS, WEEKDAY_ABBREVIATIONS, WEEK_ORDER, pad2, weekdayIndex } from './dates.js';
 
-const WEEKDAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+export const SNOOZE_DAYS = ['today', 'tomorrow', ...WEEK_ORDER.map(day => WEEKDAY_ABBREVIATIONS[day].toLowerCase())] as readonly SnoozeDay[];
+export const MAX_SNOOZE_PRESETS = SNOOZE_DAYS.length;
+export const PAST_MARGIN_MS = MINUTE_MS;
+
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export const isValidTime = (time: unknown): time is string => typeof time === 'string' && TIME_PATTERN.test(time);
@@ -36,7 +37,7 @@ export const resolvePreset = (preset: SnoozePreset, now: Date): Date => {
     const today = atDay(now, 0, preset.time);
     return preset.day === 'today' && isAhead(today, now) ? today : atDay(now, 1, preset.time);
   }
-  let offset = (WEEKDAY_INDEX[preset.day] - now.getDay() + 7) % 7;
+  let offset = (weekdayIndex(preset.day) - now.getDay() + 7) % 7;
   if (offset === 0 && !isAhead(atDay(now, 0, preset.time), now)) {
     offset = 7;
   }
@@ -111,6 +112,5 @@ export const presetParts = (preset: SnoozePreset, now: Date, daySeparator: strin
 export const roundPresetTime = (preset: SnoozePreset, stepMinutes: number): SnoozePreset => {
   const [hours, minutes] = preset.time.split(':').map(Number);
   const total = Math.min(Math.round((hours * 60 + minutes) / stepMinutes) * stepMinutes, 24 * 60 - stepMinutes);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return { day: preset.day, time: `${pad(Math.floor(total / 60))}:${pad(total % 60)}` };
+  return { day: preset.day, time: `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}` };
 };

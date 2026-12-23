@@ -6,12 +6,15 @@ import { TRACK_BUTTON_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
+import { applyRowChips, textOutside } from '../shared/rowChips.js';
+import { collapse } from '../shared/voiceGroups.js';
 import { type VoiceInfo } from './texts.js';
 import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
 import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowBundleTitles, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
-import { addReminderActions, applyCalendarTitle, applyDueChip, clearCalendarReminder, isCalendarReminderRow, rowEventBundle } from './calendarReminders.js';
+import { applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
+import { addReminderActions } from './reminderActions.js';
+import { applyDueChip, rowEventBundle } from './calendarSeries.js';
 import { labelColors } from './remindersList.js';
 
 import {
@@ -166,7 +169,7 @@ export default class Email {
     const subject = querySelectorText(EMAIL_SUBJECT, this.emailEl);
     // a reminder row hides a bare "Reminder" subject and shows its body instead
     if (!subject && hasClass(this.emailEl, REMINDER_EMAIL_CLASS)) {
-      return collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent).replace(/^-\s+/, '');
+      return collapse(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent).replace(/^-\s+/, '');
     }
     return subject;
   }
@@ -319,8 +322,8 @@ export default class Email {
     if (!subjectEl) {
       return;
     }
-    const subject = collapseText(subjectEl.querySelector(`.${VOICE_CLASSES.TEXT}`) ? textOutside(subjectEl, `.${VOICE_CLASSES.TEXT}`) : subjectEl.textContent);
-    const snippet = collapseText(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
+    const subject = collapse(subjectEl.querySelector(`.${VOICE_CLASSES.TEXT}`) ? textOutside(subjectEl, `.${VOICE_CLASSES.TEXT}`) : subjectEl.textContent);
+    const snippet = collapse(this.emailEl.querySelector(EMAIL_SNIPPET)?.textContent);
     // .aKS also holds non-invite quick actions, so only our calendar marker counts
     const hasInvite = !!this.emailEl.querySelector(`.${CALENDAR_ATTACHMENT_CLASS}`);
     applyRowChips(this.emailEl, subjectEl, subject, snippet, 'https://calendar.google.com/calendar/r', hasInvite);

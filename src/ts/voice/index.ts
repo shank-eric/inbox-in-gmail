@@ -1,4 +1,4 @@
-import { VOICE_LIMITS, VOICE_PUT, entryKey } from '../shared/voiceGroups.js';
+import { VOICE_PUT, VOICE_LIMITS, entryKey, unsentBatches, voiceCaptureOn } from '../shared/voiceGroups.js';
 import { readAccount, readList, readThread } from './capture.js';
 import { DEBOUNCE_MS, SENT_MAX, VOICE_SETTING, VOICE_TEXTS_SETTING } from './constants.js';
 
@@ -25,9 +25,8 @@ const scan = () => {
   if (sent.size > SENT_MAX) {
     sent.clear();
   }
-  const fresh = [...readThread(document, location.href), ...readList(document, new Date())].filter(entry => !sent.has(entryKey(entry)));
-  for (let at = 0; at < fresh.length; at += VOICE_LIMITS.putMax) {
-    const batch = fresh.slice(at, at + VOICE_LIMITS.putMax);
+  const entries = [...readThread(document, location.href), ...readList(document, new Date())];
+  for (const batch of unsentBatches(entries, sent, VOICE_LIMITS.putMax)) {
     chrome.runtime.sendMessage({ type: VOICE_PUT, account, entries: batch }).then(
       reply => {
         if (reply?.ok) {
@@ -55,7 +54,7 @@ const start = () => {
 
 const sync = async () => {
   const stored = await chrome.storage.sync.get([VOICE_SETTING, VOICE_TEXTS_SETTING]);
-  if (stored[VOICE_SETTING] === true && stored[VOICE_TEXTS_SETTING] !== false) {
+  if (voiceCaptureOn(stored[VOICE_SETTING], stored[VOICE_TEXTS_SETTING])) {
     start();
   } else {
     stop();

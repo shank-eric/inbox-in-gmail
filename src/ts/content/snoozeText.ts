@@ -1,15 +1,11 @@
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { MONTH_ABBREVIATIONS, clock12, clock24 } from '../shared/dates.js';
 
 // built by hand: toLocaleDateString would let the browser's locale change the text gmail parses
-export const gmailDateText = (date: Date) => `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+export const gmailDateText = (date: Date) => `${MONTH_ABBREVIATIONS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 
-export const gmailTimeTyped = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+export const gmailTimeTyped = clock24;
 
-export const gmailTimeShown = (date: Date) => {
-  const hours = date.getHours();
-  return `${hours % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
-};
+export const gmailTimeShown = clock12;
 
 const normalize = (text: string) =>
   text

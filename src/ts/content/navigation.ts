@@ -11,7 +11,7 @@ import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, REMINDERS_HASH, CLASSES as Conten
 import { moveCompose } from './composeMove.js';
 import { createCalendarReminderIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { openReminderDialog } from './calendarReminders.js';
+import { openReminderDialog } from './reminderEdit.js';
 
 const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;
@@ -64,7 +64,7 @@ export default {
     if (found) {
       // opening the bundle makes isOpenBundle true, so a one-mail bundle gets its row back
       const row = document.querySelector(`${INBOX_PANE} .${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`);
-      openBundle(slug, row ? eventGroupedTitle(row.getAttribute('data-inbox') ?? '', row.querySelector('.label-link')?.textContent?.trim() ?? '') : '');
+      openBundle(slug, row ? eventGroupedTitle(row.getAttribute('data-inbox') ?? '', row.querySelector(`.${ContentClasses.BUNDLE_LABEL_CLASS}`)?.textContent?.trim() ?? '') : '');
     } else if (window.location.hash === '#inbox') {
       // no bundle row ever appeared (emptied, or the user's own search): give the reloaded URL back
       window.location.replace(originalHash);

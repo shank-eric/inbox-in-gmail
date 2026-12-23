@@ -3,7 +3,8 @@ import { OUTLOOK_CLASSES, OUTLOOK_SELECTORS } from './constants.js';
 import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { applyRowChips, collapseText, textOutside } from '../shared/rowChips.js';
+import { applyRowChips, textOutside } from '../shared/rowChips.js';
+import { collapse } from '../shared/voiceGroups.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import {
   bundleKey,
@@ -229,8 +230,8 @@ export default class Email {
       return;
     }
     // no snippet class: read the row text minus our chips
-    const rowText = collapseText(textOutside(innerEl, `.${ROW_CHIPS_CLASS}`));
-    const subjectText = collapseText((subjectEl.querySelector(EMAIL_SUBJECT_TEXT) ?? subjectEl).textContent);
+    const rowText = collapse(textOutside(innerEl, `.${ROW_CHIPS_CLASS}`));
+    const subjectText = collapse((subjectEl.querySelector(EMAIL_SUBJECT_TEXT) ?? subjectEl).textContent);
     applyRowChips(this.emailEl, subjectEl, subjectText, rowText, `${location.origin}/calendar/`);
   }
 

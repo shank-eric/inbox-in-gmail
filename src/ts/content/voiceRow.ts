@@ -4,16 +4,15 @@ import { createVoiceKindIcon, createVoiceOpenIcon } from '../shared/icons.js';
 import { getOptions } from '../shared/options.js';
 import { el, htmlToElements } from '../shared/utils.js';
 import { CLASSES, GMAIL_SELECTORS } from './constants.js';
-import { parseDateTitle } from '../shared/bundling.js';
+import { dateTitleMinute } from '../shared/bundling.js';
 import { type VoiceInfo, isVoiceSender, voiceInfo, voiceUrl } from './texts.js';
 import { groupText } from './voiceGroupText.js';
+import { collapse } from '../shared/voiceGroups.js';
 
 const { CONTACT, TEXT, OPEN } = VOICE_CLASSES;
 const { EMAIL_DATE, EMAIL_PARTICIPANT_CONTAINERS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET } = GMAIL_SELECTORS;
 const RAW_SUBJECT = `.bog span:not(.${TEXT})`;
 const THREAD_COUNT = `${EMAIL_PARTICIPANT_CONTAINERS} .bx0`;
-
-const collapse = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
 const textOf = (row: Element, selector: string) => collapse(row.querySelector(selector)?.textContent);
 
@@ -25,10 +24,7 @@ const textWithAlt = (row: Element, selector: string) => {
 
 const isDraftMarker = (node: Element) => !node.children.length && !node.closest('[email]') && /^drafts?$/i.test(collapse(node.textContent));
 
-const rowMinute = (row: Element) => {
-  const time = parseDateTitle(row.querySelector(EMAIL_DATE)?.getAttribute('title') ?? '', null, new Date());
-  return time === null ? null : Math.floor(time / 60000);
-};
+const rowMinute = (row: Element) => dateTitleMinute(row.querySelector(EMAIL_DATE)?.getAttribute('title') ?? '', new Date());
 
 export const readVoiceRow = (row: HTMLElement): VoiceInfo | null => {
   if (!getOptions().voiceTexts) {

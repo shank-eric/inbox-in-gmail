@@ -138,8 +138,6 @@ const installClickGuard = () => {
   );
 };
 
-export const collapseText = (text: string | null | undefined) => (text || '').replace(/\s+/g, ' ').trim();
-
 // a space goes between block-level boxes only: inline runs (search highlights, split text nodes) stay one word
 export const textOutside = (el: Element, skipSelector: string) => {
   let text = '';

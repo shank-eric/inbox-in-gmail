@@ -120,7 +120,7 @@ let lastRow;
 try {
   const options = await import('/js/shared/options.js');
   await options.loadOptions({ list: '.bqY', all: '.bqY .bqX', byName: {} });
-  cal = await import('/js/content/calendarReminders.js');
+  cal = { ...(await import('/js/content/calendarReminders.js')), ...(await import('/js/content/reminderActions.js')), ...(await import('/js/content/reminderEdit.js')) };
   out.optionOn = options.getOptions().calendarApi;
 
   // an occurrence of a repeating reminder: the form is filled from it, with the scope choice and no blank popup

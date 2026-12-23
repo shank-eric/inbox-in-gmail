@@ -1,3 +1,5 @@
+import { DAY_MS, MINUTE_MS, hour24, isClock12, minuteOf, monthIndex } from './dates.js';
+
 export const VOICE_PUT = 'voice-put';
 export const VOICE_GET = 'voice-get';
 export const VOICE_UPDATED = 'voice-updated';
@@ -8,9 +10,32 @@ export const VOICE_LIMITS = {
   total: 2000,
   putMax: 100,
   getMax: 50,
-  ageMinutes: 45 * 24 * 60,
-  futureMinutes: 24 * 60,
+  ageMinutes: (45 * DAY_MS) / MINUTE_MS,
+  futureMinutes: DAY_MS / MINUTE_MS,
   mailTabs: 20,
+};
+
+export const ANSWER_TTL_MS = 30_000;
+const GROUP_THREAD = 'Group Message';
+const THREAD_PARAM = 'itemId';
+
+export const groupThreadId = (url: string) => {
+  const thread = new URL(url).searchParams.get(THREAD_PARAM) ?? '';
+  return thread.includes(GROUP_THREAD) ? thread : null;
+};
+
+export const voiceCaptureOn = (groupText: unknown, texts: unknown) => groupText === true && texts !== false;
+
+export const needsAnswer = (known: { at: number } | undefined, now: number) => !known || now - known.at > ANSWER_TTL_MS;
+
+export const replyTexts = (reply: { texts?: unknown } | undefined, count: number) => {
+  const texts = reply?.texts;
+  return Array.isArray(texts) ? Array.from({ length: count }, (_, index) => (typeof texts[index] === 'string' ? (texts[index] as string) : null)) : null;
+};
+
+export const unsentBatches = (entries: VoiceEntry[], sent: Set<string>, size: number) => {
+  const fresh = entries.filter(entry => !sent.has(entryKey(entry)));
+  return Array.from({ length: Math.ceil(fresh.length / size) }, (_, index) => fresh.slice(index * size, (index + 1) * size));
 };
 
 export interface VoiceEntry {
@@ -26,7 +51,6 @@ export interface VoiceQuery {
   minute: number;
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const HIDDEN_TAIL = /,\s*\p{L}+,\s*(\p{L}+)\s+(\d{1,2}),?\s+(\d{4}),\s*(\d{1,2}):(\d{2})\s*([AP]M)\.?\s*$/iu;
 const HIDDEN_HEAD = 'Message from ';
 const CLOCK = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i;
@@ -34,11 +58,11 @@ const REACTION = /^(?:(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})\uFE0F
 const ZERO_WIDTH = /[\u200b-\u200d\ufeff]/g;
 const OWN_SENDER = 'you';
 
-const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const collapse = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
 export const epochMinute = ({ year, month, day, hour, minute }: { year: number; month: number; day: number; hour: number; minute: number }) => {
   const date = new Date(year, month, day, hour, minute);
-  return date.getMonth() === month && date.getDate() === day ? Math.floor(date.getTime() / 60000) : null;
+  return date.getMonth() === month && date.getDate() === day ? minuteOf(date.getTime()) : null;
 };
 
 export const isReaction = (text: string) => REACTION.test(text.replace(ZERO_WIDTH, '').trim());
@@ -52,16 +76,16 @@ export const parseHiddenLine = (hidden: string, spanName = ''): { name: string; 
     return null;
   }
   const [, monthWord, day, year, hours, minutes, meridiem] = tail;
-  const month = MONTHS.indexOf(monthWord.slice(0, 3).toLowerCase());
+  const month = monthIndex(monthWord);
   const hour12 = Number(hours);
-  if (month < 0 || hour12 < 1 || hour12 > 12 || Number(minutes) > 59) {
+  if (month < 0 || !isClock12(hour12, Number(minutes))) {
     return null;
   }
   const minute = epochMinute({
     year: Number(year),
     month,
     day: Number(day),
-    hour: (hour12 % 12) + (meridiem.toUpperCase() === 'PM' ? 12 : 0),
+    hour: hour24(hour12, meridiem),
     minute: Number(minutes),
   });
   if (minute === null) {
@@ -98,13 +122,13 @@ export const listClockMinute = (stamp: string, now: Date) => {
     return null;
   }
   const hour12 = Number(match[1]);
-  if (hour12 < 1 || hour12 > 12 || Number(match[2]) > 59) {
+  if (!isClock12(hour12, Number(match[2]))) {
     return null;
   }
-  const hour = (hour12 % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+  const hour = hour24(hour12, match[3]);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, Number(match[2])).getTime();
-  const at = today - now.getTime() > 2 * 60000 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, hour, Number(match[2])).getTime() : today;
-  return Math.floor(at / 60000);
+  const at = today - now.getTime() > 2 * MINUTE_MS ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, hour, Number(match[2])).getTime() : today;
+  return minuteOf(at);
 };
 
 export interface ListRow {

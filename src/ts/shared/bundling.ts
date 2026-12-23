@@ -1,3 +1,5 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS, MONTH_ABBREVIATIONS, minuteOf, weekdayIndex } from './dates.js';
+
 // Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
 export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));
 
@@ -142,24 +144,20 @@ export const newestSubject = (emails: BundleEmail[]) => {
   return newest?.subject ?? '';
 };
 
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-const CLOCK_SKEW = 5 * MINUTE;
+const CLOCK_SKEW = 5 * MINUTE_MS;
 
 export const ageText = (since: number, now: number) => {
   const age = now - since;
   if (age < -CLOCK_SKEW) {
     return '';
   }
-  if (age < HOUR) {
-    return `${Math.max(1, Math.floor(age / MINUTE))}m`;
+  if (age < HOUR_MS) {
+    return `${Math.max(1, Math.floor(age / MINUTE_MS))}m`;
   }
-  if (age < DAY) {
-    return `${Math.floor(age / HOUR)}h`;
+  if (age < DAY_MS) {
+    return `${Math.floor(age / HOUR_MS)}h`;
   }
-  return `${Math.floor(age / DAY)}d`;
+  return `${Math.floor(age / DAY_MS)}d`;
 };
 
 export const oldestUnreadSince = (emails: BundleEmail[]) => {
@@ -274,7 +272,7 @@ const ENGLISH_MONTH_WORD =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const ENGLISH_DAY_WORD = 'mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?';
 const ENGLISH_WORD = new RegExp(`^(?:${ENGLISH_MONTH_WORD}|${ENGLISH_DAY_WORD}|am|pm)$`, 'i');
-const ENGLISH_MONTH = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+const ENGLISH_MONTH = new RegExp(`^(?:${MONTH_ABBREVIATIONS.join('|')})`, 'i');
 
 export const parseEnglishDate = (text: string, now: Date) => {
   const words = text.match(/\p{L}+/gu) ?? [];
@@ -289,10 +287,8 @@ export const parseEnglishDate = (text: string, now: Date) => {
   return date.getTime();
 };
 
-const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-
 export const parseWeekdayTime = (text: string, now: Date) => {
-  const weekday = WEEKDAYS.indexOf(text.slice(0, 3).toLowerCase());
+  const weekday = weekdayIndex(text);
   const time = weekday < 0 ? null : readTime(text.replace(/^\p{L}+\.?/u, DATE_GAP));
   if (!time) {
     return null;
@@ -303,3 +299,8 @@ export const parseWeekdayTime = (text: string, now: Date) => {
 
 export const parseDateTitle = (text: string, order: DateOrder | null, now: Date) =>
   hasNumericDate(text) ? parseNumericDate(text, order, now) : parseEnglishDate(text, now);
+
+export const dateTitleMinute = (title: string, now: Date) => {
+  const time = parseDateTitle(title, null, now);
+  return time === null ? null : minuteOf(time);
+};

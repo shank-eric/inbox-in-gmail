@@ -9,6 +9,7 @@ import {
   mergeEntries,
   sanitizeEntry,
 } from '../shared/voiceGroups.js';
+import { minuteOf } from '../shared/dates.js';
 
 const VOICE_ORIGIN = 'https://voice.google.com/';
 const MAIL_ORIGIN = 'https://mail.google.com/';
@@ -82,7 +83,7 @@ const put = (account: string, incoming: unknown[]) =>
     }
     const key = account.toLowerCase();
     const store = await readStore();
-    const { entries: merged, added } = mergeEntries(store[key] ?? [], entries, Math.floor(Date.now() / 60000));
+    const { entries: merged, added } = mergeEntries(store[key] ?? [], entries, minuteOf(Date.now()));
     if (!added) {
       return true;
     }
