@@ -31,7 +31,8 @@ export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';
 
 export const REMINDER_TOP_ATTRIBUTE = 'data-reminder-top';
 export const VOICE_ATTRIBUTE = 'data-voice';
-export const VOICE_CLASSES = { CONTACT: 'voice-contact', TEXT: 'voice-text', OPEN: 'voice-open' };
+export const VOICE_BODY_ATTRIBUTE = 'data-voice-body';
+export const VOICE_CLASSES = { CONTACT: 'voice-contact', TEXT: 'voice-text', OPEN: 'voice-open', BODY: 'voice-body' };
 export const VOICE_OWN_NODES = Object.values(VOICE_CLASSES)
   .map(name => `.${name}`)
   .join(', ');

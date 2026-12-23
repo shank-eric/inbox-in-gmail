@@ -75,10 +75,12 @@ const contactFromName = (name: string | null | undefined) => {
 
 const contactFromSubjectText = (contact: string) => contact.match(PHONE_AFTER_NAME)?.[1] ?? contact;
 
-const rowText = (kind: VoiceKind, contact: string, cut: string | null) => {
+export const genericGroupText = (contact: string) => (contact ? `Group message from ${contact}` : 'Group message');
+
+const rowText = (kind: VoiceKind, contact: string, cut: string | null, groupText: string | null) => {
   switch (kind) {
     case 'group':
-      return contact ? `Group message from ${contact}` : 'Group message';
+      return groupText || genericGroupText(contact);
     case 'missed-call':
       return 'Missed call';
     case 'voicemail':
@@ -95,11 +97,13 @@ export const voiceInfo = ({
   fromName,
   subject,
   snippet,
+  groupText,
 }: {
   fromEmail?: string | null;
   fromName?: string | null;
   subject: string;
   snippet: string;
+  groupText?: (contact: string) => string | null;
 }): VoiceInfo | null => {
   if (!isVoiceSender(fromEmail)) {
     return null;
@@ -114,7 +118,7 @@ export const voiceInfo = ({
   if (kind === 'text' && cut !== null && PICTURE.test(cut)) {
     kind = 'picture';
   }
-  return { kind, contact, text: rowText(kind, contact, cut) };
+  return { kind, contact, text: rowText(kind, contact, cut, kind === 'group' && contact ? (groupText?.(contact) ?? null) : null) };
 };
 
 export const voiceUrl = (kind: VoiceKind, pathname: string) => {
@@ -126,4 +130,22 @@ export const voiceUrl = (kind: VoiceKind, pathname: string) => {
   }
   const account = pathname.match(/^\/mail\/u\/(\d+)\//)?.[1] ?? '0';
   return `https://voice.google.com/u/${account}/${page}`;
+};
+
+export const openedGroupText = ({
+  fromEmail,
+  subject,
+  minute,
+  lookup,
+}: {
+  fromEmail: string | null;
+  subject: string;
+  minute: number | null;
+  lookup: (contact: string, minute: number) => string | null;
+}): string | null => {
+  if (minute === null) {
+    return null;
+  }
+  const info = voiceInfo({ fromEmail, subject, snippet: '', groupText: contact => lookup(contact, minute) });
+  return info?.kind === 'group' && info.text !== genericGroupText(info.contact) ? info.text : null;
 };

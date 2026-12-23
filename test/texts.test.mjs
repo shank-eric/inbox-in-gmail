@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const { cutSnippet, isVoiceSender, parseSubject, voiceInfo, voiceUrl } = await load('content/texts.js');
+const { cutSnippet, genericGroupText, isVoiceSender, openedGroupText, parseSubject, voiceInfo, voiceUrl } = await load('content/texts.js');
 
 const TEXT_FROM = '15550100.15550123.abcdefgh@txt.voice.google.com';
 const NOREPLY = 'voice-noreply@google.com';
@@ -65,6 +65,23 @@ test('group text: a fixed line with the sender, the generic notice is never show
     }),
     { kind: 'group', contact: 'Sam Sample', text: 'Group message from Sam Sample' }
   );
+});
+
+test('group text: a found message becomes the row text, the contact stays, and the lookup gets the contact', () => {
+  const asked = [];
+  const base = { fromEmail: NOREPLY, fromName: 'Google Voice', subject: 'New group message from Sam Sample.', snippet: ` - Google Voice. You have received a new group message${FOOTER}` };
+  assert.deepEqual(voiceInfo({ ...base, groupText: contact => (asked.push(contact), 'Dinner at 7?') }), { kind: 'group', contact: 'Sam Sample', text: 'Dinner at 7?' });
+  assert.deepEqual(asked, ['Sam Sample']);
+  assert.equal(voiceInfo({ ...base, groupText: () => null }).text, 'Group message from Sam Sample');
+  assert.equal(voiceInfo({ ...base, groupText: () => '' }).text, 'Group message from Sam Sample');
+  assert.equal(voiceInfo(base).text, 'Group message from Sam Sample');
+});
+
+test('group text lookup is only for group rows: a 1:1 text never asks', () => {
+  let asked = 0;
+  const info = voiceInfo({ fromEmail: TEXT_FROM, fromName: 'Pat Example (SMS)', subject: 'New text message from Pat Example (555) 010-0123', snippet: ` - Google Voice. Hi${REPLY_FOOTER}`, groupText: () => (asked++, 'x') });
+  assert.equal(info.text, 'Hi');
+  assert.equal(asked, 0);
 });
 
 test('group text whose snippet lacks the Voice prefix is still a group', () => {
@@ -183,4 +200,30 @@ test('Open in Voice URL: page by kind, account from the Gmail path, no account i
   assert.equal(voiceUrl('missed-call', '/mail/u/0/'), 'https://voice.google.com/u/0/calls');
   assert.equal(voiceUrl('text', '/mail/'), 'https://voice.google.com/u/0/messages');
   assert.equal(voiceUrl('text', '/mail/u/../x'), 'https://voice.google.com/u/0/messages');
+});
+
+test('opened group email: the found text, asked with the contact from the subject and the header minute', () => {
+  const asked = [];
+  const lookup = (contact, minute) => (asked.push([contact, minute]), 'Dinner at 7?');
+  const base = { fromEmail: NOREPLY, subject: 'New group message from Sam Sample.', minute: 29_700_000, lookup };
+  assert.equal(openedGroupText(base), 'Dinner at 7?');
+  assert.deepEqual(asked, [['Sam Sample', 29_700_000]]);
+});
+
+test('opened group email: no match, an empty answer or no header time leaves the generic body', () => {
+  const base = { fromEmail: NOREPLY, subject: 'New group message from Sam Sample.', minute: 29_700_000 };
+  assert.equal(openedGroupText({ ...base, lookup: () => null }), null);
+  assert.equal(openedGroupText({ ...base, lookup: () => '' }), null);
+  assert.equal(openedGroupText({ ...base, lookup: () => 'Dinner at 7?', minute: null }), null);
+  assert.equal(genericGroupText('Sam Sample'), 'Group message from Sam Sample');
+});
+
+test('opened email that is not a group message never asks', () => {
+  let asked = 0;
+  const lookup = () => (asked++, 'Dinner at 7?');
+  const base = { minute: 29_700_000, lookup };
+  assert.equal(openedGroupText({ ...base, fromEmail: NOREPLY, subject: 'New voicemail from Sam Sample' }), null);
+  assert.equal(openedGroupText({ ...base, fromEmail: TEXT_FROM, subject: 'New text message from Sam Sample (555) 010-0123' }), null);
+  assert.equal(openedGroupText({ ...base, fromEmail: 'someone@example.com', subject: 'New group message from Sam Sample.' }), null);
+  assert.equal(asked, 0);
 });

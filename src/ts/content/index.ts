@@ -13,7 +13,10 @@ import { startBundleAgeTimer } from '../shared/bundleAge.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
-import { loadOptions } from '../shared/options.js';
+import { getOptions, loadOptions, onOptionsChange } from '../shared/options.js';
+import { initVoiceGroupText } from './voiceGroupText.js';
+import { processOpenVoice } from './voiceMessage.js';
+import { refreshGroupRows } from './voiceRow.js';
 import { checkSelectors } from './selectorHealth.js';
 
 claimInstance();
@@ -51,6 +54,14 @@ async function initInboxReborn() {
   markReadFirst.init();
   leftNav.init();
   checkSelectors();
+  const refreshVoiceText = () => {
+    refreshGroupRows();
+    processOpenVoice(document.body);
+  };
+  initVoiceGroupText(refreshVoiceText);
+  onOptionsChange(
+    previous => (previous.voiceGroupText !== getOptions().voiceGroupText || previous.voiceTexts !== getOptions().voiceTexts) && refreshVoiceText()
+  );
 }
 
 if (document.head) {

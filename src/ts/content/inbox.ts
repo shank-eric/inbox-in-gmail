@@ -15,6 +15,7 @@ import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js'
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
 import { processOpenReminders } from './calendarReminders.js';
+import { processOpenVoice } from './voiceMessage.js';
 import { syncRemindersHeader } from './remindersSection.js';
 import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
@@ -90,6 +91,7 @@ export default {
     emailPreview.checkPreview();
     this.processEmails();
     processOpenReminders(document.body);
+    processOpenVoice(document.body);
     if (emailPreview.previewShowing) {
       processOpenReminders(emailPreview.getPreviewPane(), emailPreview.currentEmail);
     }

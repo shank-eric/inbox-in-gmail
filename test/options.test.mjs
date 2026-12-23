@@ -57,6 +57,7 @@ const fakeOptionsPage = () => {
     'reminders-section': [input('reminders-section', '')],
     'calendar-api': [input('calendar-api', '')],
     'voice-texts': [input('voice-texts', '')],
+    'voice-group-text': [input('voice-group-text', '')],
     'selector-warning': [input('selector-warning', '')],
     'email-aliases': [input('email-aliases', '')],
     'reminders-calendar-id': [input('reminders-calendar-id', '')],
@@ -216,7 +217,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, calendarApi: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, calendarApi: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceGroupText: false, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -330,6 +331,24 @@ await test('popup: Google Voice rows are on by default and a click saves only th
   page.click('voice-texts', '');
   await new Promise(r => setTimeout(r, 0));
   assert.deepEqual(s.sync.writes, [{ voiceTexts: false }]);
+});
+
+await test('popup: the group text box is off by default, follows the Voice rows box, and a click saves only that setting', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const box = page.inputs['voice-group-text'][0];
+  assert.equal(box.checked, false);
+  assert.equal(box.disabled, false);
+  box.checked = true;
+  page.click('voice-group-text', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ voiceGroupText: true }]);
+  const voice = page.inputs['voice-texts'][0];
+  voice.checked = false;
+  page.click('voice-texts', '');
+  assert.equal(box.disabled, true);
 });
 
 await test('popup: the selector warning checkbox is on by default, shows a stored off, and saves only itself', async () => {

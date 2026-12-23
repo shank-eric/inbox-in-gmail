@@ -74,6 +74,9 @@ export const applyBodyAttributes = () => {
   applyActionOrder();
 };
 
+const changeListeners: ((previous: Required<InboxOptions>) => void)[] = [];
+export const onOptionsChange = (listener: (previous: Required<InboxOptions>) => void) => changeListeners.push(listener);
+
 const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (!document.body) {
     document.addEventListener('DOMContentLoaded', () => applyOptions(null), { once: true });
@@ -106,6 +109,7 @@ const applyOptions = (previous: Required<InboxOptions> | null) => {
   if (!options.voiceTexts && previous.voiceTexts) {
     document.querySelectorAll(`[${VOICE_ATTRIBUTE}]`).forEach(clearVoiceRow);
   }
+  changeListeners.forEach(listener => listener(previous));
 };
 
 const handleStorageChange = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
