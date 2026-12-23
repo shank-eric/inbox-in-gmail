@@ -14,7 +14,8 @@ import { isStopped } from '../shared/lifecycle.js';
 import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
-import { processOpenReminders } from './calendarReminders.js';
+import { onEventBundlesChanged, processOpenReminders } from './calendarReminders.js';
+import { syncRemindersList } from './remindersList.js';
 import { syncRemindersHeader } from './remindersSection.js';
 import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
@@ -32,6 +33,16 @@ export default {
   // the elements the kept bundleObserver watches; a new pane, row or placeholder rebuilds it
   bundleObserved: null as { pane: HTMLElement; row: HTMLElement; placeholder: HTMLElement } | null,
   async observeEmails() {
+    onEventBundlesChanged(() => {
+      if (!isActiveInstance() || isStopped()) {
+        return;
+      }
+      try {
+        this.processPage();
+      } catch (error) {
+        console.error('Inbox for Gmail: list pass failed', error);
+      }
+    });
     const mainContainer = await observeForElement(document, '.AO');
     const observer = new MutationObserver(() => {
       observer.disconnect();
@@ -146,7 +157,7 @@ export default {
       const email = new Email(emailElement, prevDate, pass);
       prevDate = email.dateInfo.date;
 
-      const emailLabels = email.getLabels().map(label => label.title);
+      const emailLabels = email.bundleTitles();
 
       // Check for labels used for Tabs, and hide them from the row.
       if (currentTab) {
@@ -199,6 +210,7 @@ export default {
 
     document.body.toggleAttribute(SWEEP_ATTRIBUTE, isSweepView());
     syncRemindersHeader();
+    syncRemindersList();
     dateLabels.addDateLabels();
 
     const imgData = options.emptyInboxImage || '';

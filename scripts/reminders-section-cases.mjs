@@ -24,8 +24,39 @@ const PAGE = `<!doctype html><link rel="stylesheet" href="/css/content.css"><sty
 <div class="AO"><div class="bGI nH oy8Mbf" role="main" data-pane="inbox"><div class="D E G-atb" style="height:48px"></div><div class="Nr UI Nf vy"><div class="Nu tf aZ6"><div class="ae4"><div class="Cp"><div><table class="F cf zt" role="grid"><tbody id="list"></tbody></table></div></div></div></div></div></div></div>
 <script type="module">
 const optionOn = !location.search.includes('off');
+const api = location.search.includes('api');
+let skew = 0;
+const RealDate = Date;
+const timers = new Map();
+if (api) {
+  globalThis.Date = class extends RealDate {
+    constructor(...args) {
+      super(...(args.length ? args : [RealDate.now() + skew]));
+    }
+    static now() {
+      return RealDate.now() + skew;
+    }
+  };
+  const realSetTimeout = setTimeout;
+  const realClearTimeout = clearTimeout;
+  globalThis.setTimeout = (fn, delay, ...rest) => {
+    if (delay > 60000) {
+      const id = 'long' + timers.size + '-' + delay;
+      timers.set(id, { fn, delay });
+      return id;
+    }
+    return realSetTimeout(fn, delay, ...rest);
+  };
+  globalThis.clearTimeout = id => (timers.delete(id) ? undefined : realClearTimeout(id));
+}
+const asked = [];
 const listeners = [];
-window.chrome = { runtime: { id: 'cases' }, storage: { local: { get: async () => ({ options: { remindersSection: optionOn } }), set: async () => {} }, sync: { get: async () => ({}), set: async () => {} }, onChanged: { addListener: fn => listeners.push(fn) } } };
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const yesterday = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - 1, 6, 0);
+const at = (id, summary, hour, recurrence) => ({ id, summary, start: { dateTime: new Date(2020, 0, 1, hour, 0).toISOString() }, end: { dateTime: new Date(2020, 0, 1, hour, 30).toISOString() }, ...(recurrence ? { recurrence: [recurrence] } : {}) });
+const events = [at('e1', 'Take out trash', 9, 'RRULE:FREQ=DAILY'), at('e2', 'Pay rent', 6, 'RRULE:FREQ=WEEKLY;BYDAY=' + DAY_CODES[yesterday.getDay()]), at('e3', 'Water plants', 7, 'RRULE:FREQ=DAILY'), { ...at('e4', 'One shot', 9), start: { dateTime: new Date(Date.now() + 864e5).toISOString() } }, at('e5', 'Water bottle', 9, 'RRULE:FREQ=DAILY'), at('e6', 'Water bottle', 10, 'RRULE:FREQ=WEEKLY')];
+window.chrome = { runtime: { id: 'cases', sendMessage: async request => (request.action === 'list' && asked.push(request.passive) ? { ok: true, items: events.map(event => ({ ...event })) } : { ok: false, reason: 'bad-request' }) }, storage: { local: { get: async () => ({ options: { remindersSection: optionOn } }), set: async () => {} }, sync: { get: async () => (api ? { calendarApi: true, remindersCalendarId: 'cal@group.calendar.google.com' } : {}), set: async () => {} }, onChanged: { addListener: fn => listeners.push(fn) } } };
 const out = {};
 const list = document.getElementById('list');
 const SENDER = 'calendar-notification@google.com';
@@ -36,9 +67,9 @@ const row = ({ id, subject, email = 'pat@example.com', daysAgo = 0, label = '' }
   const date = stamp(daysAgo, 9);
   list.insertAdjacentHTML(
     'beforeend',
-    '<tr class="zA" id="' + id + '"><td class="oZ-x3 xY"></td><td class="xY"><div class="yW"><span email="' + email + '" name="Sender">Sender</span></div></td>' +
+    '<tr class="zA" id="' + id + '"><td class="oZ-x3 xY"></td><td class="xY yX"><div class="yW"><span email="' + email + '" name="Sender">Sender</span></div></td>' +
       '<td class="xY"><div class="xT">' + (label ? '<div class="yi"><div class="ar as"><div class="at" title="' + label + '"><div class="au"><div class="av" style="color: rgb(255, 255, 255)">' + label + '</div></div></div></div></div>' : '') +
-      '<div class="y6"><span class="bog"><span>' + subject + '</span></span></div></div></td>' +
+      '<div class="y6"><span class="bog"><span>' + subject + '</span></span></div><div class="y2"><span class="Zt"> - </span>body</div></div></td>' +
       '<td class="xW xY"><span title="' + date.toDateString() + ', ' + clock(date) + '">' + clock(date) + '</span></td>' +
       '<td class="bq4 xY"><ul class="bqY"><li class="bqX brq"></li><li class="bqX bru"></li></ul></td></tr>'
   );
@@ -65,6 +96,11 @@ try {
   row({ id: 'c', subject: 'Invoice', daysAgo: 1 });
   reminder('odd', 'Stretch', stamp(0, 9), { daysAgo: 2 });
   document.querySelector('#odd .bog span').textContent = 'Notification: Stretch @ Weekly from 9am (Reminders)';
+  if (api) {
+    reminder('once', 'One shot', stamp(0, 9));
+    reminder('twin', 'Water bottle', stamp(0, 9), { daysAgo: 1 });
+    reminder('unb', 'Take out trash', stamp(0, 9), { daysAgo: 1, label: 'Unbundled/Foo' });
+  }
   const order = () => Array.from(list.children, el => el.id || el.className.split(' ')[0]);
   out.domBefore = order();
   inbox.processEmails();
@@ -73,7 +109,20 @@ try {
   out.section = section();
   out.chore = [document.getElementById('chore').getAttribute('data-inbox'), document.getElementById('chore').hasAttribute('data-reminder-top')];
   out.header = Array.from(list.querySelectorAll('.reminders-header'), el => [el.textContent, list.firstElementChild === el]);
-  out.chips = ['r1', 'r2', 'odd'].map(id => { const chip = document.querySelector('#' + id + ' .reminder-due'); return chip ? [chip.textContent, chip.hasAttribute('data-overdue')] : null; });
+  await sleep(200);
+  out.chips = ['r1', 'r2', 'odd', 'chore', 'once'].map(id => { const chip = document.querySelector('#' + id + ' [data-reminder-due]'); return chip ? [chip.getAttribute('data-reminder-due'), chip.hasAttribute('data-reminder-overdue')] : null; });
+  out.asked = asked.slice();
+  out.twin = ['twin', 'unb'].map(id => { const chip = document.querySelector('#' + id + ' [data-reminder-due]'); return chip ? chip.getAttribute('data-reminder-due') : null; });
+  out.unbundledLabel = document.querySelector('#unb .reminder-bundle-label') !== null;
+  out.longTimers = Array.from(timers.values(), timer => timer.delay);
+  if (api) {
+    skew = 2 * 864e5;
+    Array.from(timers.values()).forEach(timer => timer.fn());
+    out.afterTimer = ['r1', 'r2'].map(id => { const chip = document.querySelector('#' + id + ' [data-reminder-due]'); return chip ? [chip.getAttribute('data-reminder-due'), chip.hasAttribute('data-reminder-overdue')] : null; });
+    skew = 0;
+  }
+  out.labels = ['r1', 'chore'].map(id => { const label = document.querySelector('#' + id + ' .reminder-bundle-label'); return label ? [label.textContent, label.closest('.yX') !== null, label.hasAttribute('style')] : null; });
+  out.rentDue = 'Due ' + DAYS[yesterday.getDay()];
   out.drawn = [top('r1') < top('a'), top('r1') < top('r2'), top('r2') < top('a'), top('a') < top('b'), top('b') < top('c')];
   const header = list.querySelector('.reminders-header');
   out.headerFirst = !!header && Math.round(header.getBoundingClientRect().top) < top('r1');
@@ -94,9 +143,9 @@ try {
   reminder('r3', 'Call back', stamp(0, 9));
   inbox.processEmails();
   await sleep(100);
-  out.cleanupBefore = [list.querySelectorAll('.reminders-header, .reminder-due').length, section().length, document.body.hasAttribute('data-inbox-reminders-section')];
+  out.cleanupBefore = [list.querySelectorAll('.reminders-header, [data-reminder-due]').length, section().length, document.body.hasAttribute('data-inbox-reminders-section')];
   cleanupGmail();
-  out.cleanupAfter = [list.querySelectorAll('.reminders-header, .reminder-due').length, section().length, document.body.hasAttribute('data-inbox-reminders-section')];
+  out.cleanupAfter = [list.querySelectorAll('.reminders-header, [data-reminder-due]').length, section().length, document.body.hasAttribute('data-inbox-reminders-section')];
 
   list.replaceChildren();
   reminder('t1', 'Take out trash', stamp(0, 9));
@@ -117,6 +166,61 @@ try {
   out.toggleOn = await toggle(true);
   pane.style.height = '';
   out.toggleOff2 = await toggle(false);
+
+  list.replaceChildren();
+  document.body.insertAdjacentHTML('beforeend', '<div role="navigation"><div class="TO"><div class="qj" style="border-color: rgb(1, 2, 3)"></div><a href="#label/For+Me"></a></div></div>');
+  const { bundleKey } = await import('/js/shared/bundling.js');
+  reminder('f1', 'Feed cat', stamp(0, 9), { label: 'Chores' });
+  reminder('f2', 'Walk dog', stamp(0, 9));
+  reminder('f3', 'Mow lawn', stamp(0, 9), { label: 'Chores' });
+  reminder('f4', 'Fix gate', stamp(0, 9));
+  reminder('f5', 'Water plants', stamp(0, 9), { label: 'Chores' });
+  reminder('f6', 'Sweep', stamp(0, 9), { label: 'Chores' });
+  reminder('f7', 'Dust', stamp(0, 9), { label: 'Unbundled/Chores' });
+  events.push(
+    { ...at('e7', 'Feed cat', 9, 'RRULE:FREQ=DAILY'), description: 'bundle: For Me' },
+    { ...at('e8', 'Walk dog', 9, 'RRULE:FREQ=DAILY'), description: 'Take the long way\\nbundle: for me' },
+    { ...at('e9', 'Mow lawn', 9, 'RRULE:FREQ=DAILY'), description: 'bundle: Garden' },
+    { ...at('e10', 'Fix gate', 9), start: { dateTime: new Date(Date.now() + 864e5).toISOString() }, description: 'bundle: For Me' },
+    { ...at('e11', 'Dust', 9, 'RRULE:FREQ=DAILY'), description: 'bundle: For Me' }
+  );
+  const names = { [bundleKey('Chores')]: 'Chores', [bundleKey('For Me')]: 'For Me', [bundleKey('Garden')]: 'Garden' };
+  const groups = () => Object.fromEntries(['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7'].map(id => [id, (document.getElementById(id).getAttribute('data-bundle-keys') ?? '').split(' ').filter(Boolean).map(key => names[key] ?? key).join(',')]));
+  const wrappers = () => Array.from(list.querySelectorAll('.bundle-wrapper'), el => el.getAttribute('data-bundle-slug')).sort();
+  const askedBefore = asked.length;
+  skew += 6 * 60 * 1000;
+  inbox.observeEmails();
+  inbox.processEmails();
+  out.bundlesBefore = { groups: groups(), wrappers: wrappers() };
+  await sleep(300);
+  out.bundlesLoaded = { groups: groups(), wrappers: wrappers(), style: list.querySelector('.bundle-wrapper[data-bundle-slug="For-Me"] .label-link')?.getAttribute('style') ?? '', asked: asked.slice(askedBefore) };
+  inbox.processEmails();
+  await sleep(100);
+  out.bundlesStable = { groups: groups(), asked: asked.slice(askedBefore) };
+  if (api && optionOn) {
+    const { eventGroupedTitle } = await import('/js/content/bundle.js');
+    const forMe = list.querySelector('.bundle-wrapper[data-bundle-slug="For-Me"]').getAttribute('data-inbox');
+    const chores = list.querySelector('.bundle-wrapper[data-bundle-slug="Chores"]').getAttribute('data-inbox');
+    out.eventTitles = [eventGroupedTitle(forMe, 'For Me'), eventGroupedTitle(chores, 'Chores')];
+    out.eventMarks = ['f1', 'f2', 'f3', 'f4', 'f7'].map(id => document.getElementById(id).getAttribute('data-event-bundle') === forMe);
+    row({ id: 'f8', subject: 'Garage door', label: 'For Me', daysAgo: 0 });
+    ['f2', 'f4', 'f8'].forEach(id => document.getElementById(id).insertAdjacentHTML('beforeend', '<span data-legacy-thread-id="' + id + '"></span>'));
+    inbox.processEmails();
+    document.body.insertAdjacentHTML('beforeend', '<div class="bGI" data-pane="bundle"><table><tbody><tr class="zA"><td class="xY"><span data-legacy-thread-id="other"></span></td></tr></tbody></table></div>');
+    const { bundleSearchHash } = await import('/js/shared/bundling.js');
+    location.hash = bundleSearchHash('For-Me', 'For Me');
+    inbox.processPage();
+    await sleep(1200);
+    out.alert = Array.from(document.querySelectorAll('.bundle-missing'), alert => alert.textContent);
+    location.hash = '#inbox';
+    document.querySelector('.bGI[data-pane="bundle"]').remove();
+    document.getElementById('f8').remove();
+  }
+  events.find(event => event.id === 'e7').description = 'plain';
+  skew += 6 * 60 * 1000;
+  inbox.processEmails();
+  await sleep(300);
+  out.bundlesChanged = { groups: groups(), wrappers: wrappers(), asked: asked.slice(askedBefore) };
 } catch (error) {
   out.error = String(error && error.stack || error);
 }
@@ -149,14 +253,20 @@ const run = async query => {
 };
 let on;
 let off;
+let withApi;
+let offApi;
 try {
   on = await run('');
   off = await run('?off');
+  withApi = await run('?api');
+  offApi = await run('?offapi');
 } finally {
   server.close();
 }
 assert.ok(on && !on.error, on?.error ?? 'the page produced no result');
 assert.ok(off && !off.error, off?.error ?? 'the off page produced no result');
+assert.ok(withApi && !withApi.error, withApi?.error ?? 'the api page produced no result');
+assert.ok(offApi && !offApi.error, offApi?.error ?? 'the offapi page produced no result');
 
 let failed = 0;
 const test = (name, fn) => {
@@ -187,7 +297,85 @@ test('on: a reminder filed under Chores stays in its bundle', () => {
 });
 
 test('on: a due-time chip on a dated reminder (tinted when the day has passed), none on an unparseable one', () => {
-  assert.deepEqual(on.chips, [['9:00 AM', false], ['Yesterday 6:00 AM', true], null]);
+  assert.deepEqual(on.chips.slice(0, 3), [['9:00 AM', false], ['Yesterday 6:00 AM', true], null]);
+});
+
+test('Calendar API on: the chip says when the series is due next, Overdue once that passed, nothing for a one-time reminder', () => {
+  assert.deepEqual(withApi.chips, [['Due Tomorrow', false], [withApi.rentDue, false], null, ['Overdue', true], null]);
+});
+
+test('Calendar API on: the inbox only ever asks for the list passively, and only once', () => {
+  assert.deepEqual(withApi.asked, [true]);
+});
+
+test('Calendar API on: two series sharing a title keep the notification chip, and an Unbundled reminder shows no bundle', () => {
+  assert.deepEqual(withApi.twin, ['9:00 AM', 'Due Tomorrow']);
+  assert.equal(withApi.unbundledLabel, false);
+});
+
+test('Calendar API on: one timer waits for the earliest due time, and firing it turns that chip Overdue', () => {
+  assert.equal(withApi.longTimers.length, 1);
+  assert.ok(withApi.longTimers[0] > 60000 && withApi.longTimers[0] <= 864e5 + 60000);
+  assert.deepEqual(withApi.afterTimer[0], ['Overdue', true]);
+});
+
+test('Calendar API on: a reminder row groups under its event\'s bundle, replacing its labels, once the series loads', () => {
+  const labels = { f1: 'Chores', f2: '', f3: 'Chores', f4: '', f5: 'Chores', f6: 'Chores', f7: '' };
+  assert.deepEqual(withApi.bundlesBefore.groups, { ...labels, f7: '' });
+  assert.deepEqual(withApi.bundlesLoaded.groups, { f1: 'For Me', f2: 'For Me', f3: 'Chores', f4: 'For Me', f5: 'Chores', f6: 'Chores', f7: '' });
+});
+
+test('Calendar API on: no matching bundle line, no Gmail label of that name or an Unbundled label falls back to the labels', () => {
+  assert.equal(withApi.bundlesLoaded.groups.f3, 'Chores');
+  assert.equal(withApi.bundlesLoaded.groups.f7, '');
+  assert.deepEqual(withApi.bundlesLoaded.wrappers, ['Chores', 'For-Me']);
+});
+
+test('Calendar API on: the bundle row takes its colour from the Gmail label of the same name', () => {
+  assert.match(withApi.bundlesLoaded.style, /rgba\(1, 2, 3, /);
+});
+
+test('Calendar API on: regrouping asks Calendar once, passively, and a second pass changes nothing', () => {
+  assert.deepEqual(withApi.bundlesLoaded.asked, [true]);
+  assert.deepEqual(withApi.bundlesStable.groups, withApi.bundlesLoaded.groups);
+  assert.deepEqual(withApi.bundlesStable.asked, [true]);
+});
+
+test('Calendar API on: a changed series regroups the row back to its labels', () => {
+  assert.equal(withApi.bundlesChanged.groups.f1, 'Chores');
+  assert.equal(withApi.bundlesChanged.groups.f2, 'For Me');
+  assert.deepEqual(withApi.bundlesChanged.asked, [true, true]);
+});
+
+test('Calendar API on, Reminders section off: the series still loads for the bundles, but no row gets a Due chip and no timer is armed', () => {
+  assert.deepEqual(offApi.asked, [true]);
+  assert.deepEqual(offApi.chips, [null, null, null, null, null]);
+  assert.deepEqual(offApi.twin, [null, null]);
+  assert.deepEqual(offApi.longTimers, []);
+});
+
+test('Calendar API on: an event-grouped bundle opens with a search for its reminder emails too, a label-only one does not', () => {
+  assert.deepEqual(withApi.eventTitles, ['For Me', '']);
+  assert.deepEqual(withApi.eventMarks, [true, true, false, true, false]);
+});
+
+test('Calendar API on: the opened bundle\'s alert names the emails the label search missed, never the event-grouped reminders', () => {
+  assert.equal(withApi.alert.length, 1);
+  assert.match(withApi.alert[0], /^1 email in this bundle isn't shown here: .*Garage door/);
+});
+
+test('Calendar API off: bundles stay label-driven', () => {
+  assert.deepEqual(on.bundlesLoaded.groups, { f1: 'Chores', f2: '', f3: 'Chores', f4: '', f5: 'Chores', f6: 'Chores', f7: '' });
+  assert.deepEqual(on.bundlesLoaded.asked, []);
+});
+
+test('Calendar API off: the chip keeps the notification time', () => {
+  assert.deepEqual(on.chips.slice(0, 2), [['9:00 AM', false], ['Yesterday 6:00 AM', true]]);
+});
+
+test('inbox reminder rows: no bundle label, the inbox groups them by bundle already', () => {
+  assert.deepEqual(on.labels, [null, null]);
+  assert.deepEqual(off.labels, [null, null]);
 });
 
 test('on: a heading is never left over a run of section rows, and the date sweep skips them', () => {
@@ -207,7 +395,7 @@ test('on: cleanup removes the header, chips, marks and the body attribute', () =
 test('off: no header, chip or mark, the list stays as Gmail draws it, and the sweep is unchanged', () => {
   assert.deepEqual(off.section, []);
   assert.deepEqual(off.header, []);
-  assert.deepEqual(off.chips, [null, null, null]);
+  assert.deepEqual(off.chips, [null, null, null, null, null]);
   assert.equal(off.display[0], 'block');
   assert.deepEqual(off.sweepToday, ['a', 'r1', 'b']);
   assert.deepEqual(off.domAfter, off.domBeforeRows);

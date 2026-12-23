@@ -17,14 +17,16 @@ export const CLASSES = {
   CALENDAR_EMAIL_CLASS: 'calendar-event',
   CALENDAR_ATTACHMENT_CLASS: 'calendar-attachment',
   REMINDER_EMAIL_CLASS: 'reminder',
-  REMINDER_DUE_CLASS: 'reminder-due',
   REMINDERS_HEADER_CLASS: 'reminders-header',
+  REMINDERS_LIST_CLASS: 'reminders-list',
   ROW_CHIPS_CLASS: 'row-chips',
   TIME_ROW: 'time-row',
   UNREAD_BUNDLE_CLASS: 'contains-unread',
   UNBUNDLED_PARENT_LABEL: 'Unbundled'
 };
 
+export const REMINDER_DUE_ATTRIBUTE = 'data-reminder-due';
+export const REMINDER_OVERDUE_ATTRIBUTE = 'data-reminder-overdue';
 export const TRACK_BUTTON_ATTRIBUTE = 'data-track-button';
 export const NOTICE_ID = 'inbox-notice';
 export const SNOOZE_ITEM_CLASS = 'ifg-snooze-item';

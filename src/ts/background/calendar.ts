@@ -3,9 +3,11 @@ import {
   type CalendarAnswer,
   type CalendarBody,
   type CalendarEvent,
+  type CalendarFailed,
   type CalendarFailure,
   type CalendarRequest,
 } from '../shared/calendarApi.js';
+import { hasRule, parseSimpleRule } from '../content/reminders.js';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
 const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+$/;
@@ -17,11 +19,13 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const CLIENT_ID = '847528611741-i1g6cttkkb0dm8kl1871hf32417i5br1.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 const EXPIRY_MARGIN_MS = 60000;
+const PASSIVE_LOOKBACK_MS = 90 * 864e5;
+const PASSIVE_RUNS = 250;
 const FAILURES: Record<number, CalendarFailure> = { 401: 'auth', 403: 'forbidden', 404: 'not-found', 410: 'not-found' };
 
-type Reply = { ok: true; json: CalendarEvent } | { ok: false; reason: CalendarFailure; status?: number };
+type Reply<T = CalendarEvent> = { ok: true; json: T } | { ok: false; reason: CalendarFailure; status?: number };
 
-const fail = (reason: CalendarFailure, status?: number): Reply => ({ ok: false, reason, ...(status ? { status } : {}) });
+const fail = (reason: CalendarFailure, status?: number): CalendarFailed => ({ ok: false, reason, ...(status ? { status } : {}) });
 
 const isId = (value: unknown): value is string => typeof value === 'string' && ID_PATTERN.test(value);
 
@@ -29,7 +33,7 @@ const isBody = (value: unknown): value is CalendarBody =>
   !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => BODY_KEYS.has(key));
 
 const validRequest = (request: unknown): request is CalendarRequest => {
-  const { type, action, calendarId, eventId, body, loginHint } = (request ?? {}) as Record<string, unknown>;
+  const { type, action, calendarId, eventId, body, loginHint, passive } = (request ?? {}) as Record<string, unknown>;
   if (type !== CALENDAR_API_MESSAGE || !isId(calendarId) || (loginHint !== undefined && !(typeof loginHint === 'string' && loginHint.length <= 254 && EMAIL_PATTERN.test(loginHint)))) {
     return false;
   }
@@ -40,6 +44,10 @@ const validRequest = (request: unknown): request is CalendarRequest => {
       return isId(eventId) && isBody(body);
     case 'insert':
       return isBody(body);
+    case 'list':
+      return passive === undefined || typeof passive === 'boolean';
+    case 'delete':
+      return isId(eventId);
     default:
       return false;
   }
@@ -72,7 +80,7 @@ const authorize = async (interactive: boolean, hint?: string) => {
   return token;
 };
 
-const getToken = async (hint?: string) => {
+const getToken = async (hint?: string, interactive = true) => {
   if (cached && cached.expires > Date.now() && cached.hint === hint) {
     return cached.token;
   }
@@ -80,6 +88,9 @@ const getToken = async (hint?: string) => {
   try {
     return await authorize(false, hint);
   } catch {
+    if (!interactive) {
+      return null;
+    }
     try {
       return await authorize(true, hint);
     } catch {
@@ -101,15 +112,25 @@ const send = async (token: string, method: string, url: string, body?: CalendarB
   }
 };
 
-const call = async (hint: string | undefined, method: string, url: string, body?: CalendarBody): Promise<Reply> => {
-  let token = await getToken(hint);
+let renewing: Promise<string | null> | null = null;
+
+const renewToken = (stale: string, hint: string | undefined, interactive: boolean) => {
+  if (cached?.token === stale) {
+    cached = null;
+  }
+  return (renewing ??= getToken(hint, interactive).finally(() => {
+    renewing = null;
+  }));
+};
+
+const call = async <T = CalendarEvent>(hint: string | undefined, method: string, url: string, { body, interactive = true }: { body?: CalendarBody; interactive?: boolean } = {}): Promise<Reply<T>> => {
+  let token = await getToken(hint, interactive);
   if (!token) {
     return fail('no-token');
   }
   let response = await send(token, method, url, body);
   if (response?.status === 401) {
-    cached = null;
-    token = await getToken(hint);
+    token = await renewToken(token, hint, interactive);
     response = token ? await send(token, method, url, body) : null;
   }
   if (!response) {
@@ -117,7 +138,7 @@ const call = async (hint: string | undefined, method: string, url: string, body?
   }
   if (response.ok) {
     try {
-      return { ok: true, json: (await response.json()) as CalendarEvent };
+      return { ok: true, json: (response.status === 204 ? {} : await response.json()) as T };
     } catch {
       return fail('http', response.status);
     }
@@ -128,7 +149,72 @@ const call = async (hint: string | undefined, method: string, url: string, body?
 const eventUrl = (calendarId: string, eventId?: string, query = '') =>
   `${API}/${encodeURIComponent(calendarId)}/events${eventId ? `/${encodeURIComponent(eventId)}` : ''}${query}`;
 
+const LIST_FIELDS = 'items(id,summary,description,start,end,recurrence,recurringEventId,status,htmlLink),nextPageToken';
+const LIST_PAGES = 8;
+
+const withNext = async (request: Extract<CalendarRequest, { action: 'list' }>, event: CalendarEvent, from: Date): Promise<CalendarEvent | null> => {
+  const passive = !!request.passive;
+  const query = `?timeMin=${encodeURIComponent(from.toISOString())}&maxResults=${passive ? PASSIVE_RUNS : 1}&fields=${encodeURIComponent('items(start,status),nextPageToken')}`;
+  const reply = await call<{ items?: CalendarEvent[]; nextPageToken?: string }>(request.loginHint, 'GET', `${eventUrl(request.calendarId, event.id)}/instances${query}`, { interactive: !passive });
+  if (!reply.ok) {
+    return event;
+  }
+  if (passive) {
+    return { ...event, runs: (reply.json.items ?? []).filter(item => item.status !== 'cancelled' && item.start).map(item => item.start!) };
+  }
+  const next = reply.json.items?.find(item => item.status !== 'cancelled');
+  if (next?.start) {
+    return { ...event, nextStart: next.start };
+  }
+  return reply.json.nextPageToken ? event : null;
+};
+
+const INSTANCE_CALLS = 5;
+
+const mapLimited = async <T, R>(list: T[], work: (item: T) => Promise<R>): Promise<R[]> => {
+  const out: R[] = new Array(list.length);
+  let index = 0;
+  const lane = async () => {
+    while (index < list.length) {
+      const at = index++;
+      out[at] = await work(list[at]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(INSTANCE_CALLS, list.length) }, lane));
+  return out;
+};
+
+const listEvents = async (request: Extract<CalendarRequest, { action: 'list' }>): Promise<CalendarAnswer> => {
+  const now = new Date();
+  const from = request.passive ? new Date(now.getTime() - PASSIVE_LOOKBACK_MS) : now;
+  const items: CalendarEvent[] = [];
+  let pageToken = '';
+  for (let page = 0; page < LIST_PAGES; page++) {
+    const query = `?singleEvents=false&showDeleted=false&maxResults=250&timeMin=${encodeURIComponent(from.toISOString())}&fields=${encodeURIComponent(LIST_FIELDS)}${pageToken}`;
+    const reply = await call<{ items?: CalendarEvent[]; nextPageToken?: string }>(request.loginHint, 'GET', eventUrl(request.calendarId, undefined, query), { interactive: !request.passive });
+    if (!reply.ok) {
+      return reply;
+    }
+    items.push(...(reply.json.items ?? []));
+    if (!reply.json.nextPageToken) {
+      break;
+    }
+    pageToken = `&pageToken=${encodeURIComponent(reply.json.nextPageToken)}`;
+  }
+  const upcoming = (event: CalendarEvent) => !(Date.parse(event.end?.dateTime ?? event.end?.date ?? '') < now.getTime());
+  const kept = items.filter(event => event.status !== 'cancelled' && !event.recurringEventId && isId(event.id) && (hasRule(event) || request.passive || upcoming(event)));
+  const resolved = await mapLimited(kept, async event => (hasRule(event) && (!request.passive || !parseSimpleRule(event.recurrence)) ? withNext(request, event, from) : event));
+  return { ok: true, items: resolved.filter((event): event is CalendarEvent => !!event) };
+};
+
 const run = async (request: CalendarRequest): Promise<CalendarAnswer> => {
+  if (request.action === 'list') {
+    return listEvents(request);
+  }
+  if (request.action === 'delete') {
+    const gone = await call(request.loginHint, 'DELETE', eventUrl(request.calendarId, request.eventId, '?sendUpdates=none'));
+    return gone.ok || gone.reason === 'not-found' ? { ok: true, deleted: true } : gone;
+  }
   if (request.action === 'get') {
     const event = await call(request.loginHint, 'GET', eventUrl(request.calendarId, request.eventId));
     if (!event.ok || !isId(event.json.recurringEventId)) {
@@ -139,8 +225,8 @@ const run = async (request: CalendarRequest): Promise<CalendarAnswer> => {
   }
   const saved =
     request.action === 'patch'
-      ? await call(request.loginHint, 'PATCH', eventUrl(request.calendarId, request.eventId, '?sendUpdates=none'), request.body)
-      : await call(request.loginHint, 'POST', eventUrl(request.calendarId, undefined, '?sendUpdates=none'), request.body);
+      ? await call(request.loginHint, 'PATCH', eventUrl(request.calendarId, request.eventId, '?sendUpdates=none'), { body: request.body })
+      : await call(request.loginHint, 'POST', eventUrl(request.calendarId, undefined, '?sendUpdates=none'), { body: request.body });
   return saved.ok ? { ok: true, event: saved.json } : saved;
 };
 

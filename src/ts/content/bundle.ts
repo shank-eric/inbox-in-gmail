@@ -1,6 +1,6 @@
-import { CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
+import { CLASSES, EVENT_BUNDLE_ATTRIBUTE, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
-import { createRgba, el, escapeHtml, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, randomNumber, untickRow } from '../shared/utils.js';
+import { bundleLabelStyle, el, escapeHtml, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, untickRow } from '../shared/utils.js';
 import { type LabelStats, bundleCountHTML, hasBundleRow, labelSearchSlug, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundling.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
@@ -18,6 +18,9 @@ export const isOpenBundle = (slug: string) => {
   const current = isInBundle() ? getCurrentBundle() : null;
   return !!current && (current === slug || labelSearchSlug(current) === slug);
 };
+
+export const eventGroupedTitle = (key: string, title: string) =>
+  getOptions().calendarApi && document.querySelector(`[${EVENT_BUNDLE_ATTRIBUTE}="${key}"]`) ? title : '';
 
 export default class Bundle {
   declare attrs: BundleStats;
@@ -58,9 +61,7 @@ export default class Bundle {
     const importantMarkerClass = checkImportantMarkers() ? '' : 'hide-important-markers';
     const { key, latest, slug, title } = this.attrs;
     const { emailEl } = latest;
-    const labels = latest.getLabels();
-    const label = labels.find(lab => lab.key === key)!;
-    const { darkerBg, labelBGColor, rawBGColors, textColor } = label;
+    const { darkerBg, labelBGColor, rawBGColors, textColor } = latest.bundleLook(key);
     if (!this.hasRow()) {
       document.querySelectorAll(`[data-inbox="bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
         emailRow.setAttribute('data-inbox', 'show-bundled');
@@ -71,21 +72,7 @@ export default class Bundle {
     document.querySelectorAll(`[data-inbox="show-bundled"][data-bundle-keys~="${key}"]`).forEach(emailRow => {
       emailRow.setAttribute('data-inbox', 'bundled');
     });
-    const randomStart = randomNumber(5, 19);
-    const titlePx = title.length * 6;
-    const randomMid = randomNumber(randomStart + titlePx, randomStart + titlePx + 25);
-    const randomEnd = randomNumber(randomMid, randomMid + 25);
-    const bgOpacities = darkerBg ? ['0.25', '0.75', '1'] : ['0.10', '0.5', '0.9'];
-    const [lighterBgColor, darkerBgColor, darkestBgColor] = bgOpacities.map(opacity => createRgba(rawBGColors[0], rawBGColors[1], rawBGColors[2], opacity));
-    const gradientColors = [
-      `${lighterBgColor} 0%`,
-      `${darkerBgColor} ${randomStart}px`,
-      `${darkestBgColor} ${randomMid}px`,
-      `${lighterBgColor} ${randomEnd}%`,
-      'rgba(0, 0, 0, 0) 100%',
-    ];
-
-    const backgroundGradient = `background: linear-gradient(90deg, ${gradientColors.join(', ')});`;
+    const labelStyle = bundleLabelStyle(title, rawBGColors, textColor, darkerBg);
 
     const bundleWrapper = htmlToElements(`
         <div class="${EMAIL_ROW} yO ${BUNDLE_WRAPPER_CLASS}" data-inbox="${key}" data-bundle-slug="${slug}" data-show-emails="false" style="">
@@ -94,7 +81,7 @@ export default class Bundle {
           <div class="WA xY ${importantMarkerClass}"></div>
           <div class="qj aEe xY oZ-x3" style="background-color:${labelBGColor};"></div>
           <div class="yX xY " role="gridcell" tabindex="-1">
-            <div id=":2f" class="yW label-link" style="color: ${textColor}; ${backgroundGradient};">
+            <div id=":2f" class="yW label-link" style="${labelStyle}">
               ${escapeHtml(title)}
             </div>
           </div>
@@ -126,7 +113,7 @@ export default class Bundle {
   }
 
   async handleBundleClick(e: MouseEvent) {
-    const { key, slug } = this.attrs;
+    const { key, slug, title } = this.attrs;
     if (hasClass(e.target as Element, 'show-emails')) {
       const bundleRow = e.currentTarget as HTMLElement;
       const currentlyShowing = bundleRow.getAttribute('data-show-emails') === 'true';
@@ -155,7 +142,7 @@ export default class Bundle {
         if (isInBundleFlag) {
           await observeForRemoval(document, '[data-pane="bundle"]');
         }
-        openBundle(slug);
+        openBundle(slug, eventGroupedTitle(key, title));
         await observeForElement(document, '[data-pane="bundle"]');
       }
       setCurrentBundle();

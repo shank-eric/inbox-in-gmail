@@ -3,6 +3,7 @@ import inbox from './inbox.js';
 import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES, REMINDERS_HASH } from './constants.js';
 import { createRemindersNavIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
+import { showRemindersList } from './remindersList.js';
 
 const {
   LEFT_MENU_BUTTON, INBOX_ROW, SNOOZED_ROW, LEFT_NAV_ROW, LEFT_NAV_ITEM, LEFT_NAV_ROW_LABEL, LEFT_NAV_ROW_PREFIX, LEFT_NAV_UNREAD_COUNT,
@@ -52,11 +53,11 @@ export default {
   // Gmail rebuilds the menu now and then, so this runs again from observeLabelNav and skips if the copy is there.
   insertCloneItems() {
     this.insertCloneItem({ className: ARCHIVE_ITEM_CLASS, hash: ARCHIVE_HASH, label: 'Archive' });
-    const reminders = this.insertCloneItem({ className: REMINDERS_ITEM_CLASS, hash: REMINDERS_HASH, label: 'Reminders' });
+    const reminders = this.insertCloneItem({ className: REMINDERS_ITEM_CLASS, hash: REMINDERS_HASH, label: 'Reminders', onClick: showRemindersList });
     reminders?.querySelector('.qj')?.appendChild(createRemindersNavIcon());
   },
   // Copies Snoozed, or Inbox while Snoozed is folded under More, so the copies always show next to Inbox.
-  insertCloneItem({ className, hash, label }: { className: string; hash: string; label: string }) {
+  insertCloneItem({ className, hash, label, onClick }: { className: string; hash: string; label: string; onClick?: () => void }) {
     const template = this.findMenuItem(SNOOZED_ROW) ?? this.findMenuItem(INBOX_ROW);
     if (!template || document.querySelector(`.${className}`)) {
       return null;
@@ -89,6 +90,7 @@ export default {
       event.preventDefault();
       event.stopPropagation();
       window.location.hash = hash;
+      onClick?.();
     });
     // appended rather than placed after Snoozed, so Gmail's own rows keep their positions. Goes next to Inbox,
     // not the template: a Snoozed row folded under More sits in More's hidden container

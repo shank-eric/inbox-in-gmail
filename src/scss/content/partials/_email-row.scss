@@ -10,7 +10,8 @@
   padding-top: 0;
 }
 
-.time-row {
+.time-row,
+.reminders-list-heading {
   display: flex;
   align-items: flex-end;
 
@@ -228,9 +229,44 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
   }
 
   &[data-reminder='calendar'] {
-    .bog span:not(.reminder-title, .reminder-due),
+    .bog span:not(.reminder-title) {
+      display: none;
+    }
+
     .y2 {
       display: none;
+    }
+
+    .y2[data-reminder-due] {
+      display: block;
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0;
+      line-height: 0;
+
+      > * {
+        display: none;
+      }
+
+      &::before {
+        content: ' - ';
+        font-size: 14px;
+        line-height: 20px;
+        white-space: pre;
+      }
+
+      &::after {
+        content: attr(data-reminder-due);
+        font-size: 14px;
+        line-height: 20px;
+      }
+
+      &[data-reminder-overdue]::after {
+        color: #d93025;
+      }
     }
 
     &.zE .reminder-title {
@@ -251,7 +287,7 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     }
 
     .reminder-edit {
-      display: flex;
+      display: none;
       flex: none;
       align-items: center;
       justify-content: center;
@@ -260,7 +296,6 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
       margin-left: 6px;
       color: #5f6368;
       cursor: pointer;
-      visibility: hidden;
 
       &:hover {
         color: #202124;
@@ -274,7 +309,7 @@ body:not([data-inbox-sweep]) & .time-row .sweep-button {
     }
 
     &:is(:hover, .aqw, .buL, .cP) .reminder-edit {
-      visibility: visible;
+      display: flex;
     }
   }
 

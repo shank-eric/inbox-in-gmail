@@ -1,3 +1,4 @@
+@import 'partials/inbox-column';
 @import 'avatar';
 @import 'bundle';
 @import 'calendar-event';
@@ -35,12 +36,7 @@
 
 .ar4 {
   //main-container
-  max-width: 2400px;
-  margin: 0 auto;
-
-  @media (min-width: 1200px) {
-    padding: 0 100px;
-  }
+  @include inbox-column;
 
   //no-emails-table
   .cf.TB {

@@ -303,3 +303,260 @@ test('chip: overdue turns over at local midnight and across a month end and a DS
   assert.equal(r.dueChip(new Date(2026, 2, 7, 9, 0), new Date(2026, 2, 8, 8, 0)).text, 'Yesterday 9:00 AM');
   assert.equal(r.dueChip(new Date(2026, 10, 1, 9, 0), new Date(2026, 10, 2, 8, 0)).overdue, true);
 });
+
+test('repeatLabel: known rules in words, anything else is Custom', () => {
+  const label = rule => r.repeatLabel(rule && [rule]);
+  assert.equal(label('RRULE:FREQ=DAILY'), 'Daily');
+  assert.equal(label('RRULE:FREQ=WEEKLY'), 'Weekly');
+  assert.equal(label('RRULE:FREQ=MONTHLY'), 'Monthly');
+  assert.equal(label('RRULE:FREQ=YEARLY'), 'Yearly');
+  assert.equal(label('rrule:freq=daily;interval=3'), 'Every 3 days');
+  assert.equal(label('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'), 'Every weekday');
+  assert.equal(label('RRULE:FREQ=WEEKLY;BYDAY=MO,WE'), 'Weekly on Mon, Wed');
+  assert.equal(label('RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR'), 'Every 2 weeks on Fri');
+  for (const rule of ['RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15', 'RRULE:FREQ=MONTHLY;BYDAY=MO,TU', 'RRULE:FREQ=MONTHLY;BYDAY=5MO', 'RRULE:FREQ=YEARLY;BYMONTH=2', 'RRULE:FREQ=HOURLY', 'RRULE:FREQ=WEEKLY;BYDAY=XX', 'RRULE:FREQ=DAILY;INTERVAL=0']) {
+    assert.equal(label(rule), 'Custom', rule);
+  }
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY', 'RRULE:FREQ=WEEKLY']), 'Custom');
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY', 'EXDATE:20261214T140000Z']), 'Daily');
+  assert.equal(r.repeatLabel(), 'Custom');
+});
+
+test('repeatLabel: monthly, yearly and ended rules are phrased, Custom only for the rest', () => {
+  const now = new Date(2027, 0, 10);
+  const label = rule => r.repeatLabel([rule], now);
+  assert.equal(label('RRULE:FREQ=MONTHLY;INTERVAL=6'), 'Every 6 months');
+  assert.equal(label('RRULE:FREQ=MONTHLY;INTERVAL=3'), 'Every 3 months');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=1'), 'Monthly on the 1st');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=22'), 'Monthly on the 22nd');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=13'), 'Monthly on the 13th');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=-1'), 'Monthly on the last day');
+  assert.equal(label('RRULE:FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=3'), 'Every 2 months on the 3rd');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYDAY=1MO'), 'Monthly on the first Monday');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYDAY=2TU'), 'Monthly on the second Tuesday');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYDAY=-1FR'), 'Monthly on the last Friday');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYDAY=TH;BYSETPOS=3'), 'Monthly on the third Thursday');
+  assert.equal(label('RRULE:FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=5'), 'Yearly on Mar 5');
+  assert.equal(label('RRULE:FREQ=DAILY;UNTIL=20270601'), 'Daily, until Jun 1');
+  assert.equal(label('RRULE:FREQ=DAILY;UNTIL=20270601T120000'), 'Daily, until Jun 1');
+  assert.equal(label('RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=5'), 'Weekly on Mon, 5 times');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=1;COUNT=1'), 'Monthly on the 1st, 1 time');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYDAY=1MO;UNTIL=20271231'), 'Monthly on the first Monday, until Dec 31');
+  assert.equal(label('RRULE:FREQ=DAILY;UNTIL=20300601'), 'Daily, until Jun 1, 2030');
+  assert.equal(label('RRULE:FREQ=DAILY;UNTIL=20261231T120000'), 'Daily, until Dec 31, 2026');
+  assert.equal(label('RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=2'), 'Custom');
+  assert.equal(r.rawRule(['EXDATE:20261214T140000Z', 'RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15']), 'RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15');
+});
+
+test('nextOccurrence: the first date from now on for the simple rules, null for the rest', () => {
+  const at = (start, rule) => r.nextOccurrence({ start: { dateTime: `${start}:00-05:00` }, recurrence: [rule] }, new Date(2026, 11, 21, 12, 0));
+  const text = date => date && `${date.getFullYear()}-${r.pad(date.getMonth() + 1)}-${r.pad(date.getDate())} ${r.pad(date.getHours())}:${r.pad(date.getMinutes())}`;
+  assert.equal(text(at('2026-12-21T09:00', 'RRULE:FREQ=DAILY')), '2026-12-22 09:00');
+  assert.equal(text(at('2026-12-21T13:00', 'RRULE:FREQ=DAILY')), '2026-12-21 13:00');
+  assert.equal(text(at('2026-12-01T09:00', 'RRULE:FREQ=DAILY;INTERVAL=5')), '2026-12-26 09:00');
+  assert.equal(text(at('2026-12-01T09:00', 'RRULE:FREQ=WEEKLY')), '2026-12-22 09:00');
+  assert.equal(text(at('2026-12-01T09:00', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TH')), '2026-12-24 09:00');
+  assert.equal(text(at('2026-12-07T09:00', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')), '2027-01-04 09:00');
+  assert.equal(text(at('2026-12-26T09:00', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR')), '2026-12-28 09:00');
+  assert.equal(text(at('2026-01-31T09:00', 'RRULE:FREQ=MONTHLY')), '2026-12-31 09:00');
+  assert.equal(text(at('2026-11-15T09:00', 'RRULE:FREQ=MONTHLY')), '2027-01-15 09:00');
+  assert.equal(text(at('2024-02-29T09:00', 'RRULE:FREQ=YEARLY')), '2028-02-29 09:00');
+  assert.equal(text(at('2026-12-21T13:00', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU')), '2026-12-21 13:00');
+  assert.equal(text(at('2026-12-21T09:00', 'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU')), '2026-12-27 09:00');
+  assert.equal(at('2026-12-01T09:00', 'RRULE:FREQ=DAILY;COUNT=3'), null);
+  assert.equal(r.nextOccurrence({ start: {}, recurrence: ['RRULE:FREQ=DAILY'] }), null);
+});
+
+test('parseSimpleRule: WKST changes nothing, so a WKST weekly rule is Weekly, not Custom', () => {
+  assert.equal(r.repeatLabel(['RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=MO,WE']), 'Weekly on Mon, Wed');
+  assert.equal(r.repeatLabel(['RRULE:WKST=MO;FREQ=WEEKLY']), 'Weekly');
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY;COUNT=5']), 'Daily, 5 times');
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY;UNTIL=20270101'], new Date(2027, 0, 10)), 'Daily, until Jan 1');
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY;UNTIL=nope']), 'Custom');
+  assert.equal(r.repeatLabel(['RRULE:FREQ=DAILY;COUNT=0']), 'Custom');
+});
+
+test('nextOccurrence: a date-time UNTIL is inclusive, so the instance on it still shows', () => {
+  const next = rule => r.nextOccurrence({ start: { dateTime: '2026-12-01T09:00:00-05:00' }, recurrence: [rule] }, new Date(2026, 11, 22, 8, 0));
+  assert.equal(next('RRULE:FREQ=DAILY;UNTIL=20261222T140000Z').getDate(), 22);
+  assert.equal(next('RRULE:FREQ=DAILY;UNTIL=20261222T090000').getDate(), 22);
+  assert.equal(next('RRULE:FREQ=DAILY;UNTIL=20261222T085900'), null);
+});
+
+test('WKST other than MO with INTERVAL above 1 is not simple (the background answers it)', () => {
+  assert.equal(r.parseSimpleRule(['RRULE:FREQ=WEEKLY;WKST=SU;INTERVAL=2;BYDAY=SU,MO']), null);
+  assert.equal(r.repeatLabel(['RRULE:FREQ=WEEKLY;WKST=SU;INTERVAL=2;BYDAY=SU,MO']), 'Custom');
+  assert.ok(r.parseSimpleRule(['RRULE:FREQ=WEEKLY;WKST=SU;BYDAY=SU,MO']));
+  assert.ok(r.parseSimpleRule(['RRULE:FREQ=WEEKLY;WKST=MO;INTERVAL=2;BYDAY=SU,MO']));
+});
+
+test('nextOccurrence: UNTIL and COUNT end the series, a series still running keeps its next date', () => {
+  const next = (start, rule) => r.nextOccurrence({ start: { dateTime: `${start}:00-05:00` }, recurrence: [rule] }, new Date(2026, 11, 21, 12, 0));
+  const day = date => date && `${date.getMonth() + 1}/${date.getDate()}`;
+  assert.equal(next('2026-12-01T09:00', 'RRULE:FREQ=DAILY;UNTIL=20261215'), null);
+  assert.equal(next('2026-12-01T09:00', 'RRULE:FREQ=DAILY;UNTIL=20261215T140000Z'), null);
+  assert.equal(day(next('2026-12-01T09:00', 'RRULE:FREQ=DAILY;UNTIL=20261231')), '12/22');
+  assert.equal(next('2026-12-01T09:00', 'RRULE:FREQ=DAILY;COUNT=20'), null);
+  assert.equal(day(next('2026-12-01T09:00', 'RRULE:FREQ=DAILY;COUNT=30')), '12/22');
+  assert.equal(next('2026-12-01T09:00', 'RRULE:FREQ=WEEKLY;COUNT=3'), null);
+  assert.equal(day(next('2026-12-01T09:00', 'RRULE:FREQ=WEEKLY;COUNT=4')), '12/22');
+  assert.equal(next('2026-12-01T09:00', 'RRULE:FREQ=WEEKLY;UNTIL=20261215'), null);
+  assert.equal(next('2026-01-15T09:00', 'RRULE:FREQ=MONTHLY;COUNT=2'), null);
+  assert.equal(day(next('2026-01-15T09:00', 'RRULE:FREQ=MONTHLY;WKST=SU')), '1/15');
+});
+
+test('nextOccurrence: start.dateTime is an instant shown in the viewer zone, compared with now as instants', () => {
+  const event = { start: { dateTime: '2026-12-21T17:30:00+01:00', timeZone: 'Europe/Paris' }, recurrence: ['RRULE:FREQ=DAILY'] };
+  const next = r.nextOccurrence(event, new Date('2026-12-21T16:00:00Z'));
+  assert.equal(next.getTime(), Date.parse('2026-12-21T16:30:00Z'));
+  assert.equal(r.nextOccurrence(event, new Date('2026-12-21T16:31:00Z')).getDate(), 22);
+});
+
+test('nextOccurrence: an all-day series counts today as still to come', () => {
+  const next = r.nextOccurrence({ start: { date: '2026-12-01' }, recurrence: ['RRULE:FREQ=DAILY'] }, new Date(2026, 11, 21, 18, 0));
+  assert.equal(next.getDate(), 21);
+});
+
+test('reminderWhen: weekday, date and time, with the year only when it is not this one', () => {
+  const now = new Date(2026, 11, 20);
+  assert.equal(r.reminderWhen(new Date(2026, 11, 21, 9, 5), false, now), 'Mon, Dec 21, 9:05 AM');
+  assert.equal(r.reminderWhen(new Date(2027, 0, 4, 0, 0), false, now), 'Mon, Jan 4, 2027, 12:00 AM');
+  assert.equal(r.reminderWhen(new Date(2026, 11, 21), true, now), 'Mon, Dec 21');
+});
+
+test('nextRunText: the time today, Tomorrow, a weekday within six days, else month and day (year when not this one)', () => {
+  const now = new Date(2026, 11, 22, 8, 0);
+  const text = (when, allDay = false) => r.nextRunText(when, allDay, now);
+  assert.deepEqual(
+    [text(new Date(2026, 11, 22, 6, 0)), text(new Date(2026, 11, 22), true), text(new Date(2026, 11, 23, 9, 0)), text(new Date(2026, 11, 28, 9, 0)), text(new Date(2026, 11, 29, 9, 0)), text(new Date(2027, 0, 4, 9, 0))],
+    ['6:00 AM', 'Today', 'Tomorrow', 'Mon', 'Dec 29', 'Jan 4, 2027']
+  );
+});
+
+test('scheduleText: the rule in words with its time', () => {
+  const now = new Date(2026, 11, 22);
+  const text = (rule, start, allDay = false) => r.scheduleText([rule], start, allDay, now);
+  assert.equal(text('RRULE:FREQ=DAILY', new Date(2020, 0, 1, 6, 0)), 'Daily at 6:00 AM');
+  assert.equal(text('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', new Date(2020, 0, 1, 8, 0)), 'Weekdays at 8:00 AM');
+  assert.equal(text('RRULE:FREQ=WEEKLY', new Date(2020, 0, 6, 17, 0)), 'Weekly on Mon at 5:00 PM');
+  assert.equal(text('RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO', new Date(2020, 0, 6, 17, 0)), 'Every 2 weeks on Mon at 5:00 PM');
+  assert.equal(text('RRULE:FREQ=MONTHLY', new Date(2020, 0, 1, 9, 0)), 'Monthly on the 1st at 9:00 AM');
+  assert.equal(text('RRULE:FREQ=DAILY;UNTIL=29990601', new Date(2020, 0, 1, 9, 0)), 'Daily at 9:00 AM, until Jun 1, 2999');
+  assert.equal(text('RRULE:FREQ=YEARLY', new Date(2020, 5, 1), true), 'Yearly on Jun 1');
+});
+
+test('scheduleText: Weekly, Monthly, Yearly and interval forms keep their day with an end', () => {
+  const now = new Date(2026, 11, 22);
+  const text = (rule, start, allDay = false) => r.scheduleText([rule], start, allDay, now);
+  const monday = new Date(2020, 0, 6, 17, 0);
+  assert.equal(text('RRULE:FREQ=WEEKLY;UNTIL=29990104', monday), 'Weekly on Mon at 5:00 PM, until Jan 4, 2999');
+  assert.equal(text('RRULE:FREQ=WEEKLY;COUNT=3', monday), 'Weekly on Mon at 5:00 PM, 3 times');
+  assert.equal(text('RRULE:FREQ=WEEKLY;INTERVAL=2', monday), 'Every 2 weeks on Mon at 5:00 PM');
+  assert.equal(text('RRULE:FREQ=MONTHLY;COUNT=2', new Date(2020, 0, 1, 9, 0)), 'Monthly on the 1st at 9:00 AM, 2 times');
+  assert.equal(text('RRULE:FREQ=MONTHLY;INTERVAL=3', new Date(2020, 0, 1, 9, 0)), 'Every 3 months on the 1st at 9:00 AM');
+  assert.equal(text('RRULE:FREQ=YEARLY;INTERVAL=2', new Date(2020, 5, 1), true), 'Every 2 years on Jun 1');
+  assert.equal(text('RRULE:FREQ=YEARLY;COUNT=2', new Date(2020, 5, 1), true), 'Yearly on Jun 1, 2 times');
+});
+
+test('inboxDue: the next run after the email is due; Overdue once it passed; none for a one-time or an unreadable rule', () => {
+  const daily = { start: { dateTime: new Date(2020, 0, 1, 9, 0).toISOString() }, recurrence: ['RRULE:FREQ=DAILY'] };
+  const sent = new Date(2026, 11, 22, 9, 0);
+  const brief = due => ({ text: due.text, overdue: due.overdue });
+  assert.deepEqual(brief(r.inboxDue(daily, sent, new Date(2026, 11, 22, 9, 5))), { text: 'Due Tomorrow', overdue: false });
+  assert.equal(r.inboxDue(daily, sent, new Date(2026, 11, 22, 9, 5)).at.getTime(), new Date(2026, 11, 23, 9, 0).getTime());
+  assert.deepEqual(brief(r.inboxDue(daily, sent, new Date(2026, 11, 23, 9, 0))), { text: 'Overdue', overdue: true });
+  assert.equal(r.inboxDue({ start: daily.start }, sent, new Date(2026, 11, 22, 10, 0)), null);
+  assert.equal(r.inboxDue({ ...daily, recurrence: ['RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15'] }, sent, new Date(2026, 11, 22, 10, 0)), null);
+});
+
+test('inboxDue: a rule we cannot compute uses the runs Google gave, the first one after the email', () => {
+  const start = { dateTime: new Date(2020, 0, 1, 9, 0).toISOString() };
+  const custom = { start, recurrence: ['RRULE:FREQ=MONTHLY;BYMONTHDAY=1,15'], runs: [{ dateTime: new Date(2026, 11, 15, 9, 0).toISOString() }, { dateTime: new Date(2027, 0, 1, 9, 0).toISOString() }] };
+  assert.deepEqual(r.inboxDue(custom, new Date(2026, 11, 15, 9, 0), new Date(2026, 11, 22, 10, 0)), { text: 'Due Jan 1, 2027', overdue: false, at: new Date(2027, 0, 1, 9, 0) });
+  assert.deepEqual(r.inboxDue(custom, new Date(2026, 11, 1, 9, 0), new Date(2026, 11, 22, 10, 0)), { text: 'Overdue', overdue: true, at: new Date(2026, 11, 15, 9, 0) });
+  assert.equal(r.inboxDue({ ...custom, runs: undefined }, new Date(2026, 11, 15, 9, 0), new Date(2026, 11, 22, 10, 0)), null);
+});
+
+test('inZone: the subject time is read in the event zone, west or east of the browser', () => {
+  const wall = new Date(2026, 11, 22, 9, 0);
+  assert.equal(r.inZone(wall, 'America/Los_Angeles').toISOString(), '2026-12-22T17:00:00.000Z');
+  assert.equal(r.inZone(wall, 'Asia/Tokyo').toISOString(), '2026-12-22T00:00:00.000Z');
+  assert.equal(r.inZone(new Date(2026, 6, 1, 9, 0), 'America/Los_Angeles').toISOString(), '2026-07-01T16:00:00.000Z');
+  assert.equal(r.inZone(wall, undefined), wall);
+  assert.equal(r.inZone(wall, 'Not/AZone'), wall);
+});
+
+test('inboxDue: an email sent at 9am Pacific is not overdue the moment the browser clock reaches 9am', () => {
+  const pacific = { start: { dateTime: '2020-01-01T09:00:00-08:00', timeZone: 'America/Los_Angeles' }, recurrence: ['RRULE:FREQ=DAILY'] };
+  const sentAt = new Date(2026, 11, 22, 9, 0);
+  const noonPacific = new Date('2026-12-22T17:30:00.000Z');
+  const due = r.inboxDue(pacific, sentAt, noonPacific);
+  assert.equal(due.overdue, false);
+  assert.equal(due.at.toISOString(), '2026-12-23T17:00:00.000Z');
+});
+
+test('matchSeries: the email\'s own event wins, a shared title is not guessed, a one-time event has no due', () => {
+  const rule = ['RRULE:FREQ=DAILY'];
+  const weekly = { id: 'wk', summary: 'Trash', recurrence: rule };
+  const biweekly = { id: 'bw', summary: 'Trash', recurrence: rule };
+  const once = { id: 'one', summary: 'Pay rent' };
+  const events = [weekly, biweekly, once];
+  assert.equal(r.matchSeries(events, 'Trash', 'bw_20261222T140000Z'), biweekly);
+  assert.equal(r.matchSeries(events, 'Trash', 'bw'), biweekly);
+  assert.equal(r.matchSeries(events, 'Trash'), null);
+  assert.equal(r.matchSeries([weekly, once], ' Trash '), weekly);
+  assert.equal(r.matchSeries(events, 'Pay rent'), 'one-time');
+  assert.equal(r.matchSeries(events, 'Anything', 'one'), 'one-time');
+  assert.equal(r.matchSeries(events, 'Other'), null);
+});
+test('matchReminderEvent: finds a one-time event too, and still refuses a shared title', () => {
+  const rule = ['RRULE:FREQ=DAILY'];
+  const a = { id: 'a', summary: 'Trash', recurrence: rule };
+  const b = { id: 'b', summary: 'Trash', recurrence: rule };
+  const once = { id: 'one', summary: 'Fix gate', description: 'bundle: For Me' };
+  const events = [a, b, once];
+  assert.equal(r.matchReminderEvent(events, 'Fix gate'), once);
+  assert.equal(r.matchReminderEvent(events, 'Anything', 'one'), once);
+  assert.equal(r.matchReminderEvent(events, 'Trash', 'b_20261222T140000Z'), b);
+  assert.equal(r.matchReminderEvent(events, 'Trash'), null);
+  assert.equal(r.matchReminderEvent(events, 'Other'), null);
+});
+test('matchSeries: a series split by "this and following" resolves to the series running at the email time', () => {
+  const parent = { id: 'P', summary: 'Trash', start: { dateTime: '2026-01-05T08:00:00' }, recurrence: ['RRULE:FREQ=WEEKLY;UNTIL=20261215T235959Z'] };
+  const child = { id: 'P_R20261216T080000', summary: 'Trash', start: { dateTime: '2026-12-16T08:00:00' }, recurrence: ['RRULE:FREQ=WEEKLY'] };
+  assert.equal(r.matchSeries([parent, child], 'Trash', undefined, new Date(2026, 11, 20, 8, 0)), child);
+  assert.equal(r.matchSeries([child, parent], 'Trash', undefined, new Date(2026, 11, 20, 8, 0)), child);
+  assert.equal(r.matchSeries([parent, child], 'Trash', undefined, new Date(2026, 11, 8, 8, 0)), parent);
+  const other = { ...child, id: 'other' };
+  assert.equal(r.matchSeries([child, other], 'Trash', undefined, new Date(2026, 11, 20, 8, 0)), null);
+});
+
+test('matchSeries: an instance id of the successor does not match the ended parent by prefix', () => {
+  const parent = { id: 'P', summary: 'Trash', recurrence: ['RRULE:FREQ=WEEKLY;UNTIL=20261215T235959Z'] };
+  const child = { id: 'P_R20261216T080000', summary: 'Trash', recurrence: ['RRULE:FREQ=WEEKLY'] };
+  assert.equal(r.matchSeries([parent, child], 'Trash', 'P_R20261216T080000_20261223T130000Z'), child);
+  assert.equal(r.matchSeries([parent, child], 'Trash', 'P_R20261216T080000'), child);
+  assert.equal(r.matchSeries([parent, child], 'Trash', 'P_20261201T130000Z'), parent);
+});
+
+test('refreshAt: the chip refreshes at local midnight when the due time is later', () => {
+  const now = new Date(2026, 11, 22, 21, 0);
+  assert.equal(r.refreshAt(new Date(2026, 11, 23, 6, 0), now).getTime(), new Date(2026, 11, 23).getTime());
+  const soon = new Date(2026, 11, 22, 22, 0);
+  assert.equal(r.refreshAt(soon, now), soon);
+});
+
+
+test('refreshedEvents: a failed refresh keeps the old events only on a network failure, and only for three TTLs after the last load', () => {
+  const old = [{ id: 'a' }];
+  const previous = { events: old, loadedAt: 1000 };
+  const fresh = [{ id: 'b' }];
+  const network = { ok: false, reason: 'network' };
+  assert.equal(r.refreshedEvents(previous, { ok: true, items: fresh }, 2000), fresh);
+  assert.equal(r.refreshedEvents(previous, network, 1000 + 3 * r.SERIES_TTL_MS), old);
+  assert.deepEqual(r.refreshedEvents(previous, network, 1000 + 3 * r.SERIES_TTL_MS + 1), []);
+  assert.deepEqual(r.refreshedEvents(previous, { ok: false, reason: 'no-token' }, 2000), []);
+  assert.deepEqual(r.refreshedEvents(previous, { ok: false, reason: 'auth' }, 2000), []);
+  assert.deepEqual(r.refreshedEvents(previous, null, 2000), []);
+  assert.deepEqual(r.refreshedEvents(null, network, 2000), []);
+});

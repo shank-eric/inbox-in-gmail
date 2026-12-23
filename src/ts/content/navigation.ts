@@ -1,10 +1,12 @@
 import { addClass, hasClass, htmlToElements, observeForCondition, observeForElement } from '../shared/utils.js';
 import { labelSearchSlug } from '../shared/bundling.js';
+import { eventGroupedTitle } from './bundle.js';
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, isInReminders, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
+import { syncRemindersList } from './remindersList.js';
 import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, REMINDERS_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { createCalendarReminderIcon } from '../shared/icons.js';
@@ -61,7 +63,8 @@ export default {
     }
     if (found) {
       // opening the bundle makes isOpenBundle true, so a one-mail bundle gets its row back
-      openBundle(slug);
+      const row = document.querySelector(`${INBOX_PANE} .${BUNDLE_WRAPPER_CLASS}[data-bundle-slug="${CSS.escape(slug)}"]`);
+      openBundle(slug, row ? eventGroupedTitle(row.getAttribute('data-inbox') ?? '', row.querySelector('.label-link')?.textContent?.trim() ?? '') : '');
     } else if (window.location.hash === '#inbox') {
       // no bundle row ever appeared (emptied, or the user's own search): give the reloaded URL back
       window.location.replace(originalHash);
@@ -110,6 +113,7 @@ export default {
       }
     }
     document.body.setAttribute('data-page', title);
+    syncRemindersList();
 
     // the class is what header.scss styles; the href picks which title it shows
     document.querySelectorAll<HTMLAnchorElement>(HEADER_LOGO).forEach(titleNode => {

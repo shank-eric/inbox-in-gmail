@@ -1,6 +1,19 @@
 // Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
 export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));
 
+const REMINDERS_SENDER_ADDRESS = 'calendar-notification@google.com';
+
+export const bundleSearchHash = (slug: string, eventTitle = '') => {
+  const label = `label%3A${slug}`;
+  const phrase = encodeURIComponent(`bundle: ${eventTitle.replace(/"/g, '')}`).replace(/%20/g, '+');
+  const events = `+OR+%28from%3A${encodeURIComponent(REMINDERS_SENDER_ADDRESS)}+subject%3A%28Reminders%29+%22${phrase}%22%29`;
+  return `#search/in%3Ainbox+${eventTitle ? `%28${label}${events}%29` : label}+-in%3Astarred`;
+};
+
+const BUNDLE_HASH_START = '#search\\/in%3Ainbox\\+(?:%28|\\()?label%3A';
+export const isBundleHash = (hash: string) => new RegExp(BUNDLE_HASH_START).test(hash);
+export const bundleSlugFromHash = (hash: string) => new RegExp(`${BUNDLE_HASH_START}([^+]+)(?:\\+OR\\+.*)?\\+-in%3Astarred`).exec(hash)?.[1] ?? null;
+
 const fnv1a32 = (text: string) => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -38,6 +51,9 @@ export const isUnbundledLabel = (labelTitle: string) => labelTitle.includes(UNBU
 
 export const bundleKeysFor = (labelTitles: string[], pinned: boolean) =>
   labelTitles.length && !pinned && !labelTitles.some(isUnbundledLabel) ? labelTitles.map(bundleKey) : [];
+
+export const rowBundleTitles = (labelTitles: string[], eventBundle: string) =>
+  eventBundle && !labelTitles.some(isUnbundledLabel) ? [eventBundle] : labelTitles;
 
 export const withoutTabLabels = <L extends { title: string }>(labels: L[], tabs: string[]) => labels.filter(label => !tabs.includes(label.title));
 

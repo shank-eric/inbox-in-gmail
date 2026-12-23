@@ -2,6 +2,7 @@ import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_
 import { REMINDERS_SEARCH } from './reminders.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
+import { bundleSearchHash, bundleSlugFromHash, isBundleHash } from '../shared/bundling.js';
 import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { isStopped } from '../shared/lifecycle.js';
 
@@ -189,8 +190,8 @@ export const isInInbox = () => document.location.hash.match(/#inbox/g) !== null;
 export const isMailRoute = () => !/^#(settings|chat|spaces|calls|meet)/.test(document.location.hash);
 // Gmail's #archive view, a thread opened from it (#archive/<id>) or a later page (#archive/p2); searches and labels are not Archive
 export const isInArchive = () => /^#archive(\/|\?|$)/i.test(document.location.hash);
-export const isInReminders = () => {
-  const [, query] = /^#search\/([^/?]*)/i.exec(document.location.hash) ?? [];
+const remindersQuery = (pattern: RegExp) => {
+  const [, query] = pattern.exec(document.location.hash) ?? [];
   if (!query) {
     return false;
   }
@@ -200,13 +201,12 @@ export const isInReminders = () => {
     return false;
   }
 };
-export const isInBundle = () => document.location.hash.match(/#search\/in%3Ainbox\+label%3A/g) !== null;
+export const isInReminders = () => remindersQuery(/^#search\/([^/?]*)/i);
+export const isOnRemindersSearch = () => remindersQuery(/^#search\/([^/?]*)\/?(?:\?.*)?$/i);
+export const isInBundle = () => isBundleHash(document.location.hash);
 export const isInSearch = () => /^#(search|advanced-search)\//.test(window.location.hash);
 export const isInSnoozedSearch = () => /(?:\/|\+|%20|\(|%28)(?:in|is)(?::|%3a)snoozed/i.test(window.location.hash);
-export const getCurrentBundle = () => {
-  const matches = document.location.hash.match(/#search\/in%3Ainbox\+label%3A(.*)\+-in%3Astarred/);
-  return matches && matches[1];
-};
+export const getCurrentBundle = () => bundleSlugFromHash(document.location.hash);
 export const setCurrentBundle = () => {
   const currentBundle = document.querySelector(`.${BUNDLE_WRAPPER_CLASS}.btb`);
   if (currentBundle) {
@@ -232,8 +232,8 @@ export const setCurrentBundle = () => {
     addClass(selectedBundle.querySelector('.PF'), 'PE');
   }
 };
-export const openBundle = (slug: string) => {
-  window.location.href = `#search/in%3Ainbox+label%3A${slug}+-in%3Astarred`;
+export const openBundle = (slug: string, eventTitle = '') => {
+  window.location.href = bundleSearchHash(slug, eventTitle);
 };
 export const openInbox = () => {
   window.location.href = '#inbox';

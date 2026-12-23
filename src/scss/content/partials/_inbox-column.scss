@@ -1,0 +1,11 @@
+$inbox-max-width: 2400px;
+$inbox-gutter: 100px;
+
+@mixin inbox-column {
+  max-width: $inbox-max-width;
+  margin: 0 auto;
+
+  @media (min-width: 1200px) {
+    padding: 0 $inbox-gutter;
+  }
+}

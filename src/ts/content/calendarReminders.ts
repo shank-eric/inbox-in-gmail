@@ -3,9 +3,10 @@ import { checkContext, isStopped } from '../shared/lifecycle.js';
 import { getOptions } from '../shared/options.js';
 import { createReminderDoneIcon, createReminderEditIcon } from '../shared/icons.js';
 import { showNotice } from '../shared/notice.js';
-import { CALENDAR_API_MESSAGE, type CalendarAnswer, type CalendarEvent, type CalendarCall, type CalendarFailure, type CalendarRequest } from '../shared/calendarApi.js';
-import { el, htmlToElements } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from './constants.js';
+import { CALENDAR_API_MESSAGE, type CalendarAnswer, type CalendarEvent, type CalendarEventAnswer, type CalendarCall, type CalendarFailure, type CalendarRequest } from '../shared/calendarApi.js';
+import { bundleLabelStyle, el, htmlToElements } from '../shared/utils.js';
+import { CLASSES, GMAIL_ROW_CLASSES as G, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from './constants.js';
+import { createDueTimer } from './dueTimer.js';
 import { getLegacyThreadId, getMyEmailAddress, simulateClick } from './emailUtils.js';
 import {
   type Account,
@@ -16,9 +17,14 @@ import {
   accountIndexFromPath,
   decodeEid,
   dueChip,
+  eventBundle,
+  inboxDue,
   editUrl,
   eidFromHtml,
   findBundleLine,
+  matchReminderEvent,
+  matchSeries,
+  refreshAt,
   firstEid,
   formFromEvent,
   insertBody,
@@ -32,6 +38,8 @@ import {
   parseNotificationSubject,
   patchBody,
   REMINDERS_SENDER,
+  SERIES_TTL_MS,
+  refreshedEvents,
   searchUrl,
   templateUrl,
 } from './reminders.js';
@@ -41,11 +49,11 @@ const {
   REMINDER_EDIT_CLASS: EDIT_CLASS,
   REMINDER_DONE_CLASS: DONE_CLASS,
   REMINDER_DIALOG_CLASS: DIALOG_CLASS,
-  REMINDER_DUE_CLASS: DUE_CLASS,
   REMINDER_SCOPE_CLASS: SCOPE_CLASS,
   REMINDER_NOTE_CLASS: NOTE_CLASS,
   REMINDER_ERROR_CLASS: ERROR_CLASS,
   REMINDER_OPEN_CLASS: OPEN_CLASS,
+  BUNDLE_LABEL_CLASS,
 } = CLASSES;
 const MARKER = REMINDER_ATTRIBUTE;
 const BUNDLE_LINE_CLASS = 'reminder-bundle-line';
@@ -55,7 +63,7 @@ const POPUP_FEATURES = 'popup,width=960,height=820';
 const FETCH_TIMEOUT_MS = 5000;
 
 const CALENDAR_ROWS = `[${MARKER}="calendar"]`;
-const RAW_SUBJECT = `.bog span:not(.${TITLE_CLASS}, .${DUE_CLASS})`;
+const RAW_SUBJECT = `.bog span:not(.${TITLE_CLASS})`;
 
 const eidCache = new Map<string, string>();
 
@@ -71,30 +79,137 @@ export const clearCalendarReminder = (row: HTMLElement) => {
   }
   row.removeAttribute(MARKER);
   row.removeAttribute(REMINDER_TOP_ATTRIBUTE);
-  row.querySelectorAll(`.${TITLE_CLASS}, .${EDIT_CLASS}, .${DONE_CLASS}, .${DUE_CLASS}`).forEach(node => node.remove());
+  row.querySelectorAll(`.${TITLE_CLASS}, .${EDIT_CLASS}, .${DONE_CLASS}`).forEach(node => node.remove());
+  clearDue(row);
 };
+
+export const clearDue = (row: Element) =>
+  row.querySelectorAll(`[${REMINDER_DUE_ATTRIBUTE}]`).forEach(node => {
+    node.removeAttribute(REMINDER_DUE_ATTRIBUTE);
+    node.removeAttribute(REMINDER_OVERDUE_ATTRIBUTE);
+  });
 
 export const reminderDue = (row: Element) => parseDue(notificationWhen(rawSubject(row)));
 
+export interface BundleLook {
+  title: string;
+  rawBGColors: (string | number)[];
+  textColor: string;
+  darkerBg: boolean;
+}
+
+export const bundleLabelNode = ({ title, rawBGColors, textColor, darkerBg }: BundleLook, className = '') => {
+  const label = el('div', { className: `${G.SENDER} ${BUNDLE_LABEL_CLASS} ${className}`.trim() }, [el('span', { textContent: title })]);
+  label.setAttribute('style', bundleLabelStyle(title, rawBGColors, textColor, darkerBg));
+  return label;
+};
+
+let series: { at: number; loadedAt: number; events: CalendarEvent[] } | null = null;
+let seriesLoading = false;
+
+const loadSeries = async () => {
+  seriesLoading = true;
+  try {
+    const calendarId = await remindersCalendarId();
+    const own = currentAccount().email?.toLowerCase();
+    const answer = calendarId && calendarId !== 'primary' && calendarId.toLowerCase() !== own ? await callCalendar({ type: CALENDAR_API_MESSAGE, action: 'list', calendarId, passive: true }) : null;
+    const now = Date.now();
+    series = { at: now, loadedAt: answer && 'items' in answer ? now : (series?.loadedAt ?? now), events: refreshedEvents(series, answer, now) };
+  } finally {
+    seriesLoading = false;
+  }
+  refreshDueChips();
+  const signature = bundleSignature(series?.events ?? []);
+  if (signature !== lastBundleSignature) {
+    lastBundleSignature = signature;
+    onBundlesChanged?.();
+  }
+};
+
+const bundleSignature = (events: CalendarEvent[]) =>
+  events
+    .map(event => [event.id, event.summary, eventBundle(event.description)])
+    .filter(([, , bundle]) => bundle)
+    .join('\n');
+
+let lastBundleSignature = '';
+let onBundlesChanged: (() => void) | null = null;
+
+export const onEventBundlesChanged = (handler: () => void) => {
+  onBundlesChanged = handler;
+};
+
+const refreshDueChips = () => {
+  if (getOptions().remindersSection) {
+    document.querySelectorAll<HTMLElement>(CALENDAR_ROWS).forEach(row => applyDueChip(row));
+  }
+};
+
+const dueTimer = createDueTimer(refreshDueChips);
+
+const seriesEvents = () => {
+  if (!getOptions().calendarApi) {
+    return null;
+  }
+  if (!seriesLoading && (!series || Date.now() - series.at > SERIES_TTL_MS)) {
+    void loadSeries();
+  }
+  return series?.events ?? null;
+};
+
+const rowEventId = (row: Element) => {
+  const threadId = getLegacyThreadId(row);
+  const eid = threadId ? eidCache.get(threadId) : undefined;
+  return eid ? decodeEid(eid)?.eventId : undefined;
+};
+
+const pageLabelTitles = () => {
+  const chips = Array.from(document.querySelectorAll(GMAIL_SELECTORS.EMAIL_LABELS), chip => chip.getAttribute('title') ?? '');
+  return [...chips, ...readLabels()];
+};
+
+export const rowEventBundle = (row: Element, pass: { labelTitles?: string[] } = {}) => {
+  if (!isCalendarReminderRow(row)) {
+    return '';
+  }
+  const events = seriesEvents();
+  const parsed = events && parseNotificationSubject(rawSubject(row));
+  const event = events && parsed ? matchReminderEvent(events, parsed.title, rowEventId(row), reminderDue(row) ?? undefined) : null;
+  const bundle = event ? eventBundle(event.description) : '';
+  if (!bundle) {
+    return '';
+  }
+  const wanted = bundle.toLowerCase();
+  return (pass.labelTitles ??= pageLabelTitles()).find(title => title.toLowerCase() === wanted) ?? '';
+};
+
+// a chip from the series, null when the reminder is a one-time event (no Due), undefined when we can't tell (the notification chip stays)
+const seriesDue = (row: Element, sentAt: Date, now: Date) => {
+  const title = parseNotificationSubject(rawSubject(row))?.title ?? '';
+  const match = matchSeries(seriesEvents() ?? [], title, rowEventId(row), sentAt);
+  if (match === 'one-time') {
+    return null;
+  }
+  return match ? (inboxDue(match, sentAt, now) ?? undefined) : undefined;
+};
+
 export const applyDueChip = (row: HTMLElement, now = new Date()) => {
   const due = reminderDue(row);
-  const bog = row.querySelector('.bog');
-  const anchor = bog?.querySelector(`:scope > .${EDIT_CLASS}`) ?? bog?.querySelector(`:scope > .${TITLE_CLASS}`);
-  const existing = row.querySelector<HTMLElement>(`.${DUE_CLASS}`);
-  if (!due || !anchor) {
-    existing?.remove();
+  const snippet = row.querySelector<HTMLElement>(`.${G.SNIPPET}`);
+  const shown = due ? seriesDue(row, due, now) : undefined;
+  if (!due || !snippet || shown === null) {
+    clearDue(row);
     return;
   }
-  const { text, overdue } = dueChip(due, now);
-  const chip = existing ?? el('span', { className: DUE_CLASS });
-  if (chip.textContent !== text) {
-    chip.textContent = text;
+  const { text, overdue } = shown ?? dueChip(due, now);
+  if (shown && !overdue) {
+    dueTimer.schedule(refreshAt(shown.at, now), now.getTime());
   }
-  if (chip.hasAttribute('data-overdue') !== overdue) {
-    chip.toggleAttribute('data-overdue', overdue);
+  if (snippet.getAttribute(REMINDER_DUE_ATTRIBUTE) !== text) {
+    snippet.setAttribute(REMINDER_DUE_ATTRIBUTE, text);
   }
-  if (chip.previousElementSibling !== anchor) {
-    anchor.after(chip);
+  if (snippet.hasAttribute(REMINDER_OVERDUE_ATTRIBUTE) !== overdue) {
+    snippet.toggleAttribute(REMINDER_OVERDUE_ATTRIBUTE, overdue);
   }
 };
 
@@ -119,13 +234,13 @@ export const applyCalendarTitle = (row: HTMLElement) => {
   return true;
 };
 
-const currentAccount = (): Account => ({ email: getMyEmailAddress() || null, index: accountIndexFromPath(window.location.pathname) });
+export const currentAccount = (): Account => ({ email: getMyEmailAddress() || null, index: accountIndexFromPath(window.location.pathname) });
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const openPopup = () => window.open('', POPUP_NAME, POPUP_FEATURES);
 
-const openIn = (popup: Window | null, url: string) => navigatePopup(popup, url, target => window.open(target, POPUP_NAME, POPUP_FEATURES));
+export const openIn = (popup: Window | null, url: string) => navigatePopup(popup, url, target => window.open(target, POPUP_NAME, POPUP_FEATURES));
 
 const contextAlive = () => !checkContext() && !!chrome.storage?.local;
 
@@ -149,7 +264,7 @@ const learnEid = (eid: string, threadId: string | null) => {
     .catch(error => console.warn('Inbox for Gmail: could not store the Reminders calendar id', error));
 };
 
-const remindersCalendarId = async () => {
+export const remindersCalendarId = async () => {
   const manual = getOptions().remindersCalendarId.trim();
   if (manual || !contextAlive()) {
     return manual || null;
@@ -177,7 +292,7 @@ const fetchEid = async (threadId: string) => {
   }
 };
 
-const REASON_TEXT: Record<CalendarFailure | 'unsupported', string> = {
+export const REASON_TEXT: Record<CalendarFailure | 'unsupported', string> = {
   'not-enabled': 'Google Calendar editing is off',
   'bad-request': 'the request was refused',
   'no-token': 'the Google sign-in was not completed',
@@ -191,7 +306,7 @@ const REASON_TEXT: Record<CalendarFailure | 'unsupported', string> = {
 
 const failed = (reason: CalendarFailure): CalendarAnswer => ({ ok: false, reason });
 
-const callCalendar = async (call: CalendarCall): Promise<CalendarAnswer> => {
+export const callCalendar = async (call: CalendarCall): Promise<CalendarAnswer> => {
   if (checkContext() || !chrome.runtime?.sendMessage) {
     return failed('network');
   }
@@ -236,7 +351,7 @@ const editScopes = (event: CalendarEvent, master?: CalendarEvent) => {
 
 const saveError = (reason: CalendarFailure) => `Couldn't save: ${REASON_TEXT[reason]}. You can use Open in Calendar instead.`;
 
-const editForm = (eid: string, calendarId: string, answer: Extract<CalendarAnswer, { ok: true }>, account: Account) => {
+const editForm = (open: () => void, calendarId: string, answer: CalendarEventAnswer, onSaved?: () => void) => {
   const scopes = editScopes(answer.event, answer.master);
   if (!scopes) {
     return false;
@@ -245,7 +360,7 @@ const editForm = (eid: string, calendarId: string, answer: Extract<CalendarAnswe
     heading: 'Edit reminder',
     values: scopes.scope.base,
     ...scopes,
-    open: () => openIn(null, editUrl(eid, account)),
+    open,
     save: async (values, scope) => {
       const { event, base, keepRecurrence } = scope!;
       const body = patchBody(event, base, values, keepRecurrence);
@@ -258,10 +373,22 @@ const editForm = (eid: string, calendarId: string, answer: Extract<CalendarAnswe
         return saveError(saved.reason);
       }
       showNotice('Reminder saved');
+      onSaved?.();
       return null;
     },
   });
   return true;
+};
+
+export const editListed = async (calendarId: string, event: CalendarEvent, open: () => void, onSaved: () => void) => {
+  const answer = await callCalendar({ type: CALENDAR_API_MESSAGE, action: 'get', calendarId, eventId: event.id ?? '' });
+  if (!('event' in answer)) {
+    showNotice(`Couldn't open the reminder: ${REASON_TEXT[answer.ok ? 'unsupported' : answer.reason]}.`);
+    return;
+  }
+  if (!editForm(open, calendarId, answer, onSaved)) {
+    showNotice(`Couldn't open the reminder: ${REASON_TEXT.unsupported}.`);
+  }
 };
 
 const popupNext = new Set<string>();
@@ -285,7 +412,7 @@ const editReminder = async (row: HTMLElement) => {
     let reason: CalendarFailure | 'unsupported' = 'unsupported';
     if (eid && decoded) {
       const answer = await callCalendar({ type: CALENDAR_API_MESSAGE, action: 'get', calendarId: decoded.calendarId, eventId: decoded.eventId });
-      if (answer.ok && editForm(eid, decoded.calendarId, answer, account)) {
+      if ('event' in answer && editForm(() => openIn(null, editUrl(eid, account)), decoded.calendarId, answer)) {
         return;
       }
       reason = answer.ok ? 'unsupported' : answer.reason;

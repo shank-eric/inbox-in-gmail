@@ -4,12 +4,16 @@ import { load } from './compiled.mjs';
 
 const {
   bundleKey,
+  bundleSearchHash,
+  bundleSlugFromHash,
+  isBundleHash,
   bundleKeysFor,
   bundleSender,
   collectLabelStats,
   hasBundleRow,
   isUnbundledLabel,
   labelSearchSlug,
+  rowBundleTitles,
   rowInboxState,
   uniqueSenders,
   withoutTabLabels,
@@ -104,6 +108,18 @@ describe('isReminder', () => {
 
   test('an unknown treatment is not a reminder unless marked', () => {
     assert.equal(isReminder(facts({ treatment: 'other', allFromMe: true, subject: 'Reminder' })), false);
+  });
+});
+
+describe('rowBundleTitles', () => {
+  test('an event bundle replaces the labels, no event bundle keeps them', () => {
+    assert.deepEqual(rowBundleTitles(['Chores'], 'For Me'), ['For Me']);
+    assert.deepEqual(rowBundleTitles(['Chores', 'Home'], ''), ['Chores', 'Home']);
+    assert.deepEqual(rowBundleTitles([], 'For Me'), ['For Me']);
+  });
+
+  test('an Unbundled label still wins', () => {
+    assert.deepEqual(rowBundleTitles(['Unbundled/Chores'], 'For Me'), ['Unbundled/Chores']);
   });
 });
 
@@ -242,5 +258,32 @@ describe('Outlook bundling', () => {
     assert.equal(bundleSender(false, null), null);
     const stats = collectLabelStats([{ labels: ['Work'], sender: bundleSender(false, undefined), unread: false, item: 0 }]);
     assert.deepEqual(stats[bundleKey('Work')].senders, [{ name: null, isUnread: false }]);
+  });
+});
+
+describe('bundleSearchHash', () => {
+  test('a plain bundle searches its label only', () => {
+    assert.equal(bundleSearchHash('Chores'), '#search/in%3Ainbox+label%3AChores+-in%3Astarred');
+  });
+
+  test('an event-grouped bundle also searches the reminder emails carrying its bundle line', () => {
+    const hash = bundleSearchHash('For-Me', 'For Me');
+    assert.equal(decodeURIComponent(hash.replace(/\+/g, ' ')), '#search/in:inbox (label:For-Me OR (from:calendar-notification@google.com subject:(Reminders) "bundle: For Me")) -in:starred');
+  });
+
+  test('a title with punctuation stays inside the quoted phrase, and a quote in it is dropped', () => {
+    const hash = bundleSearchHash(labelSearchSlug('Kids & "Pets"'), 'Kids & "Pets": 100%');
+    assert.match(decodeURIComponent(hash.replace(/\+/g, ' ')), /"bundle: Kids & Pets: 100%"\)\) -in:starred$/);
+  });
+
+  test('the slug and the bundle test read both hash shapes', () => {
+    ['', 'For Me'].forEach(title => {
+      const hash = bundleSearchHash('For-Me', title);
+      assert.equal(isBundleHash(hash), true);
+      assert.equal(bundleSlugFromHash(hash), 'For-Me');
+    });
+    assert.equal(bundleSlugFromHash('#search/in%3Ainbox+%28label%3AFor-Me+OR+x%29+-in%3Astarred'), 'For-Me');
+    assert.equal(bundleSlugFromHash('#inbox'), null);
+    assert.equal(isBundleHash('#search/foo'), false);
   });
 });
