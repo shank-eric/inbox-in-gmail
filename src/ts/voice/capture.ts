@@ -1,4 +1,4 @@
-import { type VoiceEntry, entriesFromList, entriesFromThread, groupThreadId } from '../shared/voiceGroups.js';
+import { type VoiceEntry, entriesFromList, entriesFromThread, groupThreadId } from '../shared/voice/groups.js';
 import { VOICE_SELECTORS } from './constants.js';
 
 const {

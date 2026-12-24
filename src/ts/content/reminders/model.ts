@@ -1,4 +1,4 @@
-import type { CalendarAnswer, CalendarBody, CalendarEvent, CalendarFailure } from '../../shared/calendarApi.js';
+import type { CalendarAnswer, CalendarBody, CalendarEvent, CalendarFailure } from '../../shared/reminders/calendarApi.js';
 import { MINUTE_MS, WEEKDAY_ABBREVIATIONS, WEEKDAY_NAMES, clock12, daysBetween, hour24, isClock12, monthIndex, MONTH_ABBREVIATIONS, pad2, startOfDay, ymd } from '../../shared/dates.js';
 
 const CALENDAR_ORIGIN = 'https://calendar.google.com';

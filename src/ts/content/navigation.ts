@@ -1,5 +1,5 @@
 import { addClass, hasClass, htmlToElements, observeForCondition, observeForElement } from '../shared/utils.js';
-import { labelSearchSlug } from '../shared/bundling.js';
+import { labelSearchSlug } from '../shared/bundles/model.js';
 import { eventGroupedTitle } from './bundle.js';
 import { getCurrentBundle, isInArchive, isInBundle, isInInbox, isInReminders, openBundle, openReminder } from './emailUtils.js';
 import leftNav from './leftNav.js';

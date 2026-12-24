@@ -1,5 +1,5 @@
-import { VOICE_HELLO, VOICE_PROBE, VOICE_RUN, VOICE_STOP, type Job } from '../shared/voiceFetch.js';
-import { VOICE_PUT, VOICE_LIMITS, type VoiceEntry, entryKey, unsentBatches, voiceCaptureOn } from '../shared/voiceGroups.js';
+import { VOICE_HELLO, VOICE_PROBE, VOICE_RUN, VOICE_STOP, type Job } from '../shared/voice/fetch.js';
+import { VOICE_PUT, VOICE_LIMITS, type VoiceEntry, entryKey, unsentBatches, voiceCaptureOn } from '../shared/voice/groups.js';
 import { readAccount, readList, readThread } from './capture.js';
 import { ACCOUNT_WAIT_MS, DEBOUNCE_MS, SENT_MAX, VOICE_SETTING, VOICE_TEXTS_SETTING } from './constants.js';
 import { driveJob, readProbe, waitFor } from './fetch.js';

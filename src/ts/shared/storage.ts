@@ -1,5 +1,5 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTION_NAMES } from './constants.js';
-import { cleanPresets } from './snooze.js';
+import { cleanPresets } from './snooze/presets.js';
 
 // the empty-inbox image is too big for sync's 8 KB per-item quota, so it stays in chrome.storage.local
 

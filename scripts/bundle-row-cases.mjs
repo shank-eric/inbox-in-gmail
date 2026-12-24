@@ -144,7 +144,7 @@ try {
     const { element, bundle } = row('gmail', 'Avery', 'Label A');
     const age = () => element.querySelector('.bundle-age').textContent;
     out.ageAtRender = age();
-    const { startBundleAgeTimer } = await import('/js/shared/bundleAge.js');
+    const { startBundleAgeTimer } = await import('/js/shared/bundles/age.js');
     const { checkContext } = await import('/js/shared/lifecycle.js');
     startBundleAgeTimer();
     out.timers = intervals.length;

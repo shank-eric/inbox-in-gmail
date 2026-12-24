@@ -1,5 +1,5 @@
 import { clock12, clock24 } from '../shared/dates.js';
-import { roundPresetTime } from '../shared/snooze.js';
+import { roundPresetTime } from '../shared/snooze/presets.js';
 
 export const OUTLOOK_TIME_STEP_MINUTES = 30;
 

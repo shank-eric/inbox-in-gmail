@@ -6,7 +6,7 @@ import {
   type CalendarFailed,
   type CalendarFailure,
   type CalendarRequest,
-} from '../shared/calendarApi.js';
+} from '../shared/reminders/calendarApi.js';
 import { DAY_MS, MINUTE_MS } from '../shared/dates.js';
 import { hasRule, parseSimpleRule } from '../content/reminders/model.js';
 

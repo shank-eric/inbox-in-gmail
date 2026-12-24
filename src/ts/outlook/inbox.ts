@@ -1,4 +1,4 @@
-import { type LabelRecord, type LabelStats, bundleSender, collectLabelStats } from '../shared/bundling.js';
+import { type LabelRecord, type LabelStats, bundleSender, collectLabelStats } from '../shared/bundles/model.js';
 import { addClass, htmlToElements, observeForCondition, removeClass, runObserver, untickRow } from '../shared/utils.js';
 import { applyBodyAttributes, getOptions } from '../shared/options.js';
 

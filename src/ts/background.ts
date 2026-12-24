@@ -1,9 +1,9 @@
 import { handleCalendar } from './background/calendar.js';
 import { clearVoiceTexts, handleVoice } from './background/voice.js';
 import { abortFetch, checkJobTab, dropJobOfTab, handleVoiceFetch, sweepFetch } from './background/voiceFetch.js';
-import { CALENDAR_API_MESSAGE } from './shared/calendarApi.js';
-import { VOICE_DONE, VOICE_HELLO, VOICE_WANT } from './shared/voiceFetch.js';
-import { VOICE_GET, VOICE_PUT } from './shared/voiceGroups.js';
+import { CALENDAR_API_MESSAGE } from './shared/reminders/calendarApi.js';
+import { VOICE_DONE, VOICE_HELLO, VOICE_WANT } from './shared/voice/fetch.js';
+import { VOICE_GET, VOICE_PUT } from './shared/voice/groups.js';
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
   switch (request?.type) {

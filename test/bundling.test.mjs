@@ -17,8 +17,8 @@ const {
   rowInboxState,
   uniqueSenders,
   withoutTabLabels,
-} = await load('shared/bundling.js');
-const { isReminder } = await load('shared/reminder.js');
+} = await load('shared/bundles/model.js');
+const { isReminder } = await load('shared/reminders/detect.js');
 
 describe('bundleKey', () => {
   const titles = ['Work', 'Work/Projects', 'a & b', 'say "hi"', "it's", 'two  spaces', 'emoji 📬', 'Ünïcödé', ''];

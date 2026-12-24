@@ -1,5 +1,5 @@
-import { DAY_MS, MINUTE_MS, monthIndex, startOfDay, weekdayIndex } from './dates.js';
-import { type VoiceQuery, collapse, listClockMinute, matchGroupText, normalizeSender, sameSender, type VoiceEntry } from './voiceGroups.js';
+import { DAY_MS, MINUTE_MS, monthIndex, startOfDay, weekdayIndex } from '../dates.js';
+import { type VoiceQuery, collapse, listClockMinute, matchGroupText, normalizeSender, sameSender, type VoiceEntry } from './groups.js';
 
 export const VOICE_WANT = 'voice-want';
 export const VOICE_HELLO = 'voice-hello';

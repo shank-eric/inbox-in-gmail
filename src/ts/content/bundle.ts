@@ -1,7 +1,7 @@
 import { CLASSES, EVENT_BUNDLE_ATTRIBUTE, GMAIL_CLASSES, GMAIL_SELECTORS, bundleRowSelector } from './constants.js';
 import emailPreview from './emailPreview.js';
 import { bundleLabelStyle, el, escapeHtml, hasClass, htmlToElements, replaceClass, observeForElement, observeForRemoval, untickRow } from '../shared/utils.js';
-import { type LabelStats, bundleCountHTML, hasBundleRow, labelSearchSlug, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundling.js';
+import { type LabelStats, bundleCountHTML, hasBundleRow, labelSearchSlug, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundles/model.js';
 import { checkImportantMarkers, getCurrentBundle, isInBundle, openBundle, openInbox, setCurrentBundle } from './emailUtils.js';
 
 import { getOptions } from '../shared/options.js';

@@ -2,7 +2,7 @@ import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_
 import { REMINDERS_SEARCH } from './reminders/model.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
-import { bundleSearchHash, bundleSlugFromHash, isBundleHash } from '../shared/bundling.js';
+import { bundleSearchHash, bundleSlugFromHash, isBundleHash } from '../shared/bundles/model.js';
 import { addClass, hasClass, htmlToElements, observeForElement, removeClass } from '../shared/utils.js';
 import { isStopped } from '../shared/lifecycle.js';
 

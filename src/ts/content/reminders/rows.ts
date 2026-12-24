@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '../../shared/calendarApi.js';
+import type { CalendarEvent } from '../../shared/reminders/calendarApi.js';
 import { WEEKDAY_NAMES, WEEK_MS, WEEK_ORDER } from '../../shared/dates.js';
 import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText } from './model.js';
 

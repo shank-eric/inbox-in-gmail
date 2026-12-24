@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const { buildDateLabel } = await load('shared/dateLabel.js');
+const { buildDateLabel } = await load('content/dateLabelText.js');
 
 const at = (year, month, day, hour = 12, minute = 0) => new Date(year, month - 1, day, hour, minute);
 

@@ -9,7 +9,7 @@ import { watchSnoozeTimes } from './snooze/times.js';
 import markReadFirst from './markReadFirst.js';
 import { simulateClick } from './emailUtils.js';
 import { initShiftArchive } from '../shared/shiftArchive.js';
-import { startBundleAgeTimer } from '../shared/bundleAge.js';
+import { startBundleAgeTimer } from '../shared/bundles/age.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';

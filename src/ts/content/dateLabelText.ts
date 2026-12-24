@@ -1,5 +1,5 @@
-import { DATE_LABELS } from './constants.js';
-import { MONTH_NAMES, daysBetween } from './dates.js';
+import { DATE_LABELS } from '../shared/constants.js';
+import { MONTH_NAMES, daysBetween } from '../shared/dates.js';
 
 export const buildDateLabel = (date: Date | null | undefined, now: Date = new Date()) => {
   if (!date) {

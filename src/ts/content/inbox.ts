@@ -1,7 +1,7 @@
 import Email, { type PassContext } from './email.js';
 import Bundle, { isOpenBundle } from './bundle.js';
 import { getTabs, getCurrentBundle, isInBundle, isInInbox, openInbox, setCurrentBundle } from './emailUtils.js';
-import { type LabelRecord, bundleSender, collectLabelStats } from '../shared/bundling.js';
+import { type LabelRecord, bundleSender, collectLabelStats } from '../shared/bundles/model.js';
 import { addPixels, htmlToElements, innerTextWith, observeForElement, setStyleIfChanged, untickRow } from '../shared/utils.js';
 import dateLabels from './dateLabels.js';
 import { isSweepView, syncBundleSweepButton } from './sweep.js';

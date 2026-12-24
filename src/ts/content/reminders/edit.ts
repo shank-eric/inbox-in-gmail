@@ -1,7 +1,7 @@
 import { getOptions } from '../../shared/options.js';
 import { showNotice } from '../../shared/notice.js';
 import { isStopped } from '../../shared/lifecycle.js';
-import { CALENDAR_API_MESSAGE, type CalendarEvent, type CalendarEventAnswer, type CalendarFailure } from '../../shared/calendarApi.js';
+import { CALENDAR_API_MESSAGE, type CalendarEvent, type CalendarEventAnswer, type CalendarFailure } from '../../shared/reminders/calendarApi.js';
 import { getLegacyThreadId } from '../emailUtils.js';
 import { readLabels } from './bundleLabels.js';
 import { callCalendar, currentAccount, knownEid, openIn, openPopup, remindersCalendarId, timeZone } from './calendarClient.js';

@@ -169,7 +169,7 @@ try {
 
   list.replaceChildren();
   document.body.insertAdjacentHTML('beforeend', '<div role="navigation"><div class="TO"><div class="qj" style="border-color: rgb(1, 2, 3)"></div><a href="#label/For+Me"></a></div></div>');
-  const { bundleKey } = await import('/js/shared/bundling.js');
+  const { bundleKey } = await import('/js/shared/bundles/model.js');
   reminder('f1', 'Feed cat', stamp(0, 9), { label: 'Chores' });
   reminder('f2', 'Walk dog', stamp(0, 9));
   reminder('f3', 'Mow lawn', stamp(0, 9), { label: 'Chores' });
@@ -207,7 +207,7 @@ try {
     ['f2', 'f4', 'f8'].forEach(id => document.getElementById(id).insertAdjacentHTML('beforeend', '<span data-legacy-thread-id="' + id + '"></span>'));
     inbox.processEmails();
     document.body.insertAdjacentHTML('beforeend', '<div class="bGI" data-pane="bundle"><table><tbody><tr class="zA"><td class="xY"><span data-legacy-thread-id="other"></span></td></tr></tbody></table></div>');
-    const { bundleSearchHash } = await import('/js/shared/bundling.js');
+    const { bundleSearchHash } = await import('/js/shared/bundles/model.js');
     location.hash = bundleSearchHash('For-Me', 'For Me');
     inbox.processPage();
     await sleep(1200);

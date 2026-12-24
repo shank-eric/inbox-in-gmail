@@ -1,6 +1,6 @@
 import { getOptions } from '../shared/options.js';
 import { observeForCondition, observeForElement } from '../shared/utils.js';
-import { watchMenu } from '../shared/snoozeItems.js';
+import { watchMenu } from '../shared/snooze/menu.js';
 import { OUTLOOK_SELECTORS } from './constants.js';
 import { showNotice } from '../shared/notice.js';
 import { OUTLOOK_TIME_STEP_MINUTES, enterOutlookDate, outlookDateText, outlookPresets, outlookTimeText, outlookTimeTook, outlookTimeTyped, sameFieldText, timeOptionIndex } from './snoozeTime.js';

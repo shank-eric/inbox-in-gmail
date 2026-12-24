@@ -1,5 +1,5 @@
 import { getOptions } from '../../shared/options.js';
-import { CALENDAR_API_MESSAGE, type CalendarEvent } from '../../shared/calendarApi.js';
+import { CALENDAR_API_MESSAGE, type CalendarEvent } from '../../shared/reminders/calendarApi.js';
 import { GMAIL_ROW_CLASSES as G, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE } from '../constants.js';
 import { createDueTimer } from './dueTimer.js';
 import { pageLabelTitles } from './bundleLabels.js';

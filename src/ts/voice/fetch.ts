@@ -8,8 +8,8 @@ import {
   driverMustStop,
   pickCandidates,
   unmatchedItems,
-} from '../shared/voiceFetch.js';
-import type { VoiceEntry } from '../shared/voiceGroups.js';
+} from '../shared/voice/fetch.js';
+import type { VoiceEntry } from '../shared/voice/groups.js';
 import { readAccount } from './capture.js';
 import { POLL_MS, ROWS_WAIT_MS, SETTLE_MS, THREAD_WAIT_MS, VOICE_SELECTORS } from './constants.js';
 
