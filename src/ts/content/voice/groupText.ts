@@ -1,8 +1,8 @@
-import { getOptions } from '../shared/options.js';
-import { WANT_DEBOUNCE_MS, WANT_MAX, isFresh, mayTry, wantMessage } from '../shared/voiceFetch.js';
-import { minuteOf } from '../shared/dates.js';
-import { VOICE_GET, VOICE_LIMITS, VOICE_UPDATED, type VoiceQuery, needsAnswer, replyTexts } from '../shared/voiceGroups.js';
-import { getMyEmailAddress } from './emailUtils.js';
+import { getOptions } from '../../shared/options.js';
+import { WANT_DEBOUNCE_MS, WANT_MAX, isFresh, mayTry, wantMessage } from '../../shared/voiceFetch.js';
+import { minuteOf } from '../../shared/dates.js';
+import { VOICE_GET, VOICE_LIMITS, VOICE_UPDATED, type VoiceQuery, needsAnswer, replyTexts } from '../../shared/voiceGroups.js';
+import { getMyEmailAddress } from '../emailUtils.js';
 
 const FLUSH_MS = 20;
 

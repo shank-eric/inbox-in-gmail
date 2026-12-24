@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
 const src = join(process.cwd(), 'src');
-if (!existsSync(join(src, 'js/content/remindersList.js'))) {
+if (!existsSync(join(src, 'js/content/reminders/list.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
@@ -70,7 +70,7 @@ let list;
 try {
   const options = await import('/js/shared/options.js');
   await options.loadOptions({ list: '.bqY', all: '.bqY .bqX', byName: {} });
-  list = await import('/js/content/remindersList.js');
+  list = await import('/js/content/reminders/list.js');
   const hash = '#search/' + encodeURIComponent(${JSON.stringify(SEARCH)}).replace(/%20/g, '+');
 
   // another page: no list
@@ -107,7 +107,7 @@ try {
   out.remembered = JSON.parse(JSON.stringify(store));
 
   out.buttons = [...rows()[0].querySelectorAll('.reminders-list-icon')].map(button => [button.getAttribute('aria-label'), button.title, button.textContent, !!button.querySelector('svg')]);
-  const reminders = await import('/js/content/reminders.js');
+  const reminders = await import('/js/content/reminders/model.js');
   const now = new Date(2026, 11, 22, 8, 0);
   out.nextRunText = [
     reminders.nextRunText(new Date(2026, 11, 22, 15, 30), false, now),

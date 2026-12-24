@@ -3,7 +3,7 @@ import { buildAvatar, getLegacyThreadId, isInBundle } from './emailUtils.js';
 import { CLASSES, DEFAULT_PROFILE_URL, GMAIL_SELECTORS } from './constants.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { offsetTopIn, setPaneStyle } from '../shared/panes.js';
-import { processOpenReminders } from './calendarReminders.js';
+import { processOpenReminders } from './reminders/notifications.js';
 import { previewResizeMs, scrollDelta } from '../shared/previewScroll.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, PREVIEW_PANE } = GMAIL_SELECTORS;

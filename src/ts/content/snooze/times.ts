@@ -1,5 +1,5 @@
-import { isStopped } from '../shared/lifecycle.js';
-import { isActiveInstance } from './instance.js';
+import { isStopped } from '../../shared/lifecycle.js';
+import { isActiveInstance } from '../instance.js';
 
 export type Hm = [number, number];
 export type Times = [Hm, Hm, Hm];

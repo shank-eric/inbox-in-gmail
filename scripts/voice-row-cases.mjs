@@ -1,4 +1,4 @@
-// DOM cases for the Google Voice row (content/voiceRow.ts), run in headless Chrome against the built scripts; every name and number is made up. The pure parsing is in test/texts.test.mjs. Run from the repo root after a build:
+// DOM cases for the Google Voice row (content/voice/row.ts), run in headless Chrome against the built scripts; every name and number is made up. The pure parsing is in test/texts.test.mjs. Run from the repo root after a build:
 //   yarn build && node scripts/voice-row-cases.mjs   (CHROME=<binary> if Chrome is not in the usual place)
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
 const src = join(process.cwd(), 'src');
-if (!existsSync(join(src, 'js/content/voiceRow.js'))) {
+if (!existsSync(join(src, 'js/content/voice/row.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
@@ -55,7 +55,7 @@ const row = ({ email = '15550100.15550123.abcd@txt.voice.google.com', name = 'Pa
 };
 const own = r => r.querySelectorAll('.voice-contact, .voice-text, .voice-open').length;
 try {
-  const voice = await import('/js/content/voiceRow.js');
+  const voice = await import('/js/content/voice/row.js');
   const { GMAIL_CLEANUP } = await import('/js/content/constants.js');
   const options = await import('/js/shared/options.js');
   await options.loadOptions({ list: '.bqY', all: '.bqY .bqX', byName: {} });
@@ -136,7 +136,7 @@ try {
   const avatar = avatars.querySelector('.avatar');
   out.avatar = [avatar.hasAttribute('style'), avatar.classList.contains('profile-photo'), avatar.textContent];
 
-  const groups = await import('/js/content/voiceGroupText.js');
+  const groups = await import('/js/content/voice/groupText.js');
   groups.initVoiceGroupText(voice.refreshGroupRows);
   const minuteOf = (y, mo, d, h, mi) => Math.floor(new Date(y, mo - 1, d, h, mi).getTime() / 60000);
   const groupRow = date => row({ email: 'voice-noreply@google.com', name: 'Google Voice', subject: 'New group message from Sam Sample.', snippet: 'You have received a new group message', date });
@@ -172,7 +172,7 @@ try {
   await settle();
   out.foreignNoticeAfter = asked.length;
 
-  const openedVoice = await import('/js/content/voiceMessage.js');
+  const openedVoice = await import('/js/content/voice/message.js');
   root.insertAdjacentHTML(
     'beforeend',
     '<div id="opened"><h2 class="hP">New group message from Sam Sample.</h2><div class="adn ads"><div class="gE"><span class="gD" email="voice-noreply@google.com" name="Google Voice">Google Voice</span>' +

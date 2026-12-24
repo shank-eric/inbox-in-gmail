@@ -5,7 +5,7 @@ import { load } from './compiled.mjs';
 // shared/lifecycle.js pulls in shared/panes.js, which makes a MutationObserver when it loads
 globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
 
-const r = await load('content/reminders.js');
+const r = await load('content/reminders/model.js');
 const { pad2 } = await load('shared/dates.js');
 
 const b64url = text => Buffer.from(text).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

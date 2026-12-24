@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const r = await load('content/reminders.js');
+const r = await load('content/reminders/model.js');
 
 const MASTER = {
   id: 'abc',

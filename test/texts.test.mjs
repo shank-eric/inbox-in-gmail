@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const { cutSnippet, genericGroupText, isVoiceSender, openedGroupText, parseSubject, voiceInfo, voiceUrl } = await load('content/texts.js');
+const { cutSnippet, genericGroupText, isVoiceSender, openedGroupText, parseSubject, voiceInfo, voiceUrl } = await load('content/voice/texts.js');
 
 const TEXT_FROM = '15550100.15550123.abcdefgh@txt.voice.google.com';
 const NOREPLY = 'voice-noreply@google.com';

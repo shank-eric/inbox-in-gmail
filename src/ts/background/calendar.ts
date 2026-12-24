@@ -8,7 +8,7 @@ import {
   type CalendarRequest,
 } from '../shared/calendarApi.js';
 import { DAY_MS, MINUTE_MS } from '../shared/dates.js';
-import { hasRule, parseSimpleRule } from '../content/reminders.js';
+import { hasRule, parseSimpleRule } from '../content/reminders/model.js';
 
 const API = 'https://www.googleapis.com/calendar/v3/calendars';
 const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+$/;

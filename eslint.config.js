@@ -5,11 +5,11 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const PURE_FILES = [
-  'content/dueTimer.ts',
-  'content/reminderRows.ts',
-  'content/reminders.ts',
-  'content/snoozeText.ts',
-  'content/texts.ts',
+  'content/reminders/dueTimer.ts',
+  'content/reminders/rows.ts',
+  'content/reminders/model.ts',
+  'content/snooze/text.ts',
+  'content/voice/texts.ts',
   'outlook/snoozeTime.ts',
   'shared/bundling.ts',
   'shared/calendarApi.ts',

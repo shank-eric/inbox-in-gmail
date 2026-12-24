@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
 const src = join(process.cwd(), 'src');
-if (!existsSync(join(src, 'js/content/calendarReminders.js'))) {
+if (!existsSync(join(src, 'js/content/reminders/notifications.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
@@ -120,7 +120,7 @@ let lastRow;
 try {
   const options = await import('/js/shared/options.js');
   await options.loadOptions({ list: '.bqY', all: '.bqY .bqX', byName: {} });
-  cal = { ...(await import('/js/content/calendarReminders.js')), ...(await import('/js/content/reminderActions.js')), ...(await import('/js/content/reminderEdit.js')) };
+  cal = { ...(await import('/js/content/reminders/notifications.js')), ...(await import('/js/content/reminders/actions.js')), ...(await import('/js/content/reminders/edit.js')) };
   out.optionOn = options.getOptions().calendarApi;
 
   // an occurrence of a repeating reminder: the form is filled from it, with the scope choice and no blank popup

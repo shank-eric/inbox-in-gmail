@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const { createDueTimer } = await load('content/dueTimer.js');
+const { createDueTimer } = await load('content/reminders/dueTimer.js');
 
 const fakeTimers = () => {
   const real = [globalThis.setTimeout, globalThis.clearTimeout];

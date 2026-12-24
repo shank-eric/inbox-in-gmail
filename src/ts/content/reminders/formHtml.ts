@@ -1,5 +1,5 @@
-import { CLASSES } from './constants.js';
-import { CUSTOM_REPEAT, REPEATS } from './reminders.js';
+import { CLASSES } from '../constants.js';
+import { CUSTOM_REPEAT, REPEATS } from './model.js';
 
 const {
   REMINDER_DIALOG_CLASS,

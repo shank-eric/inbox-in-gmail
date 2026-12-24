@@ -1,8 +1,8 @@
-import { el } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from './constants.js';
-import { getLegacyThreadId } from './emailUtils.js';
+import { el } from '../../shared/utils.js';
+import { CLASSES, GMAIL_SELECTORS, REMINDER_ATTRIBUTE, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from '../constants.js';
+import { getLegacyThreadId } from '../emailUtils.js';
 import { learnEid } from './calendarClient.js';
-import { REMINDERS_SENDER, findBundleLine, firstEid, isCalendarSubject, notificationMessage, notificationWhen, parseDue, parseNotificationSubject } from './reminders.js';
+import { REMINDERS_SENDER, findBundleLine, firstEid, isCalendarSubject, notificationMessage, notificationWhen, parseDue, parseNotificationSubject } from './model.js';
 
 const { REMINDER_TITLE_CLASS: TITLE_CLASS, REMINDER_EDIT_CLASS: EDIT_CLASS, REMINDER_DONE_CLASS: DONE_CLASS } = CLASSES;
 const MARKER = REMINDER_ATTRIBUTE;

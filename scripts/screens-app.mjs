@@ -94,7 +94,7 @@ kick();
 const hover = Number(new URLSearchParams(${JSON.stringify(search)}).get('hover'));
 if (${JSON.stringify(kind)} === 'gmail' && new URLSearchParams(${JSON.stringify(search)}).get('expand')) setTimeout(() => document.querySelector('.bundle-wrapper .show-emails')?.click(), 2500);
 const open = new URLSearchParams(${JSON.stringify(search)}).get('open');
-if (${JSON.stringify(kind)} === 'gmail' && open === 'new') setTimeout(async () => (await import('/js/content/reminderEdit.js')).openReminderDialog(), 2500);
+if (${JSON.stringify(kind)} === 'gmail' && open === 'new') setTimeout(async () => (await import('/js/content/reminders/edit.js')).openReminderDialog(), 2500);
 if (${JSON.stringify(kind)} === 'gmail' && open === 'edit') setTimeout(() => document.querySelector('.reminder-edit')?.click(), 2500);
 if (${JSON.stringify(kind)} === 'gmail' && open === 'edit' && new URLSearchParams(${JSON.stringify(search)}).get('scope') === 'all') setTimeout(() => document.querySelector('[name=scope][value=all]')?.click(), 3200);
 if (${JSON.stringify(kind)} === 'gmail' && open && new URLSearchParams(${JSON.stringify(search)}).get('calendar') === 'save-error') setTimeout(() => { const form = document.querySelector('.reminder-dialog'); form.querySelector('[name=title]').value += ' (edited)'; form.requestSubmit(); }, 3500);

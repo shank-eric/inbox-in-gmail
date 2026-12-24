@@ -6,12 +6,12 @@ import leftNav from './leftNav.js';
 import inbox from './inbox.js';
 import { getOptions } from '../shared/options.js';
 import { CLASSES } from '../shared/constants.js';
-import { syncRemindersList } from './remindersList.js';
+import { syncRemindersList } from './reminders/list.js';
 import { ARCHIVE_HASH, ARCHIVE_VIEW_ATTRIBUTE, REMINDERS_HASH, CLASSES as ContentClasses, GMAIL_SELECTORS } from './constants.js';
 import { moveCompose } from './composeMove.js';
 import { createCalendarReminderIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { openReminderDialog } from './reminderEdit.js';
+import { openReminderDialog } from './reminders/edit.js';
 
 const { COMPOSE_CONTAINER, EMAIL_LABELS, HEADER_LOGO, INBOX_PANE, LEFT_MENU_BUTTON, MAIN_CONTAINER } = GMAIL_SELECTORS;
 const { BUNDLE_WRAPPER_CLASS } = CLASSES;

@@ -1,9 +1,9 @@
-import { isStopped } from '../shared/lifecycle.js';
-import { el, htmlToElements } from '../shared/utils.js';
-import { CLASSES } from './constants.js';
-import { reminderFormHtml } from './reminderFormHtml.js';
+import { isStopped } from '../../shared/lifecycle.js';
+import { el, htmlToElements } from '../../shared/utils.js';
+import { CLASSES } from '../constants.js';
+import { reminderFormHtml } from './formHtml.js';
 import { readLabels } from './bundleLabels.js';
-import { type Scope, type ReminderValues } from './reminders.js';
+import { type Scope, type ReminderValues } from './model.js';
 
 const {
   REMINDER_DIALOG_CLASS: DIALOG_CLASS,

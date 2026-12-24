@@ -10,7 +10,7 @@ globalThis.MutationObserver = class {
   }
 };
 
-const { readOpenedVoice } = await load('content/voiceMessage.js');
+const { readOpenedVoice } = await load('content/voice/message.js');
 
 const node = (className = '', attrs = {}, ...children) => {
   const n = { className, attrs, parentElement: null, children, textContent: '' };

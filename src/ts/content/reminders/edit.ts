@@ -1,12 +1,12 @@
-import { getOptions } from '../shared/options.js';
-import { showNotice } from '../shared/notice.js';
-import { isStopped } from '../shared/lifecycle.js';
-import { CALENDAR_API_MESSAGE, type CalendarEvent, type CalendarEventAnswer, type CalendarFailure } from '../shared/calendarApi.js';
-import { getLegacyThreadId } from './emailUtils.js';
+import { getOptions } from '../../shared/options.js';
+import { showNotice } from '../../shared/notice.js';
+import { isStopped } from '../../shared/lifecycle.js';
+import { CALENDAR_API_MESSAGE, type CalendarEvent, type CalendarEventAnswer, type CalendarFailure } from '../../shared/calendarApi.js';
+import { getLegacyThreadId } from '../emailUtils.js';
 import { readLabels } from './bundleLabels.js';
 import { callCalendar, currentAccount, knownEid, openIn, openPopup, remindersCalendarId, timeZone } from './calendarClient.js';
-import { rawSubject } from './calendarReminders.js';
-import { openReminderForm } from './reminderForm.js';
+import { rawSubject } from './notifications.js';
+import { openReminderForm } from './form.js';
 import {
   type Account,
   REASON_TEXT,
@@ -21,7 +21,7 @@ import {
   saveError,
   searchUrl,
   templateUrl,
-} from './reminders.js';
+} from './model.js';
 
 const editForm = (open: () => void, calendarId: string, answer: CalendarEventAnswer, onSaved?: () => void) => {
   const scopes = editScopes(answer.event, answer.master, timeZone());
