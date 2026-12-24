@@ -3,7 +3,7 @@ import { buildDateLabel } from '../shared/dateLabel.js';
 import { CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from './constants.js';
 import { createDateSweepButton } from './sweep.js';
 
-const { TIME_ROW } = CLASSES;
+const { TIME_ROW, TIME_LABEL } = CLASSES;
 const { EMAIL_CONTAINER, EMAIL_ROW } = GMAIL_SELECTORS;
 
 export default {
@@ -37,14 +37,14 @@ export default {
     const previousSibling = email.previousSibling as HTMLElement | null;
     // the class must stay exactly time-row for this test (and cleanupDateLabels')
     if (previousSibling && previousSibling.className === TIME_ROW) {
-      if (previousSibling.querySelector('.time')?.textContent === label) {
+      if (previousSibling.querySelector(`.${TIME_LABEL}`)?.textContent === label) {
         return;
       }
       previousSibling.remove();
     }
     const timeRow = htmlToElements(`<div class="${TIME_ROW}"></div>`);
 
-    const time = htmlToElements('<div class="time"></div>');
+    const time = htmlToElements(`<div class="${TIME_LABEL}"></div>`);
     time.textContent = label ?? '';
     timeRow.appendChild(time);
     timeRow.appendChild(createDateSweepButton(timeRow));

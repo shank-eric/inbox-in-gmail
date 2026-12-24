@@ -1,3 +1,4 @@
+import { clock12, clock24 } from '../shared/dates.js';
 import { roundPresetTime } from '../shared/snooze.js';
 
 export const OUTLOOK_TIME_STEP_MINUTES = 30;
@@ -7,12 +8,9 @@ export const outlookPresets = (presets: SnoozePreset[]) => presets.map(preset =>
 
 export const outlookDateText = (date: Date) => `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
 
-export const outlookTimeText = (date: Date) => {
-  const hours = date.getHours();
-  return `${hours % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
-};
+export const outlookTimeText = clock12;
 
-export const outlookTimeTyped = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+export const outlookTimeTyped = clock24;
 
 export const timeOptionIndex = (date: Date) => {
   const minutes = date.getHours() * 60 + date.getMinutes();

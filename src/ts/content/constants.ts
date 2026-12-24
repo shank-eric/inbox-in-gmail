@@ -2,7 +2,7 @@ import { buildSelectors } from '../shared/utils.js';
 import { REMINDERS_SEARCH } from './reminders.js';
 import { CLASSES as SHARED_CLASSES, NOTICE_ID, OPTION_ATTRIBUTES, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE, SNOOZE_ITEM_CLASS, QuickActionSelectors, TRACK_BUTTON_ATTRIBUTE, SHIFT_ATTRIBUTE, VOICE_ATTRIBUTE, VOICE_BODY_ATTRIBUTE, VOICE_CLASSES, VOICE_OWN_NODES } from '../shared/constants.js';
 
-export { DATE_LABELS, MONTHS, NAME_COLORS, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from '../shared/constants.js';
+export { DATE_LABELS, NAME_COLORS, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE, REMINDER_TOP_ATTRIBUTE } from '../shared/constants.js';
 
 export const CLASSES = {
   ...SHARED_CLASSES,
@@ -20,6 +20,9 @@ export const CLASSES = {
   REMINDER_NOTE_CLASS: 'reminder-note',
   REMINDER_ERROR_CLASS: 'reminder-error',
   REMINDER_OPEN_CLASS: 'reminder-open',
+  REMINDER_CANCEL_CLASS: 'reminder-cancel',
+  REMINDER_SUBMIT_CLASS: 'reminder-submit',
+  REMINDER_ACTIONS_CLASS: 'reminder-actions',
   BUNDLE_LABEL_CLASS: 'label-link',
   REMINDERS_LIST_BAR_CLASS: 'reminders-list-bar',
   REMINDERS_LIST_SECTION_CLASS: 'reminders-list-section',
@@ -29,6 +32,14 @@ export const CLASSES = {
   REMINDERS_LIST_LEAD_CLASS: 'reminders-list-lead',
   REMINDERS_LIST_TITLE_CLASS: 'reminders-list-title',
   REMINDERS_LIST_WHEN_CLASS: 'reminders-list-when',
+  REMINDERS_LIST_BODY_CLASS: 'reminders-list-body',
+  REMINDERS_LIST_HEADER_CLASS: 'reminders-list-header',
+  REMINDERS_LIST_ERROR_CLASS: 'reminders-list-error',
+  REMINDERS_LIST_CONFIRM_CLASS: 'reminders-list-confirm',
+  REMINDERS_LIST_DANGER_CLASS: 'reminders-list-danger',
+  REMINDERS_LIST_MESSAGE_CLASS: 'reminders-list-message',
+  REMINDERS_LIST_LINK_CLASS: 'reminders-list-link',
+  REMINDERS_LIST_EMAILS_CLASS: 'reminders-list-emails',
   ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };
 

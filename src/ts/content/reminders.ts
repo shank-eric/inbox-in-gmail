@@ -1,4 +1,5 @@
-import type { CalendarAnswer, CalendarBody, CalendarEvent } from '../shared/calendarApi.js';
+import type { CalendarAnswer, CalendarBody, CalendarEvent, CalendarFailure } from '../shared/calendarApi.js';
+import { MINUTE_MS, WEEKDAY_ABBREVIATIONS, WEEKDAY_NAMES, clock12, daysBetween, hour24, isClock12, monthIndex, MONTH_ABBREVIATIONS, pad2, startOfDay, ymd } from '../shared/dates.js';
 
 const CALENDAR_ORIGIN = 'https://calendar.google.com';
 
@@ -24,8 +25,6 @@ export const parseNotificationSubject = (raw: string) => {
   return { title };
 };
 
-const MONTH_ABBREVIATIONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const WEEKDAY_ABBREVIATIONS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DUE_WHEN = /^[a-z]{3}\s+([a-z]{3})\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2})(?::(\d{2}))?(am|pm)(?:\s+-\s+.*)?$/i;
 
 export const notificationWhen = (raw: string) => {
@@ -47,28 +46,26 @@ export const parseDue = (when: string | null) => {
   if (!match) {
     return null;
   }
-  const month = MONTH_ABBREVIATIONS.indexOf(match[1].toLowerCase());
+  const month = monthIndex(match[1]);
   const [day, year, hour12, minute] = [match[2], match[3], match[4], match[5] ?? '0'].map(Number);
-  if (month < 0 || hour12 < 1 || hour12 > 12 || minute > 59) {
+  if (month < 0 || !isClock12(hour12, minute)) {
     return null;
   }
-  const hour = (hour12 % 12) + (match[6].toLowerCase() === 'pm' ? 12 : 0);
+  const hour = hour24(hour12, match[6]);
   const due = new Date(year, month, day, hour, minute);
   return due.getMonth() === month && due.getDate() === day ? due : null;
 };
 
-const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
 export const dueChip = (due: Date, now: Date = new Date()) => {
-  const daysAgo = Math.round((startOfDay(now) - startOfDay(due)) / 86400000);
-  const time = `${due.getHours() % 12 || 12}:${pad(due.getMinutes())} ${due.getHours() < 12 ? 'AM' : 'PM'}`;
+  const daysAgo = daysBetween(due, now);
+  const time = clock12(due);
   if (daysAgo === 0) {
     return { text: time, overdue: false };
   }
   if (daysAgo === 1) {
     return { text: `Yesterday ${time}`, overdue: true };
   }
-  const day = `${WEEKDAY_ABBREVIATIONS[due.getDay()]} ${MONTH_ABBREVIATIONS[due.getMonth()].replace(/^./, c => c.toUpperCase())} ${due.getDate()}`;
+  const day = `${WEEKDAY_ABBREVIATIONS[due.getDay()]} ${MONTH_ABBREVIATIONS[due.getMonth()]} ${due.getDate()}`;
   return { text: day, overdue: daysAgo > 1 };
 };
 
@@ -173,8 +170,6 @@ export const findBundleLine = (text: string) => {
   return match ? { start: match.index, end: match.index + match[0].length } : null;
 };
 
-export const pad = (value: number) => String(value).padStart(2, '0');
-
 export const templateDates = (date: string, time: string, minutes = 30) => {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(time);
@@ -184,9 +179,9 @@ export const templateDates = (date: string, time: string, minutes = 30) => {
   const [year, month, day] = dateMatch.slice(1).map(Number);
   const [hours, mins] = timeMatch.slice(1).map(Number);
   const format = (moment: Date) =>
-    `${moment.getUTCFullYear()}${pad(moment.getUTCMonth() + 1)}${pad(moment.getUTCDate())}T${pad(moment.getUTCHours())}${pad(moment.getUTCMinutes())}00`;
+    `${moment.getUTCFullYear()}${pad2(moment.getUTCMonth() + 1)}${pad2(moment.getUTCDate())}T${pad2(moment.getUTCHours())}${pad2(moment.getUTCMinutes())}00`;
   const start = new Date(Date.UTC(year, month - 1, day, hours, mins));
-  return `${format(start)}/${format(new Date(start.getTime() + minutes * 60000))}`;
+  return `${format(start)}/${format(new Date(start.getTime() + minutes * MINUTE_MS))}`;
 };
 
 export interface Template {
@@ -210,7 +205,7 @@ export const startDate = (date: string, repeat: string) => {
     return date;
   }
   day.setUTCDate(day.getUTCDate() + (weekday === 6 ? 2 : 1));
-  return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
+  return ymd(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
 };
 
 export const templateUrl = ({ title, date, time, repeat, bundle, calendarId, timeZone }: Template, account?: Account) => {
@@ -321,7 +316,7 @@ export const wallDateTime = (date: string, time: string, plusMinutes = 0) => {
   const [year, month, day] = date.split('-').map(Number);
   const [hours, minutes] = time.split(':').map(Number);
   const at = new Date(Date.UTC(year, month - 1, day, hours, minutes + plusMinutes));
-  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}T${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}:00`;
+  return `${ymd(at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate())}T${pad2(at.getUTCHours())}:${pad2(at.getUTCMinutes())}:00`;
 };
 
 export interface ReminderValues {
@@ -347,7 +342,7 @@ export const formFromEvent = (event: CalendarEvent, master: CalendarEvent | unde
     return null;
   }
   const eventZone = event.start?.timeZone ?? master?.start?.timeZone;
-  const span = (Date.parse(event.end?.dateTime ?? '') - Date.parse(event.start!.dateTime!)) / 60000;
+  const span = (Date.parse(event.end?.dateTime ?? '') - Date.parse(event.start!.dateTime!)) / MINUTE_MS;
   return {
     title: event.summary ?? '',
     date: wall[1],
@@ -448,11 +443,8 @@ export const parseSimpleRule = (recurrence?: string[]): SimpleRule | null => {
   return Number.isInteger(interval) && interval >= 1 && !days.includes(-1) ? { freq: parts.FREQ, interval, days, ...(until ? { until } : {}), ...(count ? { count } : {}) } : null;
 };
 
-const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ORDINAL_WORDS: Record<string, string> = { '1': 'first', '2': 'second', '3': 'third', '4': 'fourth', '-1': 'last' };
 const LABEL_PARTS = new Set([...SIMPLE_PARTS, 'BYMONTHDAY', 'BYMONTH', 'BYSETPOS']);
-
-const monthName = (index: number) => MONTH_ABBREVIATIONS[index].replace(/^./, c => c.toUpperCase());
 
 const ordinal = (value: number) => {
   const tens = value % 100;
@@ -471,7 +463,7 @@ const rruleParts = (recurrence?: string[]) => {
 const untilText = (value: string, now: Date) => {
   const date = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
   const at = date ? new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])) : parseUntil(value);
-  return at && !Number.isNaN(at.getTime()) ? `${monthName(at.getMonth())} ${at.getDate()}${at.getFullYear() === now.getFullYear() ? '' : `, ${at.getFullYear()}`}` : null;
+  return at && !Number.isNaN(at.getTime()) ? `${MONTH_ABBREVIATIONS[at.getMonth()]} ${at.getDate()}${at.getFullYear() === now.getFullYear() ? '' : `, ${at.getFullYear()}`}` : null;
 };
 
 const repeatSuffix = (parts: Record<string, string>, now: Date) => {
@@ -512,7 +504,7 @@ const yearlyPhrase = (parts: Record<string, string>, interval: number) => {
   const month = Number(parts.BYMONTH);
   const day = Number(parts.BYMONTHDAY);
   const plain = interval === 1 && parts.BYDAY === undefined && parts.BYSETPOS === undefined;
-  return parts.FREQ === 'YEARLY' && plain && inRange(month, 1, 12) && inRange(day, 1, 31) ? `Yearly on ${monthName(month - 1)} ${day}` : null;
+  return parts.FREQ === 'YEARLY' && plain && inRange(month, 1, 12) && inRange(day, 1, 31) ? `Yearly on ${MONTH_ABBREVIATIONS[month - 1]} ${day}` : null;
 };
 
 const extraPhrase = (parts: Record<string, string>) => {
@@ -621,16 +613,14 @@ export const nextOccurrence = (event: CalendarEvent, now: Date = new Date()): Da
 };
 
 export const reminderWhen = (when: Date, allDay: boolean, now: Date = new Date()) => {
-  const date = `${WEEKDAY_ABBREVIATIONS[when.getDay()]}, ${MONTH_ABBREVIATIONS[when.getMonth()].replace(/^./, c => c.toUpperCase())} ${when.getDate()}${when.getFullYear() === now.getFullYear() ? '' : `, ${when.getFullYear()}`}`;
-  return allDay ? date : `${date}, ${when.getHours() % 12 || 12}:${pad(when.getMinutes())} ${when.getHours() < 12 ? 'AM' : 'PM'}`;
+  const date = `${WEEKDAY_ABBREVIATIONS[when.getDay()]}, ${MONTH_ABBREVIATIONS[when.getMonth()]} ${when.getDate()}${when.getFullYear() === now.getFullYear() ? '' : `, ${when.getFullYear()}`}`;
+  return allDay ? date : `${date}, ${clock12(when)}`;
 };
 
-const clock = (when: Date) => `${when.getHours() % 12 || 12}:${pad(when.getMinutes())} ${when.getHours() < 12 ? 'AM' : 'PM'}`;
-
 export const nextRunText = (when: Date, allDay: boolean, now: Date = new Date()) => {
-  const days = Math.round((startOfDay(when) - startOfDay(now)) / 864e5);
+  const days = daysBetween(now, when);
   if (days === 0) {
-    return allDay ? 'Today' : clock(when);
+    return allDay ? 'Today' : clock12(when);
   }
   if (days === 1) {
     return 'Tomorrow';
@@ -638,7 +628,7 @@ export const nextRunText = (when: Date, allDay: boolean, now: Date = new Date())
   if (days > 1 && days < 7) {
     return WEEKDAY_ABBREVIATIONS[when.getDay()];
   }
-  const date = `${MONTH_ABBREVIATIONS[when.getMonth()].replace(/^./, c => c.toUpperCase())} ${when.getDate()}`;
+  const date = `${MONTH_ABBREVIATIONS[when.getMonth()]} ${when.getDate()}`;
   return when.getFullYear() === now.getFullYear() ? date : `${date}, ${when.getFullYear()}`;
 };
 
@@ -652,7 +642,7 @@ const scheduleDay = (base: string, start: Date) => {
     return `${base} on the ${ordinal(start.getDate())}`;
   }
   if (/^(Yearly|Every \d+ years)$/.test(base)) {
-    return `${base} on ${monthName(start.getMonth())} ${start.getDate()}`;
+    return `${base} on ${MONTH_ABBREVIATIONS[start.getMonth()]} ${start.getDate()}`;
   }
   return base === 'Every weekday' ? 'Weekdays' : base;
 };
@@ -661,7 +651,7 @@ export const scheduleText = (recurrence: string[] | undefined, start: Date, allD
   const label = repeatLabel(recurrence, now);
   const end = SCHEDULE_END.exec(label)?.[0] ?? '';
   const named = scheduleDay(label.slice(0, label.length - end.length), start);
-  return allDay ? `${named}${end}` : `${named} at ${clock(start)}${end}`;
+  return allDay ? `${named}${end}` : `${named} at ${clock12(start)}${end}`;
 };
 
 export const hasRule = (event: CalendarEvent) => !!event.recurrence?.some(isRrule);
@@ -750,7 +740,7 @@ export const inboxDue = (event: CalendarEvent, sentAt: Date, now: Date = new Dat
   return run.getTime() <= now.getTime() ? { text: 'Overdue', overdue: true, at: run } : { text: `Due ${nextRunText(run, eventStart(event)?.allDay ?? false, now)}`, overdue: false, at: run };
 };
 
-export const SERIES_TTL_MS = 5 * 60 * 1000;
+export const SERIES_TTL_MS = 5 * MINUTE_MS;
 const STALE_SERIES_TTLS = 3;
 
 export const refreshedEvents = (previous: { events: CalendarEvent[]; loadedAt: number } | null, answer: CalendarAnswer | null, now: number) => {
@@ -759,4 +749,50 @@ export const refreshedEvents = (previous: { events: CalendarEvent[]; loadedAt: n
   }
   const kept = answer && !answer.ok && answer.reason === 'network' && previous && now - previous.loadedAt <= STALE_SERIES_TTLS * SERIES_TTL_MS;
   return kept ? previous.events : [];
+};
+
+export const REASON_TEXT: Record<CalendarFailure | 'unsupported', string> = {
+  'not-enabled': 'Google Calendar editing is off',
+  'bad-request': 'the request was refused',
+  'no-token': 'the Google sign-in was not completed',
+  auth: 'Google refused the sign-in',
+  forbidden: 'this Google account cannot edit that calendar',
+  'not-found': 'this Google account has no such reminder',
+  http: 'Google Calendar returned an error',
+  network: 'Google Calendar could not be reached',
+  unsupported: 'this reminder cannot be edited here',
+};
+
+export interface Scope {
+  event: CalendarEvent;
+  base: EventForm;
+  keepRecurrence: boolean;
+  series: boolean;
+}
+
+export const editScopes = (event: CalendarEvent, master: CalendarEvent | undefined, zone: string) => {
+  const here = formFromEvent(event, master, zone);
+  const series = master && formFromEvent(master, undefined, zone);
+  if (!here || (event.recurringEventId && !series)) {
+    return null;
+  }
+  if (master && series) {
+    const only: Scope = { event, base: here, keepRecurrence: true, series: false };
+    return { scope: only, choices: { this: only, all: { event: master, base: series, keepRecurrence: false, series: true } } };
+  }
+  return { scope: { event, base: here, keepRecurrence: false, series: !!event.recurrence?.length } };
+};
+
+export const saveError = (reason: CalendarFailure) => `Couldn't save: ${REASON_TEXT[reason]}. You can use Open in Calendar instead.`;
+
+export const newReminderValues = (now: Date, bundles: string[]) => {
+  const start = new Date(now);
+  start.setHours(start.getHours() + 1, 0, 0, 0);
+  return {
+    title: '',
+    bundle: bundles.includes('Chores') ? 'Chores' : '',
+    date: ymd(start.getFullYear(), start.getMonth() + 1, start.getDate()),
+    time: `${pad2(start.getHours())}:00`,
+    repeat: 'none',
+  };
 };

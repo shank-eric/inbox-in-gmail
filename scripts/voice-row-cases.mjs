@@ -348,7 +348,10 @@ test("the kind icon takes over the avatar: the last mail's photo, letter and sty
 });
 
 test('extension-reload cleanup covers the row attribute and our nodes', () => {
-  assert.deepEqual(out.cleanup, [['data-reminder', 'data-reminder-top', 'data-voice', 'data-voice-body'], true]);
+  assert.deepEqual(out.cleanup, [
+    ['data-reminder', 'data-event-bundle', 'data-reminder-top', 'data-reminder-due', 'data-reminder-overdue', 'data-voice', 'data-voice-body'],
+    true,
+  ]);
 });
 
 test('a group row shows the real text the worker returns, as text, with the contact and group attribute kept; no answer keeps the generic line', () => {

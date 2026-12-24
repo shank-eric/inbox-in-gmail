@@ -54,7 +54,7 @@ export default {
   insertCloneItems() {
     this.insertCloneItem({ className: ARCHIVE_ITEM_CLASS, hash: ARCHIVE_HASH, label: 'Archive' });
     const reminders = this.insertCloneItem({ className: REMINDERS_ITEM_CLASS, hash: REMINDERS_HASH, label: 'Reminders', onClick: showRemindersList });
-    reminders?.querySelector('.qj')?.appendChild(createRemindersNavIcon());
+    reminders?.querySelector(GMAIL_SELECTORS.LEFT_NAV_LABEL_ICON)?.appendChild(createRemindersNavIcon());
   },
   // Copies Snoozed, or Inbox while Snoozed is folded under More, so the copies always show next to Inbox.
   insertCloneItem({ className, hash, label, onClick }: { className: string; hash: string; label: string; onClick?: () => void }) {

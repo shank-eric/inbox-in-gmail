@@ -183,3 +183,34 @@ test('cap total: the oldest across accounts go first', () => {
   assert.equal(capped.a.length, 500);
   assert.deepEqual(g.capTotal({ a: rows(3, 0) }), { a: rows(3, 0) });
 });
+
+test('group thread id: only a Group Message thread in the itemId parameter', () => {
+  assert.equal(g.groupThreadId('https://voice.google.com/u/0/messages?itemId=t.1555Group%20Message'), 't.1555Group Message');
+  assert.equal(g.groupThreadId('https://voice.google.com/u/0/messages?itemId=t.1555'), null);
+  assert.equal(g.groupThreadId('https://voice.google.com/u/0/messages'), null);
+});
+
+test('capture switch: on only for the group option true and texts not false', () => {
+  assert.equal(g.voiceCaptureOn(true, undefined), true);
+  assert.equal(g.voiceCaptureOn(true, true), true);
+  assert.equal(g.voiceCaptureOn(true, false), false);
+  assert.equal(g.voiceCaptureOn(undefined, true), false);
+  assert.equal(g.voiceCaptureOn('true', true), false);
+});
+
+test('answers: asked again when unknown or older than the TTL; reply texts line up with the batch', () => {
+  assert.equal(g.needsAnswer(undefined, 1000), true);
+  assert.equal(g.needsAnswer({ at: 1000 }, 1000 + g.ANSWER_TTL_MS), false);
+  assert.equal(g.needsAnswer({ at: 1000 }, 1001 + g.ANSWER_TTL_MS), true);
+  assert.deepEqual(g.replyTexts({ texts: ['a', null, 5] }, 4), ['a', null, null, null]);
+  assert.equal(g.replyTexts({ texts: 'x' }, 2), null);
+  assert.equal(g.replyTexts(undefined, 2), null);
+});
+
+test('unsent batches: skips entries already sent, chunks the rest', () => {
+  const entry = (n) => ({ thread: 't', sender: 's', names: ['s'], minute: n, text: `m${n}` });
+  const all = [1, 2, 3, 4, 5].map(entry);
+  const sent = new Set([g.entryKey(all[1])]);
+  assert.deepEqual(g.unsentBatches(all, sent, 2).map(batch => batch.map(item => item.minute)), [[1, 3], [4, 5]]);
+  assert.deepEqual(g.unsentBatches([], sent, 2), []);
+});

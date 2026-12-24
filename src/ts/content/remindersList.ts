@@ -6,96 +6,22 @@ import { getOptions } from '../shared/options.js';
 import { createReminderDeleteIcon, createReminderEditIcon, createReminderOpenIcon } from '../shared/icons.js';
 import { el } from '../shared/utils.js';
 import { CLASSES, GMAIL_ROW_CLASSES as G, GMAIL_SELECTORS, REMINDERS_HASH } from './constants.js';
-import { REASON_TEXT, bundleLabelNode, callCalendar, currentAccount, editListed, remindersCalendarId } from './calendarReminders.js';
+import { bundleLabelNode } from './bundleLabels.js';
+import { callCalendar, currentAccount, remindersCalendarId } from './calendarClient.js';
+import { editListed } from './reminderEdit.js';
 import { isDarkMode, isInReminders, isOnRemindersSearch } from './emailUtils.js';
-import { eventBundle, eventStart, labelFromHref, nextOccurrence, nextRunText, parseSimpleRule, rawRule, repeatLabel, reminderWhen, scheduleText, searchUrl } from './reminders.js';
+import { groupRows, sortRows, type Row } from './reminderRows.js';
+import { labelLook, rgbOf } from '../shared/labelColor.js';
+import { REASON_TEXT, labelFromHref, rawRule, repeatLabel, searchUrl } from './reminders.js';
 
 const { REMINDERS_LIST_ROW_CLASS: ROW, REMINDERS_LIST_ACTION_CLASS: ACTION, REMINDERS_LIST_LEAD_CLASS: LEAD, REMINDERS_LIST_TITLE_CLASS: TITLE, REMINDERS_LIST_WHEN_CLASS: WHEN } = CLASSES;
 const CALENDAR_HOSTS = new Set(['calendar.google.com', 'www.google.com']);
 
 const SECTIONS_KEY = 'remindersListSections';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const SECTIONS = [
-  { id: 'daily', title: 'Daily', open: true },
-  { id: 'weekdays', title: 'Every weekday', open: true },
-  { id: 'weekly', title: 'Weekly', open: true },
-  { id: 'monthly', title: 'Monthly', open: true },
-  { id: 'yearly', title: 'Yearly', open: true },
-  { id: 'custom', title: 'Custom', open: true },
-  { id: 'week', title: 'This week', open: true },
-  { id: 'later', title: 'Later', open: false },
-] as const;
-
 const STOPPED_EVENTS = ['click', 'dblclick', 'mousedown', 'mouseup', 'keydown', 'keyup', 'keypress', 'contextmenu'];
 
 let emailsMode = false;
 let generation = 0;
-
-interface Row {
-  event: CalendarEvent;
-  recurring: boolean;
-  when: string;
-  full: string;
-  schedule: string;
-  bundle: string;
-  sort: number;
-  minutes: number;
-}
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
-
-const toRow = (event: CalendarEvent, now: Date): Row | null => {
-  const start = eventStart(event);
-  if (!start) {
-    return null;
-  }
-  const recurring = !!event.recurrence?.some(line => /^RRULE:/i.test(line));
-  const minutes = start.allDay ? -1 : start.at.getHours() * 60 + start.at.getMinutes();
-  const bundle = eventBundle(event.description);
-  if (!recurring) {
-    const full = reminderWhen(start.at, start.allDay, now);
-    return { event, recurring, when: nextRunText(start.at, start.allDay, now), full, schedule: 'One time', bundle, sort: start.at.getTime(), minutes };
-  }
-  const schedule = scheduleText(event.recurrence, start.at, start.allDay, now);
-  const simple = !!parseSimpleRule(event.recurrence);
-  const upcoming = event.nextStart ? eventStart({ start: event.nextStart }) : null;
-  const next = upcoming?.at ?? (simple ? nextOccurrence(event, now) : null);
-  if (simple && !next) {
-    return null;
-  }
-  if (!next) {
-    return { event, recurring, when: nextRunText(start.at, start.allDay, now), full: `Started ${reminderWhen(start.at, start.allDay, now)}`, schedule, bundle, sort: Number.MAX_SAFE_INTEGER, minutes };
-  }
-  return { event, recurring, when: nextRunText(next, start.allDay, now), full: `Next ${reminderWhen(next, start.allDay, now)}`, schedule, bundle, sort: next.getTime(), minutes };
-};
-
-const byTitle = (a: Row, b: Row) => (a.event.summary ?? '').localeCompare(b.event.summary ?? '');
-const byTime = (a: Row, b: Row) => a.minutes - b.minutes || byTitle(a, b);
-
-const weekDays = (row: Row) => {
-  const days = parseSimpleRule(row.event.recurrence)?.days ?? [];
-  return days.length ? days : [eventStart(row.event)?.at.getDay() ?? 0];
-};
-
-export const sortRows = (items: CalendarEvent[], now: Date = new Date()) => {
-  const rows = items.flatMap(event => toRow(event, now) ?? []);
-  const byDate = (a: Row, b: Row) => a.sort - b.sort || byTitle(a, b);
-  const rank = (row: Row) => SECTIONS.findIndex(section => section.id === sectionOf(row, now));
-  const within = (a: Row, b: Row) => (['daily', 'weekdays', 'weekly'].includes(sectionOf(a, now)) ? byTime(a, b) : byDate(a, b));
-  return rows.sort((a, b) => rank(a) - rank(b) || within(a, b));
-};
-
-const sectionOf = (row: Row, now: Date) => {
-  if (row.recurring) {
-    const rule = parseSimpleRule(row.event.recurrence);
-    if (rule?.freq === 'WEEKLY' && rule.interval === 1 && [...rule.days].sort().join() === '1,2,3,4,5') {
-      return 'weekdays';
-    }
-    return rule?.freq.toLowerCase() ?? 'custom';
-  }
-  return row.sort < now.getTime() + WEEK_MS ? 'week' : 'later';
-};
 
 let sectionState: Promise<Record<string, boolean>> | undefined;
 
@@ -137,11 +63,6 @@ const calendarLink = (event: CalendarEvent) => {
 
 const openLink = (url: string) => void window.open(url, '_blank', 'noopener');
 
-const rgbOf = (color: string) => {
-  const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(color);
-  return rgb ? `${rgb[1]} ${rgb[2]} ${rgb[3]}` : '';
-};
-
 export const labelColors = () => {
   const colors = new Map<string, string>();
   const add = (name: string | null | undefined, color: string) => {
@@ -180,7 +101,7 @@ const dropRow = (row: HTMLElement) => {
     const mine = [...section.querySelectorAll<HTMLElement>(`.${ROW}`)];
     mine.filter(node => node.dataset.eventId === id).forEach(node => node.remove());
     const rest = mine.filter(node => node.isConnected).length;
-    const title = section.querySelector('.time');
+    const title = section.querySelector(`.${CLASSES.TIME_LABEL}`);
     if (!rest) {
       section.remove();
     } else if (title) {
@@ -209,8 +130,6 @@ const iconButton = (label: string, icon: SVGElement, act: () => void) => {
   return node;
 };
 
-const FALLBACK_COLOR = '95 99 104';
-
 const cell = (className: string, ...children: Node[]) => el('td', { className }, children);
 
 const labelCell = (name: string, color: string | undefined) => {
@@ -219,23 +138,22 @@ const labelCell = (name: string, color: string | undefined) => {
     node.append(el('div', { className: CLASSES.AVATAR_CLASS }));
     return node;
   }
-  const rawBGColors = (color ?? FALLBACK_COLOR).split(' ').map(Number);
-  const white = (rawBGColors[0] * 299 + rawBGColors[1] * 587 + rawBGColors[2] * 114) / 1000 < 150;
-  node.append(bundleLabelNode({ title: name, rawBGColors, textColor: white ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)', darkerBg: isDarkMode() ? !white : white }));
+  node.append(bundleLabelNode({ title: name, ...labelLook(color, isDarkMode()) }));
   return node;
 };
 
 const buildRow = ({ event, recurring, when, full, schedule, bundle }: Row, refresh: () => void, calendarId: string, colors: Map<string, string>) => {
+  const { id = '', summary, recurrence } = event;
   const row = el('tr', { className: `${G.ROW} ${ROW}` });
-  row.dataset.eventId = event.id ?? '';
-  const label = recurring ? repeatLabel(event.recurrence) : 'One time';
+  row.dataset.eventId = id;
+  const label = recurring ? repeatLabel(recurrence) : 'One time';
   const detail = el('span', { className: G.SNIPPET, textContent: schedule });
-  const name = event.summary || '(No title)';
-  const sender = el('span', { className: G.SENDER, textContent: name, title: label === 'Custom' ? `${name}\n${rawRule(event.recurrence)}` : name });
+  const name = summary || '(No title)';
+  const sender = el('span', { className: G.SENDER, textContent: name, title: label === 'Custom' ? `${name}\n${rawRule(recurrence)}` : name });
   const date = el('span', { textContent: when, title: full });
-  const error = el('span', { className: 'reminders-list-error', role: 'alert' });
+  const error = el('span', { className: CLASSES.REMINDERS_LIST_ERROR_CLASS, role: 'alert' });
   error.hidden = true;
-  const confirm = el('div', { className: 'reminders-list-confirm' });
+  const confirm = el('div', { className: CLASSES.REMINDERS_LIST_CONFIRM_CLASS });
   confirm.hidden = true;
   const toggle = (asking: boolean) => {
     confirm.hidden = !asking;
@@ -243,7 +161,7 @@ const buildRow = ({ event, recurring, when, full, schedule, bundle }: Row, refre
   };
   const remove = async () => {
     confirm.querySelectorAll('button').forEach(node => (node.disabled = true));
-    const answer = await callCalendar({ type: CALENDAR_API_MESSAGE, action: 'delete', calendarId, eventId: event.id ?? '' });
+    const answer = await callCalendar({ type: CALENDAR_API_MESSAGE, action: 'delete', calendarId, eventId: id });
     if ('deleted' in answer) {
       dropRow(row);
       showNotice(recurring ? 'Series deleted' : 'Reminder deleted');
@@ -256,7 +174,7 @@ const buildRow = ({ event, recurring, when, full, schedule, bundle }: Row, refre
   };
   confirm.append(
     el('span', { textContent: recurring ? 'Delete all reminders in this series?' : 'Delete this reminder?' }),
-    button('Delete', () => void remove(), 'reminders-list-danger'),
+    button('Delete', () => void remove(), CLASSES.REMINDERS_LIST_DANGER_CLASS),
     button('Cancel', () => toggle(false))
   );
   const actions = el('ul', { className: G.ACTIONS, role: 'toolbar' }, [
@@ -284,17 +202,17 @@ const buildRow = ({ event, recurring, when, full, schedule, bundle }: Row, refre
 
 const setBody = (panel: HTMLElement, ...nodes: (Node | string)[]) => {
   const had = focusLost(panel);
-  panel.querySelector('.reminders-list-body')?.remove();
-  const body = el('div', { className: 'reminders-list-body' });
+  panel.querySelector(`.${CLASSES.REMINDERS_LIST_BODY_CLASS}`)?.remove();
+  const body = el('div', { className: CLASSES.REMINDERS_LIST_BODY_CLASS });
   body.append(...nodes);
   panel.append(body);
   keepFocus(panel, had);
 };
 
 const message = (text: string, retry?: () => void) => {
-  const paragraph = el('p', { className: 'reminders-list-message', textContent: text });
+  const paragraph = el('p', { className: CLASSES.REMINDERS_LIST_MESSAGE_CLASS, textContent: text });
   if (retry) {
-    paragraph.append(' ', button('Retry', retry, 'reminders-list-link'));
+    paragraph.append(' ', button('Retry', retry, CLASSES.REMINDERS_LIST_LINK_CLASS));
   }
   return paragraph;
 };
@@ -343,14 +261,7 @@ const load = async (panel: HTMLElement) => {
   if (!current()) {
     return;
   }
-  const groups = SECTIONS.flatMap(({ id, title, open }): { id: string; title: string; open: boolean; mine: Row[] }[] => {
-    const mine = rows.filter(row => sectionOf(row, now) === id);
-    if (id !== 'weekly') {
-      return [{ id, title, open, mine }];
-    }
-    return WEEK_ORDER.map(day => ({ id: `weekly-${day}`, title: `Weekly · ${DAY_NAMES[day]}`, open, mine: mine.filter(row => weekDays(row).includes(day)).sort(byTime) }));
-  });
-  const sections = groups.flatMap(({ id, title, open, mine }) => {
+  const sections = groupRows(rows, now).flatMap(({ id, title, open, mine }) => {
     if (!mine.length) {
       return [];
     }
@@ -358,7 +269,7 @@ const load = async (panel: HTMLElement) => {
     const section = el('table', { className: `${G.TABLE} ${CLASSES.REMINDERS_LIST_SECTION_CLASS}` }, [body]);
     const collapse = (collapsed: boolean) => section.toggleAttribute('data-collapsed', collapsed);
     collapse(!(saved[id] ?? open));
-    const heading = el('div', { className: CLASSES.REMINDERS_LIST_HEADING_CLASS, role: 'button', tabIndex: 0 }, [el('div', { className: 'time', textContent: `${title} (${mine.length})` })]);
+    const heading = el('div', { className: CLASSES.REMINDERS_LIST_HEADING_CLASS, role: 'button', tabIndex: 0 }, [el('div', { className: CLASSES.TIME_LABEL, textContent: `${title} (${mine.length})` })]);
     const sync = () => heading.setAttribute('aria-expanded', String(!section.hasAttribute('data-collapsed')));
     sync();
     const flip = () => {
@@ -380,7 +291,7 @@ const load = async (panel: HTMLElement) => {
 };
 
 const bar = (label: string, act: () => void, className: string, extra = '') => {
-  const header = el('div', { className: `reminders-list-header ${extra}`.trim() });
+  const header = el('div', { className: `${CLASSES.REMINDERS_LIST_HEADER_CLASS} ${extra}`.trim() });
   header.append(el('span', { textContent: 'Reminders' }), button(label, act, className));
   return header;
 };
@@ -392,7 +303,7 @@ const build = () => {
     bar('Emails', () => {
       emailsMode = true;
       syncRemindersList();
-    }, 'reminders-list-emails')
+    }, CLASSES.REMINDERS_LIST_EMAILS_CLASS)
   );
   return panel;
 };
@@ -402,7 +313,7 @@ const syncBar = (main: Element | null, wanted: boolean) => {
   const keep = wanted && main && bars.length === 1 && bars[0].parentElement === main && main.firstElementChild === bars[0] ? bars[0] : null;
   bars.filter(node => node !== keep).forEach(node => node.remove());
   if (wanted && main && !keep) {
-    main.prepend(bar('List', showRemindersList, 'reminders-list-link', CLASSES.REMINDERS_LIST_BAR_CLASS));
+    main.prepend(bar('List', showRemindersList, CLASSES.REMINDERS_LIST_LINK_CLASS, CLASSES.REMINDERS_LIST_BAR_CLASS));
   }
 };
 

@@ -1,10 +1,11 @@
-import { parseDateTitle } from '../shared/bundling.js';
+import { dateTitleMinute } from '../shared/bundling.js';
 import { VOICE_BODY_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
 import { getOptions } from '../shared/options.js';
 import { el } from '../shared/utils.js';
 import { GMAIL_SELECTORS } from './constants.js';
 import { notificationMessage } from './reminders.js';
 import { isVoiceSender, openedGroupText } from './texts.js';
+import { collapse } from '../shared/voiceGroups.js';
 import { groupText } from './voiceGroupText.js';
 
 const { EMAIL_ROW, MESSAGE_BODY, MESSAGE_DATE, MESSAGE_SENDER, THREAD_SUBJECT } = GMAIL_SELECTORS;
@@ -16,8 +17,6 @@ interface OpenedVoice {
   subject: string;
   dateTitle: string;
 }
-
-const collapse = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
 const subjectAbove = (message: Element, root: Element) => {
   for (let node = message.parentElement; node; node = node === root ? null : node.parentElement) {
@@ -40,11 +39,6 @@ export const readOpenedVoice = (root: Element): OpenedVoice[] =>
       : [];
   });
 
-const minuteOf = (dateTitle: string) => {
-  const time = parseDateTitle(dateTitle, null, new Date());
-  return time === null ? null : Math.floor(time / 60000);
-};
-
 export const applyVoiceBody = (body: Element, text: string | null) => {
   const current = body.querySelector(`:scope > .${VOICE_CLASSES.BODY}`);
   if (!text) {
@@ -66,7 +60,7 @@ export const processOpenVoice = (root: Element | null) => {
   }
   const enabled = getOptions().voiceTexts;
   readOpenedVoice(root).forEach(({ body, fromEmail, subject, dateTitle }) => {
-    const text = enabled ? openedGroupText({ fromEmail, subject, minute: minuteOf(dateTitle), lookup: groupText }) : null;
+    const text = enabled ? openedGroupText({ fromEmail, subject, minute: dateTitleMinute(dateTitle, new Date()), lookup: groupText }) : null;
     applyVoiceBody(body, text);
   });
 };

@@ -1,8 +1,7 @@
 import { getOptions } from '../shared/options.js';
-import { VOICE_GET, VOICE_LIMITS, VOICE_UPDATED, type VoiceQuery } from '../shared/voiceGroups.js';
+import { VOICE_GET, VOICE_LIMITS, VOICE_UPDATED, type VoiceQuery, needsAnswer, replyTexts } from '../shared/voiceGroups.js';
 import { getMyEmailAddress } from './emailUtils.js';
 
-const TTL_MS = 30000;
 const FLUSH_MS = 20;
 
 const answers = new Map<string, { text: string | null; at: number }>();
@@ -31,13 +30,12 @@ const flush = async () => {
   let changed = false;
   try {
     const reply = await chrome.runtime.sendMessage({ type: VOICE_GET, account, queries: batch.map(([, query]) => query) });
-    if (Array.isArray(reply?.texts)) {
-      batch.forEach(([key], index) => {
-        const text = typeof reply.texts[index] === 'string' ? reply.texts[index] : null;
-        changed ||= (answers.get(key)?.text ?? null) !== text;
-        answers.set(key, { text, at: Date.now() });
-      });
-    }
+    const texts = replyTexts(reply, batch.length);
+    texts?.forEach((text, index) => {
+      const [key] = batch[index];
+      changed ||= (answers.get(key)?.text ?? null) !== text;
+      answers.set(key, { text, at: Date.now() });
+    });
   } catch {
     // no answer: rows keep the generic line
   }
@@ -54,7 +52,7 @@ export const groupText = (sender: string, minute: number): string | null => {
   const query = { sender, minute };
   const key = keyOf(query);
   const known = answers.get(key);
-  if ((!known || Date.now() - known.at > TTL_MS) && !asked.has(key) && !queued.has(key)) {
+  if (needsAnswer(known, Date.now()) && !asked.has(key) && !queued.has(key)) {
     queued.set(key, query);
     timer ||= setTimeout(flush, FLUSH_MS);
   }
