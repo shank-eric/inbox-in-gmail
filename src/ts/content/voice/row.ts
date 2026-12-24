@@ -1,13 +1,13 @@
-import { VOICE_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
-import { clearVoiceRow, stopEvent } from '../shared/domHelpers.js';
-import { createVoiceKindIcon, createVoiceOpenIcon } from '../shared/icons.js';
-import { getOptions } from '../shared/options.js';
-import { el, htmlToElements } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS } from './constants.js';
-import { dateTitleMinute } from '../shared/bundling.js';
+import { VOICE_ATTRIBUTE, VOICE_CLASSES } from '../../shared/constants.js';
+import { clearVoiceRow, stopEvent } from '../../shared/domHelpers.js';
+import { createVoiceKindIcon, createVoiceOpenIcon } from '../../shared/icons.js';
+import { getOptions } from '../../shared/options.js';
+import { el, htmlToElements } from '../../shared/utils.js';
+import { CLASSES, GMAIL_SELECTORS } from '../constants.js';
+import { dateTitleMinute } from '../../shared/bundling.js';
 import { type VoiceInfo, isVoiceSender, voiceInfo, voiceUrl } from './texts.js';
-import { groupText } from './voiceGroupText.js';
-import { collapse } from '../shared/voiceGroups.js';
+import { groupText } from './groupText.js';
+import { collapse } from '../../shared/voiceGroups.js';
 
 const { CONTACT, TEXT, OPEN } = VOICE_CLASSES;
 const { EMAIL_DATE, EMAIL_PARTICIPANT_CONTAINERS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET } = GMAIL_SELECTORS;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const rows = await load('content/reminderRows.js');
+const rows = await load('content/reminders/rows.js');
 
 const NOW = new Date(2026, 11, 9, 10, 0);
 const wall = (y, mo, d, h, mi) => ({ dateTime: new Date(y, mo - 1, d, h, mi).toISOString() });

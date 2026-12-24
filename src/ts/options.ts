@@ -1,7 +1,7 @@
 import { DEFAULT_QUICK_ACTION_HIDDEN, QUICK_ACTIONS, QUICK_ACTION_NAMES } from './shared/constants.js';
 import { WEEKDAY_NAMES, pad2, weekdayIndex } from './shared/dates.js';
 import { MAX_SNOOZE_PRESETS, SNOOZE_DAYS, isValidTime } from './shared/snooze.js';
-import type { TimesAnswer, TimesRequest, Times } from './content/snoozeTimes.js';
+import type { TimesAnswer, TimesRequest, Times } from './content/snooze/times.js';
 import { el } from './shared/utils.js';
 import { DEFAULT_OPTIONS, SettingKey, readOptions, writeImage, writeSetting } from './shared/storage.js';
 

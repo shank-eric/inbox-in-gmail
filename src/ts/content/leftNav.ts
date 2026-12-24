@@ -3,7 +3,7 @@ import inbox from './inbox.js';
 import { ARCHIVE_HASH, CLASSES, GMAIL_CLASSES, GMAIL_SELECTORS, GMAIL_WIRING_ATTRIBUTES, REMINDERS_HASH } from './constants.js';
 import { createRemindersNavIcon } from '../shared/icons.js';
 import { isStopped } from '../shared/lifecycle.js';
-import { showRemindersList } from './remindersList.js';
+import { showRemindersList } from './reminders/list.js';
 
 const {
   LEFT_MENU_BUTTON, INBOX_ROW, SNOOZED_ROW, LEFT_NAV_ROW, LEFT_NAV_ITEM, LEFT_NAV_ROW_LABEL, LEFT_NAV_ROW_PREFIX, LEFT_NAV_UNREAD_COUNT,

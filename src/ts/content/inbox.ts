@@ -14,11 +14,11 @@ import { isStopped } from '../shared/lifecycle.js';
 import { offsetTopIn, setPaneAttribute, setPaneStyle } from '../shared/panes.js';
 import { addApplyLabelButtons, removeStaleApplyLabelButtons } from './applyLabel.js';
 import { dropStaleAlert, setEmptyBundle, syncMissingAlert } from './bundleMissing.js';
-import { onEventBundlesChanged } from './calendarSeries.js';
-import { processOpenReminders } from './calendarReminders.js';
-import { syncRemindersList } from './remindersList.js';
-import { processOpenVoice } from './voiceMessage.js';
-import { syncRemindersHeader } from './remindersSection.js';
+import { onEventBundlesChanged } from './reminders/calendarSeries.js';
+import { processOpenReminders } from './reminders/notifications.js';
+import { syncRemindersList } from './reminders/list.js';
+import { processOpenVoice } from './voice/message.js';
+import { syncRemindersHeader } from './reminders/section.js';
 import { addMoveToInboxButtons, removeStaleMoveToInboxButtons } from './moveToInbox.js';
 
 const { EMAIL_CONTAINER, EMAIL_ROW, INBOX_PANE, INBOX_PANE_ROWS, LOADING_INDICATOR, MAIN_PANE_ROWS, PREVIEW_PANE, ROW_CHECKBOX, SELECTED_EMAIL } = GMAIL_SELECTORS;

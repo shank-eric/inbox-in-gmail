@@ -1,6 +1,6 @@
-import { bundleLabelStyle, el } from '../shared/utils.js';
-import { CLASSES, GMAIL_ROW_CLASSES as G, GMAIL_SELECTORS } from './constants.js';
-import { labelFromHref } from './reminders.js';
+import { bundleLabelStyle, el } from '../../shared/utils.js';
+import { CLASSES, GMAIL_ROW_CLASSES as G, GMAIL_SELECTORS } from '../constants.js';
+import { labelFromHref } from './model.js';
 
 const { BUNDLE_LABEL_CLASS } = CLASSES;
 

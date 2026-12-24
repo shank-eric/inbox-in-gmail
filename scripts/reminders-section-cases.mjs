@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
 const src = join(process.cwd(), 'src');
-if (!existsSync(join(src, 'js/content/remindersSection.js'))) {
+if (!existsSync(join(src, 'js/content/reminders/section.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }

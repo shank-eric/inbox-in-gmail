@@ -1,6 +1,6 @@
-import type { CalendarEvent } from '../shared/calendarApi.js';
-import { WEEKDAY_NAMES, WEEK_MS, WEEK_ORDER } from '../shared/dates.js';
-import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText } from './reminders.js';
+import type { CalendarEvent } from '../../shared/calendarApi.js';
+import { WEEKDAY_NAMES, WEEK_MS, WEEK_ORDER } from '../../shared/dates.js';
+import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText } from './model.js';
 
 export const SECTIONS = [
   { id: 'daily', title: 'Daily', open: true },

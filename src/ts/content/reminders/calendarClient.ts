@@ -1,8 +1,8 @@
-import { checkContext } from '../shared/lifecycle.js';
-import { getOptions } from '../shared/options.js';
-import { type CalendarAnswer, type CalendarCall, type CalendarFailure, type CalendarRequest } from '../shared/calendarApi.js';
-import { getLegacyThreadId, getMyEmailAddress } from './emailUtils.js';
-import { type Account, accountIndexFromPath, decodeEid, eidFromHtml, navigatePopup } from './reminders.js';
+import { checkContext } from '../../shared/lifecycle.js';
+import { getOptions } from '../../shared/options.js';
+import { type CalendarAnswer, type CalendarCall, type CalendarFailure, type CalendarRequest } from '../../shared/calendarApi.js';
+import { getLegacyThreadId, getMyEmailAddress } from '../emailUtils.js';
+import { type Account, accountIndexFromPath, decodeEid, eidFromHtml, navigatePopup } from './model.js';
 
 const LEARNED_CALENDAR_KEY = 'learnedRemindersCalendarId';
 const POPUP_NAME = 'inbox-reminder';

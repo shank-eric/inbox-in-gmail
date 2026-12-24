@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 
 const src = join(process.cwd(), 'src');
-if (!existsSync(join(src, 'js/content/calendarReminders.js'))) {
+if (!existsSync(join(src, 'js/content/reminders/notifications.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
@@ -44,7 +44,7 @@ const keyEvent = (key, target) => {
   return event;
 };
 try {
-  const cal = { ...(await import('/js/content/calendarReminders.js')), ...(await import('/js/content/reminderActions.js')), ...(await import('/js/content/reminderEdit.js')) };
+  const cal = { ...(await import('/js/content/reminders/notifications.js')), ...(await import('/js/content/reminders/actions.js')), ...(await import('/js/content/reminders/edit.js')) };
   const utils = await import('/js/content/emailUtils.js');
 
   // the sender counts as well as the subject

@@ -1,12 +1,12 @@
-import { dateTitleMinute } from '../shared/bundling.js';
-import { VOICE_BODY_ATTRIBUTE, VOICE_CLASSES } from '../shared/constants.js';
-import { getOptions } from '../shared/options.js';
-import { el } from '../shared/utils.js';
-import { GMAIL_SELECTORS } from './constants.js';
-import { notificationMessage } from './reminders.js';
+import { dateTitleMinute } from '../../shared/bundling.js';
+import { VOICE_BODY_ATTRIBUTE, VOICE_CLASSES } from '../../shared/constants.js';
+import { getOptions } from '../../shared/options.js';
+import { el } from '../../shared/utils.js';
+import { GMAIL_SELECTORS } from '../constants.js';
+import { notificationMessage } from '../reminders/model.js';
 import { isVoiceSender, openedGroupText } from './texts.js';
-import { collapse } from '../shared/voiceGroups.js';
-import { groupText } from './voiceGroupText.js';
+import { collapse } from '../../shared/voiceGroups.js';
+import { groupText } from './groupText.js';
 
 const { EMAIL_ROW, MESSAGE_BODY, MESSAGE_DATE, MESSAGE_SENDER, THREAD_SUBJECT } = GMAIL_SELECTORS;
 const SENDER = `${MESSAGE_SENDER}[email]`;

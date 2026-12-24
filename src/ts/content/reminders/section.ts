@@ -1,5 +1,5 @@
-import { el } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from './constants.js';
+import { el } from '../../shared/utils.js';
+import { CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from '../constants.js';
 
 const { REMINDERS_HEADER_CLASS: HEADER_CLASS } = CLASSES;
 

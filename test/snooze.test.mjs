@@ -137,8 +137,8 @@ test('cleanPresets: at most nine, and copies (editing the result leaves the inpu
   assert.equal(many[0].time, '00:00');
 });
 
-// gmail's Pick date & time dialog (content/snoozeText.ts)
-const { gmailDateText, gmailTimeTyped, gmailTimeShown, sameFieldText: gmailSameText, timeTook } = await load('content/snoozeText.js');
+// gmail's Pick date & time dialog (content/snooze/text.ts)
+const { gmailDateText, gmailTimeTyped, gmailTimeShown, sameFieldText: gmailSameText, timeTook } = await load('content/snooze/text.js');
 
 test('gmail date text: en-US "Mon D, YYYY", no leading zero', () => {
   assert.equal(gmailDateText(at(2026, 12, 8, 14, 30)), 'Dec 8, 2026');

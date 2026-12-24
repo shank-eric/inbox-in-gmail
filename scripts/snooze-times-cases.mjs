@@ -1,4 +1,4 @@
-// Cases for Gmail's own snooze times request (src/ts/content/snoozeTimes.ts). Run from the repo root after a build:
+// Cases for Gmail's own snooze times request (src/ts/content/snooze/times.ts). Run from the repo root after a build:
 //   yarn build:ts && node scripts/snooze-times-cases.mjs
 // Tokens and ids here are made up.
 import assert from 'node:assert/strict';
@@ -6,13 +6,13 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
-if (!existsSync(`${root}/src/js/content/snoozeTimes.js`)) {
+if (!existsSync(`${root}/src/js/content/snooze/times.js`)) {
   console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
   process.exit(1);
 }
 globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
 globalThis.chrome = { runtime: { id: 'x' } };
-const m = await import(pathToFileURL(`${root}/src/js/content/snoozeTimes.js`).href);
+const m = await import(pathToFileURL(`${root}/src/js/content/snooze/times.js`).href);
 
 let failed = 0;
 const test = async (name, fn) => {

@@ -1,10 +1,10 @@
-import { stopEvent } from '../shared/domHelpers.js';
-import { createReminderDoneIcon, createReminderEditIcon } from '../shared/icons.js';
-import { htmlToElements } from '../shared/utils.js';
-import { CLASSES, GMAIL_SELECTORS } from './constants.js';
-import { simulateClick } from './emailUtils.js';
-import { CALENDAR_ROWS } from './calendarReminders.js';
-import { editReminder } from './reminderEdit.js';
+import { stopEvent } from '../../shared/domHelpers.js';
+import { createReminderDoneIcon, createReminderEditIcon } from '../../shared/icons.js';
+import { htmlToElements } from '../../shared/utils.js';
+import { CLASSES, GMAIL_SELECTORS } from '../constants.js';
+import { simulateClick } from '../emailUtils.js';
+import { CALENDAR_ROWS } from './notifications.js';
+import { editReminder } from './edit.js';
 
 const { REMINDER_EDIT_CLASS: EDIT_CLASS, REMINDER_DONE_CLASS: DONE_CLASS } = CLASSES;
 

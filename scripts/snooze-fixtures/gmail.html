@@ -79,7 +79,7 @@ const dialog = () => {
 };
 globalThis.chrome = { runtime: { id: 'x' } };
 const { getOptions } = await import('/js/shared/options.js');
-const { watchGmailSnooze } = await import('/js/content/snooze.js');
+const { watchGmailSnooze } = await import('/js/content/snooze/watch.js');
 const { cleanupGmail } = await import('/js/content/lifecycle.js');
 const PRESETS = [{ day: 'today', time: '13:00' }, { day: 'today', time: '18:00' }, { day: 'tomorrow', time: '08:00' }, { day: 'sat', time: '09:00' }];
 getOptions().snoozePresets = PRESETS;

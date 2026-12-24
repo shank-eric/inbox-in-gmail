@@ -8,14 +8,14 @@ import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, textOutside } from '../shared/rowChips.js';
 import { collapse } from '../shared/voiceGroups.js';
-import { type VoiceInfo } from './texts.js';
-import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voiceRow.js';
+import { type VoiceInfo } from './voice/texts.js';
+import { applyVoiceRow, readVoiceRow, setVoiceAvatar } from './voice/row.js';
 import { bundleKey, bundleKeysFor, isUnbundledLabel, labelSearchSlug, parseDateTitle, rowBundleTitles, rowInboxState, withoutTabLabels } from '../shared/bundling.js';
 import { isReminder } from '../shared/reminder.js';
-import { applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './calendarReminders.js';
-import { addReminderActions } from './reminderActions.js';
-import { applyDueChip, rowEventBundle } from './calendarSeries.js';
-import { labelColors } from './remindersList.js';
+import { applyCalendarTitle, clearCalendarReminder, isCalendarReminderRow } from './reminders/notifications.js';
+import { addReminderActions } from './reminders/actions.js';
+import { applyDueChip, rowEventBundle } from './reminders/calendarSeries.js';
+import { labelColors } from './reminders/list.js';
 
 import {
   addClass,

@@ -1,5 +1,5 @@
 import { DARK_MODE_ATTRIBUTE, DEFAULT_PROFILE_URL, CLASSES, GMAIL_CLASSES, NAME_COLORS, GMAIL_SELECTORS } from './constants.js';
-import { REMINDERS_SEARCH } from './reminders.js';
+import { REMINDERS_SEARCH } from './reminders/model.js';
 import profilePhoto from './profilePhoto.js';
 import { getOptions } from '../shared/options.js';
 import { bundleSearchHash, bundleSlugFromHash, isBundleHash } from '../shared/bundling.js';

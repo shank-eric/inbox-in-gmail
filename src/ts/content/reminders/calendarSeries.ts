@@ -1,11 +1,11 @@
-import { getOptions } from '../shared/options.js';
-import { CALENDAR_API_MESSAGE, type CalendarEvent } from '../shared/calendarApi.js';
-import { GMAIL_ROW_CLASSES as G, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE } from './constants.js';
+import { getOptions } from '../../shared/options.js';
+import { CALENDAR_API_MESSAGE, type CalendarEvent } from '../../shared/calendarApi.js';
+import { GMAIL_ROW_CLASSES as G, REMINDER_DUE_ATTRIBUTE, REMINDER_OVERDUE_ATTRIBUTE } from '../constants.js';
 import { createDueTimer } from './dueTimer.js';
 import { pageLabelTitles } from './bundleLabels.js';
 import { callCalendar, currentAccount, remindersCalendarId, rowEventId } from './calendarClient.js';
-import { CALENDAR_ROWS, clearDue, isCalendarReminderRow, rawSubject, reminderDue } from './calendarReminders.js';
-import { SERIES_TTL_MS, dueChip, eventBundle, inboxDue, matchReminderEvent, matchSeries, parseNotificationSubject, refreshAt, refreshedEvents } from './reminders.js';
+import { CALENDAR_ROWS, clearDue, isCalendarReminderRow, rawSubject, reminderDue } from './notifications.js';
+import { SERIES_TTL_MS, dueChip, eventBundle, inboxDue, matchReminderEvent, matchSeries, parseNotificationSubject, refreshAt, refreshedEvents } from './model.js';
 
 let series: { at: number; loadedAt: number; events: CalendarEvent[] } | null = null;
 let seriesLoading = false;
