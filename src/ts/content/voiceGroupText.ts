@@ -1,4 +1,6 @@
 import { getOptions } from '../shared/options.js';
+import { WANT_DEBOUNCE_MS, WANT_MAX, isFresh, mayTry, wantMessage } from '../shared/voiceFetch.js';
+import { minuteOf } from '../shared/dates.js';
 import { VOICE_GET, VOICE_LIMITS, VOICE_UPDATED, type VoiceQuery, needsAnswer, replyTexts } from '../shared/voiceGroups.js';
 import { getMyEmailAddress } from './emailUtils.js';
 
@@ -7,10 +9,64 @@ const FLUSH_MS = 20;
 const answers = new Map<string, { text: string | null; at: number }>();
 const queued = new Map<string, VoiceQuery>();
 const asked = new Set<string>();
+const wanting = new Map<string, VoiceQuery>();
+const wantSent = new Map<string, { at: number; tries: number }>();
+const busy = new Map<string, VoiceQuery>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+let wantTimer: ReturnType<typeof setTimeout> | undefined;
 let refresh: () => void = () => {};
 
 const keyOf = ({ sender, minute }: VoiceQuery) => `${sender}\n${minute}`;
+
+const sendWants = () => {
+  wantTimer = undefined;
+  const batch = [...wanting.entries()].slice(0, WANT_MAX);
+  batch.forEach(([key]) => wanting.delete(key));
+  if (wanting.size) {
+    wantTimer = setTimeout(sendWants, WANT_DEBOUNCE_MS);
+  }
+  const account = getMyEmailAddress();
+  if (!account || !batch.length || !getOptions().voiceGroupFetch) {
+    return;
+  }
+  const now = Date.now();
+  const before = batch.map(([key]) => wantSent.get(key));
+  batch.forEach(([key], index) => wantSent.set(key, { at: now, tries: (before[index]?.tries ?? 0) + 1 }));
+  const queries = batch.map(([, query]) => query);
+  chrome.runtime.sendMessage(wantMessage(account, location.pathname, document.visibilityState === 'visible', queries)).then(
+    reply => {
+      if (reply?.busy) {
+        batch.forEach(([key, query], index) => {
+          const previous = before[index];
+          if (previous) {
+            wantSent.set(key, previous);
+          } else {
+            wantSent.delete(key);
+          }
+          busy.set(key, query);
+        });
+      }
+    },
+    () => undefined
+  );
+};
+
+const queueWant = (query: VoiceQuery, key: string) => {
+  const now = Date.now();
+  if (!getOptions().voiceGroupFetch || wanting.has(key) || !mayTry(wantSent.get(key), isFresh(query.minute, minuteOf(now)), now)) {
+    return;
+  }
+  wanting.set(key, query);
+  wantTimer ||= setTimeout(sendWants, WANT_DEBOUNCE_MS);
+};
+
+export const resetWants = () => {
+  clearTimeout(wantTimer);
+  wantTimer = undefined;
+  wanting.clear();
+  wantSent.clear();
+  busy.clear();
+};
 
 const flush = async () => {
   timer = undefined;
@@ -56,6 +112,9 @@ export const groupText = (sender: string, minute: number): string | null => {
     queued.set(key, query);
     timer ||= setTimeout(flush, FLUSH_MS);
   }
+  if (known?.text === null) {
+    queueWant(query, key);
+  }
   return known?.text ?? null;
 };
 
@@ -64,6 +123,8 @@ export const initVoiceGroupText = (refreshRows: () => void) => {
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (message?.type === VOICE_UPDATED && sender.id === chrome.runtime.id) {
       answers.forEach(answer => (answer.at = 0));
+      busy.forEach(queueWant);
+      busy.clear();
       refresh();
     }
     return false;

@@ -14,6 +14,8 @@ interface InboxOptions {
   selectorWarning?: boolean;
   showAvatar?: string;
   snoozePresets?: SnoozePreset[];
+  voiceFetchInMyTab?: boolean;
+  voiceGroupFetch?: boolean;
   voiceGroupText?: boolean;
   voiceTexts?: boolean;
 }

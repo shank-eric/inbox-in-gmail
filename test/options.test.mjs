@@ -58,6 +58,8 @@ const fakeOptionsPage = () => {
     'calendar-api': [input('calendar-api', '')],
     'voice-texts': [input('voice-texts', '')],
     'voice-group-text': [input('voice-group-text', '')],
+    'voice-group-fetch': [input('voice-group-fetch', '')],
+    'voice-in-my-tab': [input('voice-in-my-tab', '')],
     'selector-warning': [input('selector-warning', '')],
     'email-aliases': [input('email-aliases', '')],
     'reminders-calendar-id': [input('reminders-calendar-id', '')],
@@ -217,7 +219,7 @@ await test('copy (full sync): nothing is written to sync, marker set', async () 
   s.local.data.options = OLD_LOCAL;
   Object.assign(s.sync.data, SAVED);
   const m = await load('shared/storage.js');
-  assert.deepEqual(await m.readOptions(), { ...SAVED, calendarApi: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceGroupText: false, voiceTexts: true });
+  assert.deepEqual(await m.readOptions(), { ...SAVED, calendarApi: false, emptyInboxImage: 'data:old', quickActionHidden: DEFAULT_HIDDEN, quickActionOrder: [], remindersCalendarId: '', remindersSection: false, selectorWarning: true, snoozePresets: m.DEFAULT_OPTIONS.snoozePresets, voiceFetchInMyTab: false, voiceGroupFetch: false, voiceGroupText: false, voiceTexts: true });
   assert.deepEqual(s.sync.writes, []);
   assert.equal(s.local.data.optionsCopiedToSync, true);
 });
@@ -349,6 +351,29 @@ await test('popup: the group text box is off by default, follows the Voice rows 
   voice.checked = false;
   page.click('voice-texts', '');
   assert.equal(box.disabled, true);
+});
+
+await test('popup: the fetch boxes are off by default, follow the group text chain, and each click saves only that setting', async () => {
+  const s = fresh();
+  const page = fakeOptionsPage();
+  await load('options.js');
+  await page.restore();
+  const [group, fetching, mine] = ['voice-group-text', 'voice-group-fetch', 'voice-in-my-tab'].map(name => page.inputs[name][0]);
+  assert.deepEqual([fetching.checked, mine.checked], [false, false]);
+  assert.deepEqual([fetching.disabled, mine.disabled], [true, true], 'off while group text is off');
+  group.checked = true;
+  page.click('voice-group-text', '');
+  assert.deepEqual([fetching.disabled, mine.disabled], [false, true]);
+  fetching.checked = true;
+  page.click('voice-group-fetch', '');
+  assert.equal(mine.disabled, false);
+  mine.checked = true;
+  page.click('voice-in-my-tab', '');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(s.sync.writes, [{ voiceGroupText: true }, { voiceGroupFetch: true }, { voiceFetchInMyTab: true }]);
+  group.checked = false;
+  page.click('voice-group-text', '');
+  assert.deepEqual([fetching.disabled, mine.disabled], [true, true]);
 });
 
 await test('popup: the selector warning checkbox is on by default, shows a stored off, and saves only itself', async () => {

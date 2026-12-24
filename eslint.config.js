@@ -21,6 +21,7 @@ const PURE_FILES = [
   'shared/reminder.ts',
   'shared/snooze.ts',
   'shared/sweepText.ts',
+  'shared/voiceFetch.ts',
   'shared/voiceGroups.ts',
   'voice/constants.ts',
 ].map(file => `src/ts/${file}`);

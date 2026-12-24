@@ -193,6 +193,19 @@ try {
   voice.applyVoiceRow(plainText, voice.readVoiceRow(plainText));
   out.oneToOne = [plainText.querySelector('.voice-text').textContent, asked.every(message => message.queries.every(query => query.sender === 'Sam Sample'))];
 
+  const unanswered = groupRow('Sat, Dec 19, 2026, 7:30 PM');
+  voice.applyVoiceRow(unanswered, voice.readVoiceRow(unanswered));
+  await settle();
+  const wantsOff = asked.filter(message => message.type === 'voice-want').length;
+  onChanged({ voiceGroupFetch: { newValue: true, oldValue: false } }, 'sync');
+  voice.refreshGroupRows();
+  await new Promise(resolve => setTimeout(resolve, 3400));
+  voice.refreshGroupRows();
+  await new Promise(resolve => setTimeout(resolve, 3400));
+  const wants = asked.filter(message => message.type === 'voice-want');
+  out.wants = [wantsOff, wants.length, wants[0]?.account, wants[0]?.u, wants[0]?.visible, wants[0]?.queries.map(query => query.sender)];
+  onChanged({ voiceGroupFetch: { newValue: false, oldValue: true } }, 'sync');
+
   const capture = await import('/js/voice/capture.js');
   document.body.insertAdjacentHTML(
     'beforeend',
@@ -393,6 +406,10 @@ test('Voice page capture: account from the header, the opened group conversation
 test('an opened group email gets the same text as its row, as text and once; Gmail own body stays in the page', () => {
   assert.deepEqual(out.opened, [1, 'Dinner at 7? <b id="y">bold</b>', 0, '', 3]);
   assert.deepEqual(out.openedAgain, out.opened);
+});
+
+test('an unanswered group row sends one debounced voice-want only when fetching is on, and does not repeat it', () => {
+  assert.deepEqual(out.wants, [0, 1, 'me@example.com', 2, true, ['Sam Sample']]);
 });
 
 test('with the option off the opened group email is its own body again', () => {
