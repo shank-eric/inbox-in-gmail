@@ -2,7 +2,7 @@ import { getOptions } from '../../shared/options.js';
 import { isVisible, waitFor } from '../../shared/domHelpers.js';
 import { GMAIL_SELECTORS } from '../constants.js';
 import { showNotice } from '../../shared/notice.js';
-import { watchMenu } from '../../shared/snoozeItems.js';
+import { watchMenu } from '../../shared/snooze/menu.js';
 import { gmailDateText, gmailTimeShown, gmailTimeTyped, sameFieldText, timeTook } from './text.js';
 
 const { SNOOZE_DIALOG, SNOOZE_DIALOG_CANCEL, SNOOZE_DIALOG_INPUT, SNOOZE_DIALOG_SAVE, SNOOZE_MENU, SNOOZE_PICK_DATE, SNOOZE_SEPARATOR } = GMAIL_SELECTORS;

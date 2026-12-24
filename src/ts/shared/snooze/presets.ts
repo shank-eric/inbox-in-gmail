@@ -1,5 +1,5 @@
 
-import { MINUTE_MS, WEEKDAY_ABBREVIATIONS, WEEK_ORDER, pad2, weekdayIndex } from './dates.js';
+import { MINUTE_MS, WEEKDAY_ABBREVIATIONS, WEEK_ORDER, pad2, weekdayIndex } from '../dates.js';
 
 export const SNOOZE_DAYS = ['today', 'tomorrow', ...WEEK_ORDER.map(day => WEEKDAY_ABBREVIATIONS[day].toLowerCase())] as readonly SnoozeDay[];
 export const MAX_SNOOZE_PRESETS = SNOOZE_DAYS.length;

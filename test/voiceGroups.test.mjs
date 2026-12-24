@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const g = await load('shared/voiceGroups.js');
+const g = await load('shared/voice/groups.js');
 const minute = (y, mo, d, h, mi) => Math.floor(new Date(y, mo - 1, d, h, mi).getTime() / 60000);
 const DEC19 = minute(2026, 12, 19, 16, 54);
 

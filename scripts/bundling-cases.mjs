@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const root = process.cwd();
-if (!existsSync(`${root}/src/js/shared/bundling.js`)) {
+if (!existsSync(`${root}/src/js/shared/bundles/model.js`)) {
   console.error('src/js is missing: run this from the repo root after `yarn build:ts`');
   process.exit(1);
 }
@@ -21,7 +21,7 @@ const {
   pageDateOrderShown,
   parseDateTitle,
   parseNumericDate,
-} = await import(pathToFileURL(`${root}/src/js/shared/bundling.js`).href);
+} = await import(pathToFileURL(`${root}/src/js/shared/bundles/model.js`).href);
 
 let failed = 0;
 const test = (name, fn) => {

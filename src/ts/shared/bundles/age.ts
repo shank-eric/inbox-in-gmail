@@ -1,5 +1,5 @@
-import { ageText } from './bundling.js';
-import { isStopped } from './lifecycle.js';
+import { ageText } from './model.js';
+import { isStopped } from '../lifecycle.js';
 
 const REFRESH_MS = 60 * 1000;
 

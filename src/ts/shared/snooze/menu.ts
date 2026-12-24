@@ -1,7 +1,7 @@
-import { SNOOZE_ITEM_CLASS } from './constants.js';
-import { isStopped } from './lifecycle.js';
-import { showNotice } from './notice.js';
-import { isAhead, presetParts, readSiteTime, resolvePreset } from './snooze.js';
+import { SNOOZE_ITEM_CLASS } from '../constants.js';
+import { isStopped } from '../lifecycle.js';
+import { showNotice } from '../notice.js';
+import { isAhead, presetParts, readSiteTime, resolvePreset } from './presets.js';
 
 export interface SnoozeMenuSite {
   findMenu: () => HTMLElement | null;

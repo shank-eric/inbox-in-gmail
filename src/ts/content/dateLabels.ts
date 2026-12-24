@@ -1,5 +1,5 @@
 import { hasClass, htmlToElements } from '../shared/utils.js';
-import { buildDateLabel } from '../shared/dateLabel.js';
+import { buildDateLabel } from './dateLabelText.js';
 import { CLASSES, GMAIL_SELECTORS, REMINDER_TOP_ATTRIBUTE } from './constants.js';
 import { createDateSweepButton } from './sweep.js';
 

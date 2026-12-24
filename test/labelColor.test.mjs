@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const colors = await load('shared/labelColor.js');
+const colors = await load('content/reminders/labelColor.js');
 
 test('label look: rgb text to a plain triple, dark colors get white text, dark mode flips the shade', () => {
   assert.equal(colors.rgbOf('rgb(10, 20, 30)'), '10 20 30');

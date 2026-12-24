@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const { isAhead, readSiteTime, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await load('shared/snooze.js');
+const { isAhead, readSiteTime, resolvePreset, presetParts, cleanPresets, roundPresetTime, MAX_SNOOZE_PRESETS } = await load('shared/snooze/presets.js');
 // outlook's dialog text and 30-minute steps (outlook/snoozeTime.ts imports no DOM)
 const { outlookPresets, outlookDateText, outlookTimeText, timeOptionIndex, sameFieldText, enterOutlookDate, outlookTimeTyped, outlookTimeTook } = await load('outlook/snoozeTime.js');
 

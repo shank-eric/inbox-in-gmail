@@ -5,7 +5,7 @@ import { watchOutlookSnooze } from './snooze.js';
 import { DELETED_ITEMS_ATTRIBUTE, OUTLOOK_QUICK_ACTIONS, OUTLOOK_SELECTORS, TOP_BAR_CLASS } from './constants.js';
 import { isDeletedItemsPath, isMailRoute } from './outlookUtils.js';
 import { onRouteChange } from './route.js';
-import { startBundleAgeTimer } from '../shared/bundleAge.js';
+import { startBundleAgeTimer } from '../shared/bundles/age.js';
 import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { cleanupOutlook } from './lifecycle.js';
 import { loadOptions } from '../shared/options.js';

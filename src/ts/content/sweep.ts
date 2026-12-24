@@ -5,7 +5,7 @@ import { createSweepButton } from '../shared/icons.js';
 import { showNotice } from '../shared/notice.js';
 import { getOptions } from '../shared/options.js';
 import { shiftDeletes } from '../shared/shiftArchive.js';
-import { sweepResult, sweepTooltip } from '../shared/sweepText.js';
+import { sweepResult, sweepTooltip } from './sweepText.js';
 import { hasClass } from '../shared/utils.js';
 
 const { BUNDLE_WRAPPER_CLASS, TIME_ROW } = CLASSES;

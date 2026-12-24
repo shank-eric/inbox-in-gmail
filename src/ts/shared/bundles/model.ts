@@ -1,4 +1,4 @@
-import { DAY_MS, HOUR_MS, MINUTE_MS, MONTH_ABBREVIATIONS, minuteOf, weekdayIndex } from './dates.js';
+import { DAY_MS, HOUR_MS, MINUTE_MS, MONTH_ABBREVIATIONS, minuteOf, weekdayIndex } from '../dates.js';
 
 // Gmail search slug for a label (the #search/label:<slug> URL). Not DOM-safe: never use it in a selector or attribute name.
 export const labelSearchSlug = (labelTitle: string) => encodeURIComponent(labelTitle.replace(/[/\\& ]/g, '-'));

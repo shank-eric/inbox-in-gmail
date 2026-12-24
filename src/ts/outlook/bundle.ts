@@ -2,7 +2,7 @@ import { CLASSES } from '../shared/constants.js';
 import { OUTLOOK_CLASSES, getCheckboxClasses, OUTLOOK_SELECTORS } from './constants.js';
 import emailPreview from './emailPreview.js';
 import { addClass, el, escapeHtml, htmlToElements, removeClass } from '../shared/utils.js';
-import { type LabelStats, bundleCountHTML, hasBundleRow, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundling.js';
+import { type LabelStats, bundleCountHTML, hasBundleRow, newestSubject, oldestUnreadSince, ageText, uniqueSenders } from '../shared/bundles/model.js';
 
 import { getOptions } from '../shared/options.js';
 import { cancelPendingSelect, setSelectedRow } from './outlookUtils.js';

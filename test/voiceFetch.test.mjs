@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
-const m = await load('shared/voiceFetch.js');
+const m = await load('shared/voice/fetch.js');
 const NOW = new Date(2026, 11, 24, 15, 0);
 const nowMs = NOW.getTime();
 const nowMinute = Math.floor(nowMs / 60000);

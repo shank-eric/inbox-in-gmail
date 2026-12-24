@@ -1,4 +1,4 @@
-import { DAY_MS, MINUTE_MS, hour24, isClock12, minuteOf, monthIndex } from './dates.js';
+import { DAY_MS, MINUTE_MS, hour24, isClock12, minuteOf, monthIndex } from '../dates.js';
 
 export const VOICE_PUT = 'voice-put';
 export const VOICE_GET = 'voice-get';

@@ -24,8 +24,8 @@ import {
   unmatchedItems,
   usedOn,
   voiceUrl,
-} from '../shared/voiceFetch.js';
-import { matchGroupText } from '../shared/voiceGroups.js';
+} from '../shared/voice/fetch.js';
+import { matchGroupText } from '../shared/voice/groups.js';
 import { MAIL_ORIGIN, VOICE_ORIGIN, from, isAccount, isEnabled, isQuery, notifyMail, readStore, serial } from './voice.js';
 
 const JOB_KEY = 'voiceJob';

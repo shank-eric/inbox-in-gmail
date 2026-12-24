@@ -4,7 +4,7 @@ import { getOptions } from '../shared/options.js';
 import emailPreview from './emailPreview.js';
 import { isStopped } from '../shared/lifecycle.js';
 import { applyRowChips, textOutside } from '../shared/rowChips.js';
-import { collapse } from '../shared/voiceGroups.js';
+import { collapse } from '../shared/voice/groups.js';
 import { cancelPendingSelect, isInInbox, isProgrammaticSelection, isSearchResults, matchesMyEmail, setSelectedRow } from './outlookUtils.js';
 import {
   bundleKey,
@@ -18,8 +18,8 @@ import {
   readTime,
   rowInboxState,
   type DateOrder,
-} from '../shared/bundling.js';
-import { isReminder } from '../shared/reminder.js';
+} from '../shared/bundles/model.js';
+import { isReminder } from '../shared/reminders/detect.js';
 import { querySelectorText, querySelectorWithText, hasClass, queryParentSelector, removeClass } from '../shared/utils.js';
 
 const { REMINDER_EMAIL_CLASS, ROW_CHIPS_CLASS } = CLASSES;

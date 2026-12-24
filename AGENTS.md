@@ -1,8 +1,8 @@
 # Inbox for Gmail & Outlook: working rules
 
-Source is `src/ts` (compiled to `src/js`). Gmail code is `content/`, Outlook code is `outlook/`, code both use is `shared/`.
+Source is `src/ts` (compiled to `src/js`). Gmail code is `content/`, Outlook code is `outlook/`, code both use is `shared/`. `voice/` is the content script for voice.google.com (its own page, like `outlook/` for Outlook), not shared code.
 
-Inside `content/`, the `reminders/`, `voice/` and `snooze/` folders hold those features. Files inside a feature folder don't repeat the folder's name (`reminders/list.ts`, not `reminders/remindersList.ts`).
+Inside `content/`, the `reminders/`, `voice/` and `snooze/` folders hold those features. `shared/` has `bundles/`, `reminders/`, `snooze/` and `voice/` the same way. Files inside a feature folder don't repeat the folder's name (`reminders/list.ts`, not `reminders/remindersList.ts`).
 
 ## Commands
 
@@ -11,7 +11,7 @@ Inside `content/`, the `reminders/`, `voice/` and `snooze/` folders hold those f
 
 ## DOM code vs pure code
 
-1. **Pure logic lives in a file that uses no DOM and imports only pure files** (no `document`, `window`, `location`, `chrome`, `navigator`, `MutationObserver`). Why: the fast `yarn test` reaches it. E.g. `shared/bundling.ts`. ESLint warns on these globals in the files listed as `PURE_FILES` in `eslint.config.js`; add a file there when it is pure. The import limit is not linted; check it by hand (`content/constants.ts` imports `shared/utils.js`, so it is not listed). Type-only DOM (`Element` in a type position) is fine.
+1. **Pure logic lives in a file that uses no DOM and imports only pure files** (no `document`, `window`, `location`, `chrome`, `navigator`, `MutationObserver`). Why: the fast `yarn test` reaches it. E.g. `shared/bundles/model.ts`. ESLint warns on these globals in the files listed as `PURE_FILES` in `eslint.config.js`; add a file there when it is pure. The import limit is not linted; check it by hand (`content/constants.ts` imports `shared/utils.js`, so it is not listed). Type-only DOM (`Element` in a type position) is fine.
 2. **Read, decide, write, in separate functions.** A DOM function either reads into a plain object or applies one, never both with logic between. Why: the logic then takes data. E.g. `snooze/times.handleRequest(request, { pathname, title, scriptTexts })`.
 3. **Pass the DOM in, don't reach for it.** Take the element, container or `pathname` as a parameter (or a structural type like `ArrayLike<unknown>` in `content/reminders/model.ts`); only entry points (index, observers, handlers) look up globals. Why: testable with a fake.
 4. **No new classes, no side effects in constructors.** New row or component code is `read*`/`render*` functions or a `createX` closure. Why: one shape, easy to mock. The four existing classes (`content/email.ts`, `content/bundle.ts`, `outlook/email.ts`, `outlook/bundle.ts`) stay until their cards; ESLint warns on any other class declaration or expression, and the allow-list in `eslint.config.js` shrinks as they go. Use a class only for an object with identity and a lifecycle (mounts, owns listeners or timers).

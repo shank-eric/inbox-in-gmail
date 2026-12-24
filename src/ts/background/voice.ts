@@ -8,7 +8,7 @@ import {
   matchGroupText,
   mergeEntries,
   sanitizeEntry,
-} from '../shared/voiceGroups.js';
+} from '../shared/voice/groups.js';
 import { minuteOf } from '../shared/dates.js';
 
 export const VOICE_ORIGIN = 'https://voice.google.com/';

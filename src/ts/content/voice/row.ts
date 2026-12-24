@@ -4,10 +4,10 @@ import { createVoiceKindIcon, createVoiceOpenIcon } from '../../shared/icons.js'
 import { getOptions } from '../../shared/options.js';
 import { el, htmlToElements } from '../../shared/utils.js';
 import { CLASSES, GMAIL_SELECTORS } from '../constants.js';
-import { dateTitleMinute } from '../../shared/bundling.js';
+import { dateTitleMinute } from '../../shared/bundles/model.js';
 import { type VoiceInfo, isVoiceSender, voiceInfo, voiceUrl } from './texts.js';
 import { groupText } from './groupText.js';
-import { collapse } from '../../shared/voiceGroups.js';
+import { collapse } from '../../shared/voice/groups.js';
 
 const { CONTACT, TEXT, OPEN } = VOICE_CLASSES;
 const { EMAIL_DATE, EMAIL_PARTICIPANT_CONTAINERS, EMAIL_PARTICIPANTS, EMAIL_SNIPPET } = GMAIL_SELECTORS;

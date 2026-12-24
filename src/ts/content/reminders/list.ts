@@ -1,5 +1,5 @@
-import type { CalendarEvent } from '../../shared/calendarApi.js';
-import { CALENDAR_API_MESSAGE } from '../../shared/calendarApi.js';
+import type { CalendarEvent } from '../../shared/reminders/calendarApi.js';
+import { CALENDAR_API_MESSAGE } from '../../shared/reminders/calendarApi.js';
 import { isStopped } from '../../shared/lifecycle.js';
 import { showNotice } from '../../shared/notice.js';
 import { getOptions } from '../../shared/options.js';
@@ -11,7 +11,7 @@ import { callCalendar, currentAccount, remindersCalendarId } from './calendarCli
 import { editListed } from './edit.js';
 import { isDarkMode, isInReminders, isOnRemindersSearch } from '../emailUtils.js';
 import { groupRows, sortRows, type Row } from './rows.js';
-import { labelLook, rgbOf } from '../../shared/labelColor.js';
+import { labelLook, rgbOf } from './labelColor.js';
 import { REASON_TEXT, labelFromHref, rawRule, repeatLabel, searchUrl } from './model.js';
 
 const { REMINDERS_LIST_ROW_CLASS: ROW, REMINDERS_LIST_ACTION_CLASS: ACTION, REMINDERS_LIST_LEAD_CLASS: LEAD, REMINDERS_LIST_TITLE_CLASS: TITLE, REMINDERS_LIST_WHEN_CLASS: WHEN } = CLASSES;

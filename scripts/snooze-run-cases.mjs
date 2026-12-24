@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 const root = process.cwd();
 const jsRoot = process.env.JS_ROOT ?? join(root, 'src/js');
-if (!existsSync(join(jsRoot, 'shared/snoozeItems.js'))) {
+if (!existsSync(join(jsRoot, 'shared/snooze/menu.js'))) {
   console.error('src/js is missing: run this from the repo root after `yarn build`');
   process.exit(1);
 }
