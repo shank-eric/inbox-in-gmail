@@ -14,7 +14,7 @@ import { isStopped, startContextWatch } from '../shared/lifecycle.js';
 import { claimInstance, isActiveInstance } from './instance.js';
 import { cleanupGmail } from './lifecycle.js';
 import { getOptions, loadOptions, onOptionsChange } from '../shared/options.js';
-import { initVoiceGroupText } from './voiceGroupText.js';
+import { initVoiceGroupText, resetWants } from './voiceGroupText.js';
 import { processOpenVoice } from './voiceMessage.js';
 import { refreshGroupRows } from './voiceRow.js';
 import { checkSelectors } from './selectorHealth.js';
@@ -59,9 +59,15 @@ async function initInboxReborn() {
     processOpenVoice(document.body);
   };
   initVoiceGroupText(refreshVoiceText);
-  onOptionsChange(
-    previous => (previous.voiceGroupText !== getOptions().voiceGroupText || previous.voiceTexts !== getOptions().voiceTexts) && refreshVoiceText()
-  );
+  onOptionsChange(previous => {
+    const now = getOptions();
+    if (previous.voiceGroupFetch !== now.voiceGroupFetch) {
+      resetWants();
+    }
+    if (previous.voiceGroupText !== now.voiceGroupText || previous.voiceTexts !== now.voiceTexts || previous.voiceGroupFetch !== now.voiceGroupFetch) {
+      refreshVoiceText();
+    }
+  });
 }
 
 if (document.head) {

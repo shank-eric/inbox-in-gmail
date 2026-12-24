@@ -19,6 +19,8 @@ const CALENDAR_API_STATUS = '#calendar-api-status';
 const CALENDAR_API_ORIGINS = ['https://www.googleapis.com/*'];
 const VOICE_TEXTS_SELECTOR = 'input[name=voice-texts]';
 const VOICE_GROUP_TEXT_SELECTOR = 'input[name=voice-group-text]';
+const VOICE_GROUP_FETCH_SELECTOR = 'input[name=voice-group-fetch]';
+const VOICE_IN_MY_TAB_SELECTOR = 'input[name=voice-in-my-tab]';
 const ARCHIVE_MARKS_READ_SELECTOR = 'input[name=archive-marks-read]';
 const SELECTOR_WARNING_SELECTOR = 'input[name=selector-warning]';
 const EMPTY_IMAGE_INPUT = '#empty-inbox-image';
@@ -235,6 +237,15 @@ function resetQuickActions() {
   saveSetting('quickActionHidden', [...DEFAULT_QUICK_ACTION_HIDDEN]);
 }
 
+const updateVoiceBoxes = () => {
+  const texts = $input(VOICE_TEXTS_SELECTOR).checked;
+  const group = texts && $input(VOICE_GROUP_TEXT_SELECTOR).checked;
+  const fetching = group && $input(VOICE_GROUP_FETCH_SELECTOR).checked;
+  $input(VOICE_GROUP_TEXT_SELECTOR).disabled = !texts;
+  $input(VOICE_GROUP_FETCH_SELECTOR).disabled = !group;
+  $input(VOICE_IN_MY_TAB_SELECTOR).disabled = !fetching;
+};
+
 async function restoreOptions() {
   let options = DEFAULT_OPTIONS;
   try {
@@ -260,7 +271,9 @@ async function restoreOptions() {
   setCheckbox(CALENDAR_API_SELECTOR, options.calendarApi);
   setCheckbox(VOICE_TEXTS_SELECTOR, options.voiceTexts);
   setCheckbox(VOICE_GROUP_TEXT_SELECTOR, options.voiceGroupText);
-  $input(VOICE_GROUP_TEXT_SELECTOR).disabled = !options.voiceTexts;
+  setCheckbox(VOICE_GROUP_FETCH_SELECTOR, options.voiceGroupFetch);
+  setCheckbox(VOICE_IN_MY_TAB_SELECTOR, options.voiceFetchInMyTab);
+  updateVoiceBoxes();
   setCheckbox(ARCHIVE_MARKS_READ_SELECTOR, options.archiveMarksRead);
   setCheckbox(SELECTOR_WARNING_SELECTOR, options.selectorWarning);
   $input(EMAIL_ALIASES_SELECTOR).value = options.emailAliases;
@@ -340,10 +353,18 @@ $input(CALENDAR_API_SELECTOR).addEventListener('click', async () => {
   }
 });
 $input(VOICE_TEXTS_SELECTOR).addEventListener('click', () => {
-  $input(VOICE_GROUP_TEXT_SELECTOR).disabled = !$input(VOICE_TEXTS_SELECTOR).checked;
+  updateVoiceBoxes();
   saveSetting('voiceTexts', $input(VOICE_TEXTS_SELECTOR).checked);
 });
-$input(VOICE_GROUP_TEXT_SELECTOR).addEventListener('click', () => saveSetting('voiceGroupText', $input(VOICE_GROUP_TEXT_SELECTOR).checked));
+$input(VOICE_GROUP_TEXT_SELECTOR).addEventListener('click', () => {
+  updateVoiceBoxes();
+  saveSetting('voiceGroupText', $input(VOICE_GROUP_TEXT_SELECTOR).checked);
+});
+$input(VOICE_GROUP_FETCH_SELECTOR).addEventListener('click', () => {
+  updateVoiceBoxes();
+  saveSetting('voiceGroupFetch', $input(VOICE_GROUP_FETCH_SELECTOR).checked);
+});
+$input(VOICE_IN_MY_TAB_SELECTOR).addEventListener('click', () => saveSetting('voiceFetchInMyTab', $input(VOICE_IN_MY_TAB_SELECTOR).checked));
 $input(ARCHIVE_MARKS_READ_SELECTOR).addEventListener('click', () => saveSetting('archiveMarksRead', $input(ARCHIVE_MARKS_READ_SELECTOR).checked));
 document.querySelector(QUICK_ACTION_RESET)!.addEventListener('click', resetQuickActions);
 (Object.keys(listElements) as ListKey[]).forEach(key => {
