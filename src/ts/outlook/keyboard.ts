@@ -195,7 +195,6 @@ export default {
       event.preventDefault();
       shortcutOverlay.open('Inbox shortcuts', SHORTCUTS);
     },
-    // Space: ({ currentRow }) => currentRow.querySelector('.aid [role="checkbox"]').click()
   } as Record<string, ((parameters: KeyParameters) => unknown) | undefined>,
   async navigate({ currentRow, keyCode }: KeyParameters) {
     const searchNext = ['ArrowDown', 'KeyJ'].includes(keyCode);
