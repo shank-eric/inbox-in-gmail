@@ -2,6 +2,7 @@
   "name": "Inbox for Gmail & Outlook",
   "version": "0.6.0",
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA21yOZ6rujZv3XQt6mRwpLNtNIcMFXLr2OMQDuQkX6l8CuXYSnOBfGX6JeoByNtEBmD867nPtio8LT4Jkfs338u3rqzGIeJKVOuWWBsMbNtZot/t0TN+PWTD92RygOcrdktZrp7KxIo96twdTQ2BTx9yFA2S8WpYPUL0yy+dLW2SNn7U1h1Cs4wWSmFlhV9jADUeO+eSMWPsTCgxP4vK6k30RCsFh8tJZAnW1zP6M7Mya237RBCnjtY2glcic6pA5cl9w7qQUz0UebFSc4EjEbdTupDeQ1FYzY/gfD6p6YL/YnLz1hYN2qfb1coyDtstd4SFXVMWaj8TvCOGZzxq34QIDAQAB",
   "minimum_chrome_version": "131",
   "description": "Adds features like reminders, email bundling and Inbox's minimalistic style to Gmail and Outlook",
   "homepage_url": "https://github.com/shank-eric/inbox-in-gmail",
