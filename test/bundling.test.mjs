@@ -112,13 +112,13 @@ describe('isReminder', () => {
 });
 
 describe('rowBundleTitles', () => {
-  test('an event bundle replaces the labels, no event bundle keeps them', () => {
-    assert.deepEqual(rowBundleTitles(['Chores'], 'For Me'), ['For Me']);
+  test('labels win over an event bundle, which only fills in when there are none', () => {
+    assert.deepEqual(rowBundleTitles(['Chores'], 'For Me'), ['Chores']);
     assert.deepEqual(rowBundleTitles(['Chores', 'Home'], ''), ['Chores', 'Home']);
     assert.deepEqual(rowBundleTitles([], 'For Me'), ['For Me']);
   });
 
-  test('an Unbundled label still wins', () => {
+  test('an Unbundled label wins too', () => {
     assert.deepEqual(rowBundleTitles(['Unbundled/Chores'], 'For Me'), ['Unbundled/Chores']);
   });
 });

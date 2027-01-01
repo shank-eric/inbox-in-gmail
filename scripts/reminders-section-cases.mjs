@@ -216,7 +216,7 @@ try {
     document.querySelector('.bGI[data-pane="bundle"]').remove();
     document.getElementById('f8').remove();
   }
-  events.find(event => event.id === 'e7').description = 'plain';
+  events.find(event => event.id === 'e8').description = 'plain';
   skew += 6 * 60 * 1000;
   inbox.processEmails();
   await sleep(300);
@@ -319,13 +319,13 @@ test('Calendar API on: one timer waits for the earliest due time, and firing it 
   assert.deepEqual(withApi.afterTimer[0], ['Overdue', true]);
 });
 
-test('Calendar API on: a reminder row groups under its event\'s bundle, replacing its labels, once the series loads', () => {
+test('Calendar API on: a reminder row with no label groups under its event\'s bundle once the series loads, a labelled one keeps its label', () => {
   const labels = { f1: 'Chores', f2: '', f3: 'Chores', f4: '', f5: 'Chores', f6: 'Chores', f7: '' };
   assert.deepEqual(withApi.bundlesBefore.groups, { ...labels, f7: '' });
-  assert.deepEqual(withApi.bundlesLoaded.groups, { f1: 'For Me', f2: 'For Me', f3: 'Chores', f4: 'For Me', f5: 'Chores', f6: 'Chores', f7: '' });
+  assert.deepEqual(withApi.bundlesLoaded.groups, { f1: 'Chores', f2: 'For Me', f3: 'Chores', f4: 'For Me', f5: 'Chores', f6: 'Chores', f7: '' });
 });
 
-test('Calendar API on: no matching bundle line, no Gmail label of that name or an Unbundled label falls back to the labels', () => {
+test('Calendar API on: no Gmail label of the bundle line\'s name, or an Unbundled label, leaves the labels in charge', () => {
   assert.equal(withApi.bundlesLoaded.groups.f3, 'Chores');
   assert.equal(withApi.bundlesLoaded.groups.f7, '');
   assert.deepEqual(withApi.bundlesLoaded.wrappers, ['Chores', 'For-Me']);
@@ -341,9 +341,9 @@ test('Calendar API on: regrouping asks Calendar once, passively, and a second pa
   assert.deepEqual(withApi.bundlesStable.asked, [true]);
 });
 
-test('Calendar API on: a changed series regroups the row back to its labels', () => {
+test('Calendar API on: a bundle line removed from the series takes the row out of its bundle', () => {
   assert.equal(withApi.bundlesChanged.groups.f1, 'Chores');
-  assert.equal(withApi.bundlesChanged.groups.f2, 'For Me');
+  assert.equal(withApi.bundlesChanged.groups.f2, '');
   assert.deepEqual(withApi.bundlesChanged.asked, [true, true]);
 });
 
@@ -356,7 +356,7 @@ test('Calendar API on, Reminders section off: the series still loads for the bun
 
 test('Calendar API on: an event-grouped bundle opens with a search for its reminder emails too, a label-only one does not', () => {
   assert.deepEqual(withApi.eventTitles, ['For Me', '']);
-  assert.deepEqual(withApi.eventMarks, [true, true, false, true, false]);
+  assert.deepEqual(withApi.eventMarks, [false, true, false, true, false]);
 });
 
 test('Calendar API on: the opened bundle\'s alert names the emails the label search missed, never the event-grouped reminders', () => {

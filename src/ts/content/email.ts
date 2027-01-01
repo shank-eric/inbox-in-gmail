@@ -112,7 +112,7 @@ export default class Email {
 
   bundleTitles() {
     return rowBundleTitles(
-      this.getLabels().map(label => label.title),
+      withoutTabLabels(this.getLabels(), this.pass.tabs).map(label => label.title),
       this.eventBundle()
     );
   }
@@ -260,7 +260,7 @@ export default class Email {
       const isUnbundled = labels.some(label => isUnbundledLabel(label.title));
       const eventBundle = this.eventBundle();
       const keys = bundleKeysFor(rowBundleTitles(labels.map(label => label.title), eventBundle), isStarred);
-      const eventKey = eventBundle && !isUnbundled ? bundleKey(eventBundle) : '';
+      const eventKey = eventBundle && !labels.length ? bundleKey(eventBundle) : '';
       if ((this.emailEl.getAttribute(EVENT_BUNDLE_ATTRIBUTE) ?? '') !== eventKey) {
         if (eventKey) {
           this.emailEl.setAttribute(EVENT_BUNDLE_ATTRIBUTE, eventKey);

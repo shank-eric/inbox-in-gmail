@@ -55,7 +55,7 @@ export const bundleKeysFor = (labelTitles: string[], pinned: boolean) =>
   labelTitles.length && !pinned && !labelTitles.some(isUnbundledLabel) ? labelTitles.map(bundleKey) : [];
 
 export const rowBundleTitles = (labelTitles: string[], eventBundle: string) =>
-  eventBundle && !labelTitles.some(isUnbundledLabel) ? [eventBundle] : labelTitles;
+  eventBundle && !labelTitles.length ? [eventBundle] : labelTitles;
 
 export const withoutTabLabels = <L extends { title: string }>(labels: L[], tabs: string[]) => labels.filter(label => !tabs.includes(label.title));
 
