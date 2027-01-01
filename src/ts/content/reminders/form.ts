@@ -3,7 +3,7 @@ import { el, htmlToElements } from '../../shared/utils.js';
 import { CLASSES } from '../constants.js';
 import { reminderFormHtml } from './formHtml.js';
 import { readLabels } from './bundleLabels.js';
-import { type Scope, type ReminderValues } from './model.js';
+import { type Scope, type ReminderValues, bundleOptions } from './model.js';
 
 const {
   REMINDER_DIALOG_CLASS: DIALOG_CLASS,
@@ -27,20 +27,25 @@ export interface ReminderForm {
 
 const formFields = (form: HTMLFormElement) => {
   const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-  return { title: input('title'), date: input('date'), time: input('time'), repeat: form.elements.namedItem('repeat') as HTMLSelectElement, bundle: input('bundle') };
+  const select = (name: string) => form.elements.namedItem(name) as HTMLSelectElement;
+  return { title: input('title'), date: input('date'), time: input('time'), repeat: select('repeat'), bundle: select('bundle') };
 };
 
 type FormFields = ReturnType<typeof formFields>;
 
-const readValues = ({ title, date, time, repeat, bundle }: FormFields): ReminderValues => ({ title: title.value.trim(), date: date.value, time: time.value, repeat: repeat.value, bundle: bundle.value.trim() });
+const readValues = ({ title, date, time, repeat, bundle }: FormFields): ReminderValues => ({ title: title.value.trim(), date: date.value, time: time.value, repeat: repeat.value, bundle: bundle.value });
+
+const showBundle = (bundle: HTMLSelectElement, labels: string[], current: string) => {
+  bundle.replaceChildren(...bundleOptions(labels, current).map(({ value, text }) => el('option', { value, textContent: text })));
+  bundle.value = current;
+};
 
 const showValues = (form: HTMLFormElement, fields: FormFields, shown: ReminderValues, current?: Scope) => {
-  const { title, date, time, repeat, bundle } = fields;
+  const { title, date, time, repeat } = fields;
   title.value = shown.title;
   date.value = shown.date;
   time.value = shown.time;
   repeat.value = shown.repeat;
-  bundle.value = shown.bundle;
   repeat.disabled = !!current?.keepRecurrence;
   const noRepeat = Array.from(repeat.options).find(option => option.value === 'none');
   if (noRepeat) {
@@ -62,21 +67,24 @@ export const openReminderForm = ({ heading, values, scope: firstScope, choices, 
   const form = backdrop.querySelector<HTMLFormElement>('form');
   const error = backdrop.querySelector<HTMLElement>(`.${ERROR_CLASS}`);
   const submit = backdrop.querySelector<HTMLButtonElement>(`.${SUBMIT_CLASS}`);
-  const datalist = backdrop.querySelector('datalist');
-  if (!form || !error || !submit || !datalist) {
+  if (!form || !error || !submit) {
     return;
   }
   const fields = formFields(form);
   const buttons = Array.from(form.querySelectorAll<HTMLButtonElement>(`.${ACTIONS_CLASS} button`));
   let scope = firstScope;
   const read = () => readValues(fields);
-  showValues(form, fields, values, scope);
-  datalist.append(...readLabels().map(label => el('option', { textContent: label })));
+  const labels = readLabels();
+  const show = (shown: ReminderValues) => {
+    showValues(form, fields, shown, scope);
+    showBundle(fields.bundle, labels, shown.bundle);
+  };
+  show(values);
   form.querySelectorAll<HTMLInputElement>('[name=scope]').forEach(radio =>
     radio.addEventListener('change', () => {
       scope = choices?.[radio.value as 'this' | 'all'] ?? scope;
       error.hidden = true;
-      showValues(form, fields, scope?.base ?? values, scope);
+      show(scope?.base ?? values);
     })
   );
 

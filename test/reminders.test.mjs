@@ -579,3 +579,12 @@ test('edit scopes: a single event keeps its own scope, an instance of a series o
   assert.equal(r.editScopes({ id: 'm_1', start, end: start, recurringEventId: 'm' }, undefined, 'UTC'), null);
   assert.match(r.saveError('forbidden'), /^Couldn't save: this Google account cannot edit that calendar\./);
 });
+
+test('bundle options: No bundle first, then the labels; a label matches the current bundle in any case', () => {
+  assert.deepEqual(r.bundleOptions(['Chores', 'For Me'], ''), [{ value: '', text: 'No bundle' }, { value: 'Chores', text: 'Chores' }, { value: 'For Me', text: 'For Me' }]);
+  assert.deepEqual(r.bundleOptions(['Chores', 'For Me'], 'for me').slice(1), [{ value: 'Chores', text: 'Chores' }, { value: 'for me', text: 'For Me' }]);
+});
+
+test('bundle options: a current bundle with no label stays selectable', () => {
+  assert.deepEqual(r.bundleOptions(['Chores'], 'Garden').slice(1), [{ value: 'Garden', text: 'Garden' }, { value: 'Chores', text: 'Chores' }]);
+});

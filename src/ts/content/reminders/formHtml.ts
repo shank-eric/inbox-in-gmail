@@ -41,8 +41,7 @@ export const reminderFormHtml = ({ heading, scoped, canSave }: { heading: string
       </div>
       ${field('Repeat', `<select name="repeat">${repeatOptions}<option value="${CUSTOM_REPEAT}" disabled hidden>Custom (kept)</option></select>`)}
       <p class="${REMINDER_NOTE_CLASS}" hidden>Changes apply to all reminders in the series.</p>
-      ${field('Bundle', '<input name="bundle" type="text" list="reminder-bundles" autocomplete="off" placeholder="No bundle">')}
-      <datalist id="reminder-bundles"></datalist>
+      ${field('Bundle', '<select name="bundle"></select>')}
       <p class="${REMINDER_ERROR_CLASS}" role="alert" hidden></p>
       <div class="${REMINDER_ACTIONS_CLASS}">
         ${canSave ? `<button type="button" class="${REMINDER_OPEN_CLASS}">Open in Calendar</button>` : ''}

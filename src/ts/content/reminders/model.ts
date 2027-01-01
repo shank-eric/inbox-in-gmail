@@ -785,6 +785,14 @@ export const editScopes = (event: CalendarEvent, master: CalendarEvent | undefin
 
 export const saveError = (reason: CalendarFailure) => `Couldn't save: ${REASON_TEXT[reason]}. You can use Open in Calendar instead.`;
 
+// a bundle with no matching label stays listed, so saving the form can't drop it
+export const bundleOptions = (labels: string[], current: string) => {
+  const wanted = current.toLowerCase();
+  const known = labels.some(label => label.toLowerCase() === wanted);
+  const names = current && !known ? [current, ...labels] : labels;
+  return [{ value: '', text: 'No bundle' }, ...names.map(name => ({ value: name.toLowerCase() === wanted ? current : name, text: name }))];
+};
+
 export const newReminderValues = (now: Date, bundles: string[]) => {
   const start = new Date(now);
   start.setHours(start.getHours() + 1, 0, 0, 0);
