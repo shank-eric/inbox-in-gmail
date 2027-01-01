@@ -268,12 +268,12 @@ describe('bundleSearchHash', () => {
 
   test('an event-grouped bundle also searches the reminder emails carrying its bundle line', () => {
     const hash = bundleSearchHash('For-Me', 'For Me');
-    assert.equal(decodeURIComponent(hash.replace(/\+/g, ' ')), '#search/in:inbox (label:For-Me OR (from:calendar-notification@google.com subject:(Reminders) "bundle: For Me")) -in:starred');
+    assert.equal(decodeURIComponent(hash.replace(/\+/g, ' ')), '#search/in:inbox (label:For-Me OR (from:calendar-notification@google.com subject:(Reminders) has:nouserlabels "bundle: For Me")) -in:starred');
   });
 
   test('a nested bundle also searches for its last part', () => {
     const hash = bundleSearchHash('Chores-Kids', 'Chores/Kids');
-    assert.match(decodeURIComponent(hash.replace(/\+/g, ' ')), /subject:\(Reminders\) \("bundle: Chores\/Kids" OR "bundle: Kids"\)\)\) -in:starred$/);
+    assert.match(decodeURIComponent(hash.replace(/\+/g, ' ')), /subject:\(Reminders\) has:nouserlabels \("bundle: Chores\/Kids" OR "bundle: Kids"\)\)\) -in:starred$/);
     assert.equal(bundleSlugFromHash(hash), 'Chores-Kids');
   });
 

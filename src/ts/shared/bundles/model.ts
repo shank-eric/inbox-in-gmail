@@ -11,7 +11,8 @@ export const bundleSearchHash = (slug: string, eventTitle = '') => {
   const names = [...new Set([title, title.slice(title.lastIndexOf('/') + 1)])];
   const phrases = names.map(name => `%22${encodeURIComponent(`bundle: ${name}`).replace(/%20/g, '+')}%22`).join('+OR+');
   const phrase = names.length > 1 ? `%28${phrases}%29` : phrases;
-  const events = `+OR+%28from%3A${encodeURIComponent(REMINDERS_SENDER_ADDRESS)}+subject%3A%28Reminders%29+${phrase}%29`;
+  // a label wins over the bundle line, so only unlabelled reminders are found by their text
+  const events = `+OR+%28from%3A${encodeURIComponent(REMINDERS_SENDER_ADDRESS)}+subject%3A%28Reminders%29+has%3Anouserlabels+${phrase}%29`;
   return `#search/in%3Ainbox+${eventTitle ? `%28${label}${events}%29` : label}+-in%3Astarred`;
 };
 
