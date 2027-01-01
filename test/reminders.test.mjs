@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './compiled.mjs';
 
+// the dates below are written for US Eastern time; CI runs in UTC
+process.env.TZ = 'America/New_York';
+
 // shared/lifecycle.js pulls in shared/panes.js, which makes a MutationObserver when it loads
 globalThis.MutationObserver = class { observe() {} disconnect() {} takeRecords() { return []; } };
 
