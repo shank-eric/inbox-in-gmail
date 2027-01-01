@@ -54,6 +54,7 @@ export const CLASSES = {
   REMINDERS_LIST_DANGER_CLASS: 'reminders-list-danger',
   REMINDERS_LIST_MESSAGE_CLASS: 'reminders-list-message',
   REMINDERS_LIST_LINK_CLASS: 'reminders-list-link',
+  REMINDERS_LIST_ORPHAN_CLASS: 'reminders-list-orphan',
   REMINDERS_LIST_EMAILS_CLASS: 'reminders-list-emails',
   ADD_CALENDAR_REMINDER_CLASS: 'add-calendar-reminder',
 };

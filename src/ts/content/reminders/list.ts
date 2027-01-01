@@ -6,11 +6,12 @@ import { getOptions } from '../../shared/options.js';
 import { createReminderDeleteIcon, createReminderEditIcon, createReminderOpenIcon } from '../../shared/icons.js';
 import { el } from '../../shared/utils.js';
 import { CLASSES, GMAIL_ROW_CLASSES as G, GMAIL_SELECTORS, REMINDERS_HASH } from '../constants.js';
-import { bundleLabelNode } from './bundleLabels.js';
+import { bundleLabelNode, pageLabelTitles, readLabels } from './bundleLabels.js';
 import { callCalendar, currentAccount, remindersCalendarId } from './calendarClient.js';
 import { editListed } from './edit.js';
 import { isDarkMode, isInReminders, isOnRemindersSearch } from '../emailUtils.js';
-import { groupRows, sortRows, type Row } from './rows.js';
+import { orphanNotice } from './orphans.js';
+import { groupRows, orphanBundles, sortRows, type Row } from './rows.js';
 import { labelLook, rgbOf } from './labelColor.js';
 import { REASON_TEXT, labelFromHref, rawRule, repeatLabel, resolveLabel, searchUrl } from './model.js';
 
@@ -287,7 +288,10 @@ const load = async (panel: HTMLElement) => {
     body.append(heading, ...mine.map(row => buildRow(row, retry, calendarId, colors)));
     return [section];
   });
-  setBody(panel, wrapList(sections));
+  const labels = readLabels();
+  // refresh only the panel this list is in: it may be gone by the time the updates finish
+  const refresh = () => panel.isConnected && retry();
+  setBody(panel, ...orphanBundles(rows, pageLabelTitles()).map(orphan => orphanNotice(orphan, labels, calendarId, refresh)), wrapList(sections));
 };
 
 const bar = (label: string, act: () => void, className: string, extra = '') => {

@@ -65,3 +65,10 @@ test('rows: a rule we cannot compute is dropped once its UNTIL has passed, kept 
   const ids = rows.sortRows([monthly('stopped', '20260504T035959Z'), monthly('running', '20270504T035959Z')], NOW).map(row => row.event.id);
   assert.deepEqual(ids, ['running']);
 });
+
+test('orphan bundles: reminders naming no label, grouped in any case; none while no labels are known', () => {
+  const daily = (id, bundle) => ({ ...repeating(id, id, wall(2026, 12, 1, 8, 0), 'FREQ=DAILY'), description: bundle && `bundle: ${bundle}` });
+  const listed = rows.sortRows([daily('a', 'Kids'), daily('b', 'kids'), daily('c', 'Home'), daily('d', 'Dogs'), daily('e', '')], NOW);
+  assert.deepEqual(rows.orphanBundles(listed, ['Home', 'Pets/Dogs']), [{ bundle: 'Kids', ids: ['a', 'b'] }]);
+  assert.deepEqual(rows.orphanBundles(listed, []), []);
+});

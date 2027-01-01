@@ -294,6 +294,24 @@
     opacity: 0.7;
   }
 
+  .reminders-list-orphan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+
+    select {
+      padding: 4px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font: 13px/20px Roboto, system-ui, sans-serif;
+    }
+  }
+
   .reminders-list-heading {
     cursor: pointer;
 
@@ -439,6 +457,15 @@ html[data-darkreader-scheme='dark'] body {
 
   .reminders-list .reminders-list-header button {
     color: #fff;
+  }
+
+  .reminders-list .reminders-list-orphan {
+    color: #e8eaed;
+
+    select {
+      border-color: #5f6368;
+      color-scheme: dark;
+    }
   }
 
   .reminders-list .reminders-list-danger,

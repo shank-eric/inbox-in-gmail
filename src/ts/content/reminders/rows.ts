@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '../../shared/reminders/calendarApi.js';
 import { WEEKDAY_NAMES, WEEK_MS, WEEK_ORDER } from '../../shared/dates.js';
-import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText, untilPassed } from './model.js';
+import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, resolveLabel, scheduleText, untilPassed } from './model.js';
 
 export const SECTIONS = [
   { id: 'daily', title: 'Daily', open: true },
@@ -114,3 +114,23 @@ export const groupRows = (rows: Row[], now: Date): Group[] =>
       mine: mine.filter(row => weekDays(row).includes(day)).sort(byTime),
     }));
   });
+
+export interface Orphan {
+  bundle: string;
+  ids: string[];
+}
+
+// reminders whose bundle names no Gmail label (renamed or deleted); none while the labels can't be read
+export const orphanBundles = (rows: Row[], labels: string[]): Orphan[] => {
+  const found = new Map<string, Orphan>();
+  rows.forEach(({ bundle, event: { id } }) => {
+    if (!labels.length || !id || !bundle || resolveLabel(labels, bundle)) {
+      return;
+    }
+    const key = bundle.toLowerCase();
+    const orphan = found.get(key) ?? { bundle, ids: [] };
+    orphan.ids.push(id);
+    found.set(key, orphan);
+  });
+  return [...found.values()];
+};
