@@ -205,6 +205,7 @@
 
 // inside .ar4 the column is already applied
 .ar4 .reminders-list {
+  width: 100%;
   max-width: none;
   padding: 0;
 }
@@ -244,22 +245,26 @@
 
 [role='main']:has(> .reminders-list) {
   position: relative;
-  min-height: calc(100vh - 130px);
 
+  // the panel sets the height, so only Gmail's own pane scrolls
   > :not(.reminders-list) {
+    position: absolute !important;
+    top: 0;
+    height: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     visibility: hidden;
   }
 }
 
 .reminders-list {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  flex: none;
+  // auto margins would shrink it to its content in a flex column, so the width is explicit
+  box-sizing: content-box;
+  width: 100%;
   @include inbox-column;
   z-index: 5;
-  overflow: auto;
   outline: none;
 
   button {
@@ -277,6 +282,10 @@
 
   .reminders-list-header button {
     color: #fff;
+  }
+
+  @media (min-width: 1200px) {
+    width: calc(100% - 2 * #{$inbox-gutter});
   }
 
   .reminders-list-message {
