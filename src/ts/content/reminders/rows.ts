@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '../../shared/reminders/calendarApi.js';
 import { WEEKDAY_NAMES, WEEK_MS, WEEK_ORDER } from '../../shared/dates.js';
-import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText } from './model.js';
+import { eventBundle, eventStart, nextOccurrence, nextRunText, parseSimpleRule, reminderWhen, scheduleText, untilPassed } from './model.js';
 
 export const SECTIONS = [
   { id: 'daily', title: 'Daily', open: true },
@@ -40,7 +40,7 @@ const toRow = (event: CalendarEvent, now: Date): Row | null => {
   const simple = !!parseSimpleRule(event.recurrence);
   const upcoming = event.nextStart ? eventStart({ start: event.nextStart }) : null;
   const next = upcoming?.at ?? (simple ? nextOccurrence(event, now) : null);
-  if (simple && !next) {
+  if (!next && (simple || untilPassed(event.recurrence, now))) {
     return null;
   }
   if (!next) {

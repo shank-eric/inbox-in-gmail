@@ -59,3 +59,9 @@ test('groups: weekly splits into one group per weekday, Monday first and Sunday 
   );
   assert.equal(groups.find(group => group.id === 'later').open, false);
 });
+
+test('rows: a rule we cannot compute is dropped once its UNTIL has passed, kept while it runs', () => {
+  const monthly = (id, until) => repeating(id, id, wall(2026, 1, 5, 9, 0), `FREQ=MONTHLY;BYDAY=1MO;UNTIL=${until}`);
+  const ids = rows.sortRows([monthly('stopped', '20260504T035959Z'), monthly('running', '20270504T035959Z')], NOW).map(row => row.event.id);
+  assert.deepEqual(ids, ['running']);
+});

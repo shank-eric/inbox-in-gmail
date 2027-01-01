@@ -153,21 +153,54 @@ const eventUrl = (calendarId: string, eventId?: string, query = '') =>
 const LIST_FIELDS = 'items(id,summary,description,start,end,recurrence,recurringEventId,status,htmlLink),nextPageToken';
 const LIST_PAGES = 8;
 
+interface InstancePage {
+  items?: CalendarEvent[];
+  nextPageToken?: string;
+}
+
+const WIDE_RESULTS = 250;
+const WIDE_PAGES = 3;
+const RETRY_MS = 1000;
+const RETRIED = new Set<CalendarFailure>(['http', 'network', 'forbidden']); // Google sends 403 for its rate limit too
+
+type AskInstances = (maxResults: number, pageToken?: string) => Promise<Reply<InstancePage>>;
+
+const isLive = (item: CalendarEvent) => item.status !== 'cancelled' && !!item.start;
+const undecided = (reply: Reply<InstancePage>) => reply.ok && !!reply.json.nextPageToken && !reply.json.items?.some(isLive);
+
+// an ended series can have no UNTIL, and Google then answers with empty pages that each carry a token: look far ahead once, and no live run there means it is over
+const firstInstance = async (ask: AskInstances): Promise<Reply<InstancePage>> => {
+  const retried: AskInstances = async (maxResults, pageToken) => {
+    const reply = await ask(maxResults, pageToken);
+    if (reply.ok || !RETRIED.has(reply.reason)) {
+      return reply;
+    }
+    await new Promise(resolve => setTimeout(resolve, RETRY_MS));
+    return ask(maxResults, pageToken);
+  };
+  let reply = await retried(1);
+  let pageToken: string | undefined;
+  for (let page = 0; page < WIDE_PAGES && undecided(reply); page++) {
+    reply = await retried(WIDE_RESULTS, pageToken);
+    pageToken = reply.ok ? reply.json.nextPageToken : undefined;
+  }
+  return undecided(reply) ? { ok: true, json: {} } : reply;
+};
+
 const withNext = async (request: Extract<CalendarRequest, { action: 'list' }>, event: CalendarEvent, from: Date): Promise<CalendarEvent | null> => {
   const passive = !!request.passive;
-  const query = `?timeMin=${encodeURIComponent(from.toISOString())}&maxResults=${passive ? PASSIVE_RUNS : 1}&fields=${encodeURIComponent('items(start,status),nextPageToken')}`;
-  const reply = await call<{ items?: CalendarEvent[]; nextPageToken?: string }>(request.loginHint, 'GET', `${eventUrl(request.calendarId, event.id)}/instances${query}`, { interactive: !passive });
+  const query = `?timeMin=${encodeURIComponent(from.toISOString())}&fields=${encodeURIComponent('items(start,status),nextPageToken')}`;
+  const ask: AskInstances = (maxResults, pageToken) =>
+    call<InstancePage>(request.loginHint, 'GET', `${eventUrl(request.calendarId, event.id)}/instances${query}&maxResults=${maxResults}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`, { interactive: !passive });
+  const reply = await (passive ? ask(PASSIVE_RUNS) : firstInstance(ask));
   if (!reply.ok) {
     return event;
   }
   if (passive) {
     return { ...event, runs: (reply.json.items ?? []).filter(item => item.status !== 'cancelled' && item.start).map(item => item.start!) };
   }
-  const next = reply.json.items?.find(item => item.status !== 'cancelled');
-  if (next?.start) {
-    return { ...event, nextStart: next.start };
-  }
-  return reply.json.nextPageToken ? event : null;
+  const next = reply.json.items?.find(isLive);
+  return next ? { ...event, nextStart: next.start } : null;
 };
 
 const INSTANCE_CALLS = 5;

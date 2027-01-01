@@ -244,11 +244,24 @@ test('list: a plain Daily series whose instances all ended elsewhere is dropped,
   assert.equal(passive.calls.length, 1);
 });
 
-test('list: an empty instances page with a token keeps the series, without a token drops it, and the token is requested', async () => {
+test('list: an empty instances page with a token is asked again far ahead, and a series with no run there is over', async () => {
   const series = id => ({ id, recurrence: ['RRULE:FREQ=DAILY'], start: { dateTime: '2020-01-01T09:00:00Z' } });
-  const s = setup({ replies: [json(200, { items: [series('more'), series('done')] }), json(200, { items: [], nextPageToken: 'x' }), json(200, { items: [] })] });
-  assert.deepEqual((await handleCalendar(LIST, MAIL)).items.map(event => [event.id, event.nextStart]), [['more', undefined]]);
-  assert.match(new URL(s.calls[1].url).searchParams.get('fields'), /nextPageToken/);
+  const empty = json(200, { items: [], nextPageToken: 'x' });
+  const live = setup({ replies: [json(200, { items: [series('live')] }), empty, json(200, { items: [{ start: { dateTime: '2027-01-12T09:00:00Z' } }], nextPageToken: 'y' })] });
+  assert.deepEqual((await handleCalendar(LIST, MAIL)).items.map(event => event.nextStart?.dateTime), ['2027-01-12T09:00:00Z']);
+  const params = live.calls.slice(1).map(call => new URL(call.url).searchParams);
+  assert.match(params[0].get('fields'), /nextPageToken/);
+  assert.deepEqual(params.map(param => [param.get('maxResults'), param.get('pageToken')]), [['1', null], ['250', null]]);
+  const over = setup({ replies: [json(200, { items: [series('over')] }), empty, empty, empty, empty] });
+  assert.deepEqual((await handleCalendar(LIST, MAIL)).items, []);
+  assert.equal(over.calls.length, 5);
+});
+
+test('list: a failed instances call is tried once more', async () => {
+  const over = { id: 'over', recurrence: ['RRULE:FREQ=DAILY'], start: { dateTime: '2020-01-01T09:00:00Z' } };
+  const s = setup({ replies: [json(200, { items: [over] }), json(403), json(200, { items: [] })] });
+  assert.deepEqual((await handleCalendar(LIST, MAIL)).items, []);
+  assert.equal(s.calls.length, 3);
 });
 
 test('list: instances calls run at most five at a time', async () => {

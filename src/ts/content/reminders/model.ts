@@ -460,6 +460,12 @@ const rruleParts = (recurrence?: string[]) => {
   return Object.fromEntries(rules[0].slice(6).toUpperCase().split(';').map(part => part.split('=') as [string, string]));
 };
 
+export const untilPassed = (recurrence: string[] | undefined, now: Date) => {
+  const until = recurrence?.some(line => /^RDATE/i.test(line)) ? undefined : rruleParts(recurrence)?.UNTIL;
+  const end = until ? parseUntil(until) : null;
+  return !!end && end.getTime() < now.getTime();
+};
+
 const untilText = (value: string, now: Date) => {
   const date = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
   const at = date ? new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])) : parseUntil(value);
