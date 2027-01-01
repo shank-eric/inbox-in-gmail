@@ -193,6 +193,7 @@ test('bundle picker: label names from left-nav hrefs', () => {
   assert.equal(r.labelFromHref('https://mail.google.com/mail/u/0/#label/Chores'), 'Chores');
   assert.equal(r.labelFromHref('#label/Home+Admin'), 'Home Admin');
   assert.equal(r.labelFromHref('#label/Work%2FProjects'), 'Work/Projects');
+  assert.equal(r.labelFromHref('#label/Chores/Kids'), 'Chores/Kids');
   assert.equal(r.labelFromHref('#inbox'), null);
   assert.equal(r.labelFromHref('#label/%E0%A4%A'), null);
 });
@@ -587,4 +588,16 @@ test('bundle options: No bundle first, then the labels; a label matches the curr
 
 test('bundle options: a current bundle with no label stays selectable', () => {
   assert.deepEqual(r.bundleOptions(['Chores'], 'Garden').slice(1), [{ value: 'Garden', text: 'Garden' }, { value: 'Chores', text: 'Chores' }]);
+});
+
+test('resolveLabel: full path in any case first, then a last part only one label has', () => {
+  assert.equal(r.resolveLabel(['Chores', 'Chores/Kids'], 'chores/kids'), 'Chores/Kids');
+  assert.equal(r.resolveLabel(['Chores', 'Chores/Kids', 'Chores/Kids'], 'Kids'), 'Chores/Kids');
+  assert.equal(r.resolveLabel(['Kids', 'Chores/Kids'], 'Kids'), 'Kids');
+  assert.equal(r.resolveLabel(['Chores/Kids', 'School/Kids'], 'Kids'), '');
+  assert.equal(r.resolveLabel(['Chores'], ''), '');
+});
+
+test('bundle options: a short nested name selects its label and keeps its saved text', () => {
+  assert.deepEqual(r.bundleOptions(['Chores', 'Chores/Kids'], 'Kids').slice(1), [{ value: 'Chores', text: 'Chores' }, { value: 'Kids', text: 'Chores/Kids' }]);
 });

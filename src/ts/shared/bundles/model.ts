@@ -7,8 +7,11 @@ const REMINDERS_SENDER_ADDRESS = 'calendar-notification@google.com';
 
 export const bundleSearchHash = (slug: string, eventTitle = '') => {
   const label = `label%3A${slug}`;
-  const phrase = encodeURIComponent(`bundle: ${eventTitle.replace(/"/g, '')}`).replace(/%20/g, '+');
-  const events = `+OR+%28from%3A${encodeURIComponent(REMINDERS_SENDER_ADDRESS)}+subject%3A%28Reminders%29+%22${phrase}%22%29`;
+  const title = eventTitle.replace(/"/g, '');
+  const names = [...new Set([title, title.slice(title.lastIndexOf('/') + 1)])];
+  const phrases = names.map(name => `%22${encodeURIComponent(`bundle: ${name}`).replace(/%20/g, '+')}%22`).join('+OR+');
+  const phrase = names.length > 1 ? `%28${phrases}%29` : phrases;
+  const events = `+OR+%28from%3A${encodeURIComponent(REMINDERS_SENDER_ADDRESS)}+subject%3A%28Reminders%29+${phrase}%29`;
   return `#search/in%3Ainbox+${eventTitle ? `%28${label}${events}%29` : label}+-in%3Astarred`;
 };
 

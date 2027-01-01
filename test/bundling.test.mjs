@@ -271,6 +271,12 @@ describe('bundleSearchHash', () => {
     assert.equal(decodeURIComponent(hash.replace(/\+/g, ' ')), '#search/in:inbox (label:For-Me OR (from:calendar-notification@google.com subject:(Reminders) "bundle: For Me")) -in:starred');
   });
 
+  test('a nested bundle also searches for its last part', () => {
+    const hash = bundleSearchHash('Chores-Kids', 'Chores/Kids');
+    assert.match(decodeURIComponent(hash.replace(/\+/g, ' ')), /subject:\(Reminders\) \("bundle: Chores\/Kids" OR "bundle: Kids"\)\)\) -in:starred$/);
+    assert.equal(bundleSlugFromHash(hash), 'Chores-Kids');
+  });
+
   test('a title with punctuation stays inside the quoted phrase, and a quote in it is dropped', () => {
     const hash = bundleSearchHash(labelSearchSlug('Kids & "Pets"'), 'Kids & "Pets": 100%');
     assert.match(decodeURIComponent(hash.replace(/\+/g, ' ')), /"bundle: Kids & Pets: 100%"\)\) -in:starred$/);

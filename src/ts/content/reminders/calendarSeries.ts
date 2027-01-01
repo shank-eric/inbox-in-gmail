@@ -5,7 +5,7 @@ import { createDueTimer } from './dueTimer.js';
 import { pageLabelTitles } from './bundleLabels.js';
 import { callCalendar, currentAccount, remindersCalendarId, rowEventId } from './calendarClient.js';
 import { CALENDAR_ROWS, clearDue, isCalendarReminderRow, rawSubject, reminderDue } from './notifications.js';
-import { SERIES_TTL_MS, dueChip, eventBundle, inboxDue, matchReminderEvent, matchSeries, parseNotificationSubject, refreshAt, refreshedEvents } from './model.js';
+import { SERIES_TTL_MS, dueChip, eventBundle, inboxDue, matchReminderEvent, matchSeries, parseNotificationSubject, refreshAt, refreshedEvents, resolveLabel } from './model.js';
 
 let series: { at: number; loadedAt: number; events: CalendarEvent[] } | null = null;
 let seriesLoading = false;
@@ -69,11 +69,7 @@ export const rowEventBundle = (row: Element, pass: { labelTitles?: string[] } = 
   const parsed = events && parseNotificationSubject(rawSubject(row));
   const event = events && parsed ? matchReminderEvent(events, parsed.title, rowEventId(row), reminderDue(row) ?? undefined) : null;
   const bundle = event ? eventBundle(event.description) : '';
-  if (!bundle) {
-    return '';
-  }
-  const wanted = bundle.toLowerCase();
-  return (pass.labelTitles ??= pageLabelTitles()).find(title => title.toLowerCase() === wanted) ?? '';
+  return bundle ? resolveLabel((pass.labelTitles ??= pageLabelTitles()), bundle) : '';
 };
 
 // a chip from the series, null when the reminder is a one-time event (no Due), undefined when we can't tell (the notification chip stays)

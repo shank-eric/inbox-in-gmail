@@ -22,7 +22,9 @@ export const readLabels = () => {
   const names = Array.from(document.querySelectorAll('[role=navigation] a[href*="#label/"]'))
     .map(link => labelFromHref(link.getAttribute('href') ?? ''))
     .filter((name): name is string => !!name);
-  return Array.from(new Set(names)).sort((a, b) => a.localeCompare(b));
+  // categories such as Purchases carry the attribute too, so only nested names are taken from it
+  const nested = Array.from(document.querySelectorAll(`[role=navigation] ${GMAIL_SELECTORS.LEFT_NAV_LABEL_COLOR}`), node => node.getAttribute('data-label-name') ?? '').filter(name => name.includes('/'));
+  return Array.from(new Set([...names, ...nested])).sort((a, b) => a.localeCompare(b));
 };
 
 

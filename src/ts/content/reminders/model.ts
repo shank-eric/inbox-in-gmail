@@ -234,7 +234,7 @@ export const templateUrl = ({ title, date, time, repeat, bundle, calendarId, tim
 };
 
 export const labelFromHref = (href: string) => {
-  const match = /#label\/([^/?]+)$/.exec(href);
+  const match = /#label\/([^?]+)$/.exec(href);
   if (!match) {
     return null;
   }
@@ -785,12 +785,19 @@ export const editScopes = (event: CalendarEvent, master: CalendarEvent | undefin
 
 export const saveError = (reason: CalendarFailure) => `Couldn't save: ${REASON_TEXT[reason]}. You can use Open in Calendar instead.`;
 
+// the label a bundle line names: its full path, or just its last part when only one label ends that way
+export const resolveLabel = (labels: string[], bundle: string) => {
+  const wanted = bundle.toLowerCase();
+  const exact = labels.find(label => label.toLowerCase() === wanted);
+  const nested = new Set(labels.filter(label => wanted && label.toLowerCase().endsWith(`/${wanted}`)));
+  return exact ?? (nested.size === 1 ? [...nested][0] : '');
+};
+
 // a bundle with no matching label stays listed, so saving the form can't drop it
 export const bundleOptions = (labels: string[], current: string) => {
-  const wanted = current.toLowerCase();
-  const known = labels.some(label => label.toLowerCase() === wanted);
-  const names = current && !known ? [current, ...labels] : labels;
-  return [{ value: '', text: 'No bundle' }, ...names.map(name => ({ value: name.toLowerCase() === wanted ? current : name, text: name }))];
+  const match = resolveLabel(labels, current);
+  const names = current && !match ? [current, ...labels] : labels;
+  return [{ value: '', text: 'No bundle' }, ...names.map(name => ({ value: name === match ? current : name, text: name }))];
 };
 
 export const newReminderValues = (now: Date, bundles: string[]) => {

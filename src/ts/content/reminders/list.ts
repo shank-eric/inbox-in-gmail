@@ -12,7 +12,7 @@ import { editListed } from './edit.js';
 import { isDarkMode, isInReminders, isOnRemindersSearch } from '../emailUtils.js';
 import { groupRows, sortRows, type Row } from './rows.js';
 import { labelLook, rgbOf } from './labelColor.js';
-import { REASON_TEXT, labelFromHref, rawRule, repeatLabel, searchUrl } from './model.js';
+import { REASON_TEXT, labelFromHref, rawRule, repeatLabel, resolveLabel, searchUrl } from './model.js';
 
 const { REMINDERS_LIST_ROW_CLASS: ROW, REMINDERS_LIST_ACTION_CLASS: ACTION, REMINDERS_LIST_LEAD_CLASS: LEAD, REMINDERS_LIST_TITLE_CLASS: TITLE, REMINDERS_LIST_WHEN_CLASS: WHEN } = CLASSES;
 const CALENDAR_HOSTS = new Set(['calendar.google.com', 'www.google.com']);
@@ -187,7 +187,7 @@ const buildRow = ({ event, recurring, when, full, schedule, bundle }: Row, refre
   ]);
   const line = el('div', { className: G.SUBJECT_LINE }, [el('div', { className: G.SUBJECT_ROW }, [sender, detail])]);
   row.append(
-    labelCell(bundle, colors.get(bundle.toLowerCase())),
+    labelCell(bundle, colors.get(resolveLabel([...colors.keys()], bundle))),
     cell(`${G.CELL_SUBJECT} ${TITLE}`, el('div', { className: G.SUBJECT_BLOCK }, [line, confirm, error])),
     cell(`${G.CELL_DATE} ${WHEN}`, date),
     cell(G.CELL_ACTIONS, actions)
