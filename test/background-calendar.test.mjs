@@ -224,11 +224,11 @@ test('list: a series we cannot compute gets its next instance from Google, and o
     { id: 'unknown', recurrence: ['RRULE:FREQ=MONTHLY;BYMONTHDAY=3'], start: { dateTime: '2020-01-01T09:00:00Z' } },
   ];
   const next = { items: [{ start: { dateTime: '2027-01-12T09:00:00Z' } }] };
-  const s = setup({ replies: [json(200, { items }), json(200, next), json(200, { items: [] }), json(200, next), json(500)] });
+  const s = setup({ replies: [json(200, { items }), json(200, next), json(200, { items: [] }), json(200, next), json(500), json(500)] });
   const answer = await handleCalendar(LIST, MAIL);
   assert.deepEqual(answer.items.map(event => [event.id, event.nextStart?.dateTime]), [['custom', '2027-01-12T09:00:00Z'], ['simple', '2027-01-12T09:00:00Z'], ['unknown', undefined]]);
   const asked = s.calls.slice(1).map(call => new URL(call.url));
-  assert.deepEqual(asked.map(url => url.pathname), ['custom', 'over', 'simple', 'unknown'].map(id => new URL(`${BASE}/${id}/instances`).pathname));
+  assert.deepEqual(asked.map(url => url.pathname), ['custom', 'over', 'simple', 'unknown', 'unknown'].map(id => new URL(`${BASE}/${id}/instances`).pathname));
   assert.equal(asked[0].searchParams.get('maxResults'), '1');
   assert.ok(asked[0].searchParams.get('timeMin'));
   assert.ok(s.calls.every(call => call.method === 'GET' && call.headers.Authorization === 'Bearer t1'));
