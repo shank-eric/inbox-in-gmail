@@ -93,7 +93,7 @@ export const GMAIL_CLASSES = {
 export const GMAIL_ROW_CLASSES = {
   LIST_WRAPPERS: ['Nr UI Nf vy', 'Nu tf aZ6', 'ae4', 'Cp'],
   TABLE: 'F cf zt',
-  ROW: 'zA zE',
+  ROW: 'zA yO',
   CELL_MARGIN: 'PF xY',
   CELL_CHECKBOX: 'oZ-x3 xY',
   CELL_STAR: 'apU xY',

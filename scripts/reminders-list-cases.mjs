@@ -405,6 +405,7 @@ try {
   out.cut = (() => { const node = rowOf('Long title').querySelector('.reminders-list-title .yW'); return [node.scrollWidth > node.clientWidth, getComputedStyle(node).textOverflow]; })();
   out.times = ['Daily 0', 'Daily 1', 'Daily 2', 'Weekdays 0', 'Weekdays 1', 'Weekdays 2'].flatMap(title => rows().filter(row => row.textContent.includes(title)).map(row => row.querySelector('.xW').textContent));
   const left = title => nameOf(rowOf(title)).getBoundingClientRect().left;
+  out.weights = rows().map(row => [row.classList.contains('zE'), getComputedStyle(nameOf(row)).fontWeight]);
   out.align = [left('With bundle'), left('Without bundle')];
   const lookOf = title => { const label = rowOf(title).querySelector('.label-link'); return [label.hasAttribute('style'), label.style.color]; };
   out.labelLook = [...lookOf('With bundle'), ...lookOf('Light bundle')];
@@ -615,13 +616,18 @@ test('Delete of a multi-day weekly reminder removes every row and fixes each wee
   assert.deepEqual(out.gymGone, [[['Weekly · Monday (2)', ['Six days', 'Biweekly']], ['Weekly · Tuesday (2)', ['Six days', 'Biweekly']], ['Weekly · Wednesday (3)', ['Six days', 'Biweekly', 'Yoga']], ['Weekly · Thursday (3)', ['Six days', 'Biweekly', 'Nodays']]], 0]);
 });
 
-test('columns: a bundle or icon cell, then one title cell (bold title, grey schedule), the next date, no sender, checkbox or star cells', () => {
+test('columns: a bundle or icon cell, then one title cell (title, grey schedule), the next date, no sender, checkbox or star cells', () => {
   assert.deepEqual(out.columns, { cells: ['yX xY reminders-list-lead', 'xY a4W reminders-list-title', 'xW xY reminders-list-when', 'bq4 xY'], title: 'Allday', snippet: 'Daily', order: ['yW', 'y2'], dates: 'Today' });
 });
 
 test('layout: the panel, its bar and the List bar sit in the same column as the inbox container (.ar4)', () => {
   assert.ok(out.column.inbox[1] < 1280 && out.column.inbox[0] > 0, 'the .ar4 probe is not narrower than the page');
   assert.deepEqual([out.column.panel, out.column.header, out.column.bar], [out.column.inbox, out.column.inbox, out.column.inbox]);
+});
+
+test('no row has the unread look', () => {
+  assert.ok(out.weights.length);
+  out.weights.forEach(row => assert.deepEqual(row, [false, '400']));
 });
 
 test('rows without a bundle keep the same column offsets as rows with one', () => {
